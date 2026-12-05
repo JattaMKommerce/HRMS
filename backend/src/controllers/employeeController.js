@@ -136,6 +136,12 @@ class EmployeeController {
         return res.status(400).json({ success: false, message: 'Name and email cannot be empty' });
       }
 
+      // A password typed by HR is the one the employee signs in with, so keep it usable.
+      const typedPassword = String(employeeData.temporary_password || '').trim();
+      if (typedPassword && typedPassword.length < 6) {
+        return res.status(400).json({ success: false, message: 'Temporary password must be at least 6 characters (or leave it blank to auto-generate).' });
+      }
+
       // Validate Indian mobile number if provided
       if (employeeData.phone !== undefined && employeeData.phone !== null && String(employeeData.phone).trim() !== '') {
         if (!isValidIndianMobile(String(employeeData.phone))) {

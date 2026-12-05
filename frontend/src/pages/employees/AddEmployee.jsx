@@ -396,6 +396,7 @@ const AddEmployee = () => {
           email_status: res.data.email_status,
           email_error: res.data.email_error,
           token: res.data.token || prev.token,
+          temporary_password: res.data.temporary_password || prev.temporary_password,
           app_download_url: res.data.app_download_url || prev.app_download_url,
           activation_link: res.data.activation_link || prev.activation_link,
           gmail_compose_url: res.data.gmail_compose_url || prev.gmail_compose_url

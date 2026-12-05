@@ -788,11 +788,18 @@ class EmployeeService {
 
     const emp = emps[0];
 
-    // Generate a fresh temporary password and activate/update user
-    const tempPassword = generateTemporaryPassword();
-    const newHash = await bcrypt.hash(tempPassword, 10);
-    await db.execute('UPDATE users SET password_hash = ?, status = "active" WHERE id = ?', [newHash, emp.user_id]);
-    await passwordVault.record(db, emp.user_id, tempPassword, { temporary: true });
+    // Re-send the temporary password HR already set (typed or generated) while the employee has not
+    // replaced it. Only make a new one once they have set their own password, or if none is on record.
+    const current = await passwordVault.lookup(emp.user_id).catch(() => null);
+    const keepPassword = Boolean(current?.is_temporary && current.password);
+    const tempPassword = keepPassword ? current.password : generateTemporaryPassword();
+    if (keepPassword) {
+      await db.execute('UPDATE users SET status = "active" WHERE id = ?', [emp.user_id]);
+    } else {
+      const newHash = await bcrypt.hash(tempPassword, 10);
+      await db.execute('UPDATE users SET password_hash = ?, status = "active" WHERE id = ?', [newHash, emp.user_id]);
+      await passwordVault.record(db, emp.user_id, tempPassword, { temporary: true });
+    }
     invalidateAuthCache(emp.user_id);
 
     // Invalidate existing unused tokens for this user
@@ -835,8 +842,10 @@ class EmployeeService {
     try {
       const notificationService = require('./notificationService');
       await notificationService.notifyEmployee(emp.id, {
-        title: 'Your sign-in details were reset',
-        message: 'HR has reset your sign-in details. Please check your email for the new details and change your password after signing in. If you did not expect this, contact HR.',
+        title: keepPassword ? 'Your sign-in details were sent again' : 'Your sign-in details were reset',
+        message: keepPassword
+          ? 'HR has sent your sign-in details to your email again. Your temporary password is unchanged; please change it after signing in.'
+          : 'HR has reset your sign-in details. Please check your email for the new details and change your password after signing in. If you did not expect this, contact HR.',
         type: 'account_activation',
         actionUrl: '/app/employee/profile'
       });
@@ -852,6 +861,7 @@ class EmployeeService {
       last_name: emp.last_name,
       email: emp.email,
       temporary_password: tempPassword,
+      password_reset: !keepPassword,
       token: rawToken,
       account_status: 'ACTIVE',
       activation_status: 'CREDENTIALS_ISSUED',

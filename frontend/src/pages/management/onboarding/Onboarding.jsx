@@ -54,6 +54,7 @@ export default function Onboarding() {
     last_name: '',
     email: '',
     phone: '',
+    temporary_password: '',
     designation_name: '',
     department_name: '',
     joining_date: new Date().toISOString().split('T')[0],
@@ -329,6 +330,7 @@ export default function Onboarding() {
         last_name: formData.last_name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim() || undefined,
+        temporary_password: (formData.temporary_password || '').trim() || undefined,
         designation_name: formData.designation_name.trim() || undefined,
         department_name: formData.department_name.trim() || undefined,
         joining_date: formData.joining_date,
@@ -352,6 +354,7 @@ export default function Onboarding() {
           last_name: '',
           email: '',
           phone: '',
+          temporary_password: '',
           designation_name: '',
           department_name: '',
           joining_date: new Date().toISOString().split('T')[0],
@@ -367,7 +370,7 @@ export default function Onboarding() {
         });
         setActionAlert({
           type: 'success',
-          text: `Employee "${res.data?.first_name} ${res.data?.last_name || ''}" created successfully! Onboarding checklist initialized.`
+          text: `Employee "${res.data?.first_name} ${res.data?.last_name || ''}" created. Sign-in: ${res.data?.email || ''} with temporary password ${res.data?.temporary_password || '(see their profile)'}. They will set their own password at first sign-in.`
         });
         await loadHires();
         if (res.data?.id) {
@@ -1042,6 +1045,20 @@ export default function Onboarding() {
                     style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  Temporary password <span style={{ fontWeight: 400, color: '#64748b' }}>(optional — leave blank to auto-generate)</span>
+                </label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={formData.temporary_password}
+                  onChange={(e) => setFormData({ ...formData, temporary_password: e.target.value })}
+                  placeholder="At least 6 characters"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
