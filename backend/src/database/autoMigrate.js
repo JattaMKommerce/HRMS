@@ -298,6 +298,13 @@ async function runAutoMigrations() {
       KEY idx_offboarding_org (organization_id, status),
       KEY idx_offboarding_emp (employee_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    // Older databases created offboarding keyed by user_id; the module works by employee_id.
+    "ALTER TABLE offboarding ADD COLUMN employee_id INT NULL AFTER organization_id",
+    "ALTER TABLE offboarding MODIFY COLUMN user_id INT NULL",
+    "UPDATE offboarding ob JOIN employees e ON e.user_id = ob.user_id SET ob.employee_id = e.id WHERE ob.employee_id IS NULL",
+    "ALTER TABLE offboarding ADD KEY idx_offboarding_emp (employee_id)",
+    "ALTER TABLE offboarding MODIFY COLUMN type VARCHAR(40) DEFAULT 'Resignation'",
+    "ALTER TABLE offboarding MODIFY COLUMN reason TEXT NULL",
     "ALTER TABLE performance_cycles MODIFY COLUMN status VARCHAR(20) DEFAULT 'Active'",
     "ALTER TABLE performance_cycles ADD COLUMN cycle_type VARCHAR(30) DEFAULT 'Annual'",
     "ALTER TABLE performance_cycles ADD COLUMN description TEXT NULL",
