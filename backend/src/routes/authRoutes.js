@@ -43,7 +43,7 @@ const registrationLimiter = rateLimit({
 // router.use(authLimiter); // Removed global rate limiter to prevent /me from getting rate limited during dev reloads
 
 router.post('/login', ipFloodLimiter, authLimiter, authController.login);
-// Code sign-in (WhatsApp/email) is built but switched off; set OTP_LOGIN_ENABLED=true to use it.
+// Code sign-in (SMS/email) is built but switched off; set OTP_LOGIN_ENABLED=true to use it.
 const otpEnabled = (req, res, next) => (process.env.OTP_LOGIN_ENABLED === 'true'
   ? next()
   : res.status(404).json({ success: false, message: 'Sign in with your email or Employee ID and password.' }));

@@ -15,7 +15,7 @@ import MobileEmployeeLayout from './components/layout/MobileEmployeeLayout';
 import Dashboard from './pages/dashboard/Dashboard';
 import PlatformDashboard from './pages/platform/PlatformDashboard';
 import LeadsCrm from './pages/leads/LeadsCrm';
-import WhatsappInbox from './pages/whatsapp/WhatsappInbox';
+import Messages from './components/messages/Messages';
 const FieldTeam = React.lazy(() => import('./pages/field/FieldTeam'));
 import SocialFeed from './pages/social/SocialFeed';
 
@@ -43,7 +43,7 @@ import {
   MySettings,
   More,
   EmployeeCalendar,
-  TeamChat, Inbox, MyPerformance
+  Inbox, MyPerformance
 } from './pages/employee';
 
 // Management Modules
@@ -244,7 +244,7 @@ const AppRoutes = () => {
           <Route path="offboarding" element={<Offboarding />} />
           <Route path="ai" element={<AiAssistantPage />} />
           <Route path="leads" element={<LeadsCrm />} />
-          <Route path="whatsapp" element={<WhatsappInbox />} />
+          <Route path="messages" element={<Messages />} />
           <Route path="field-team" element={<React.Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}><FieldTeam /></React.Suspense>} />
           
           {/* New fully-built modules */}
@@ -267,7 +267,8 @@ const AppRoutes = () => {
             <Route path="employee/leave" element={<MyLeave />} />
             <Route path="employee/leave/apply" element={<ApplyLeave />} />
             <Route path="employee/calendar" element={<EmployeeCalendar />} />
-            <Route path="employee/chat" element={<TeamChat />} />
+            <Route path="employee/messages" element={<Messages />} />
+            <Route path="employee/chat" element={<Navigate to="/app/employee/messages?g=1" replace />} />
             <Route path="employee/payslips" element={<MyPayslips />} />
             <Route path="employee/documents" element={<MyDocuments />} />
             <Route path="employee/requests" element={<Placeholder title="My Requests" />} />

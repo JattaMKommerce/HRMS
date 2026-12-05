@@ -10,7 +10,7 @@ import BookDemoModal from '../../components/marketing/BookDemoModal';
 import heroBg from '../../assets/squarespace_hero_bg.jpg';
 import './Login.css';
 
-// Code sign-in (WhatsApp/email) is built but switched off; set VITE_OTP_LOGIN=true (and OTP_LOGIN_ENABLED=true on the server) to offer it.
+// Code sign-in (SMS/email) is built but switched off; set VITE_OTP_LOGIN=true (and OTP_LOGIN_ENABLED=true on the server) to offer it.
 const OTP_LOGIN = import.meta.env.VITE_OTP_LOGIN === 'true';
 
 // ── Test accounts (company testing phase) ─────────────────────────────────
@@ -395,7 +395,7 @@ const Login = ({ defaultMode }) => {
                 <button type="submit" className="auth-submit" disabled={loading || otp.resendIn > 0}>
                   {loading ? 'Sending code…' : otp.resendIn > 0 ? `Try again in ${otp.resendIn}s` : <>Send code <ArrowRight size={16} /></>}
                 </button>
-                <p className="auth-hint">No registration needed: use the mobile number HR has on file. The code arrives on WhatsApp (or by email if WhatsApp can't reach you).</p>
+                <p className="auth-hint">No registration needed: use the mobile number HR has on file. The code arrives by SMS (or by email if SMS can't reach you).</p>
               </form>
             ) : (
               <form onSubmit={verifyOtp} className="auth-form">
@@ -406,7 +406,7 @@ const Login = ({ defaultMode }) => {
                 {otp.devCode && (
                   <div className="auth-alert auth-alert-dev" role="note">
                     <KeyRound size={17} />
-                    <span>Test server: no SMS/WhatsApp is set up, so your code is <strong>{otp.devCode}</strong></span>
+                    <span>Test server: no SMS is set up, so your code is <strong>{otp.devCode}</strong></span>
                   </div>
                 )}
                 <label className="auth-field">

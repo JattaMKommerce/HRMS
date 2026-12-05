@@ -98,12 +98,6 @@ exports.createDemoRequest = async (req, res) => {
 
     // Emails are best-effort and must not delay or fail the visitor's request.
     emailService.sendDemoRequestEmails({ ...lead, ...ai }).catch(() => {});
-    if (lead.phone) {
-      require('./careersController').resolveCareersOrgId()
-        .then(orgId => require('../services/automation/autopilot').acknowledgeOnWhatsapp(orgId, lead.phone, lead.full_name,
-          `Hi ${lead.full_name.split(' ')[0]}, thanks for booking a demo of JMK HRMS. Our team will call you within one business day${lead.preferred_date ? ` to confirm ${lead.preferred_date}` : ''}. Reply here if you have any questions.`))
-        .catch(() => {});
-    }
 
     res.status(201).json({
       success: true,

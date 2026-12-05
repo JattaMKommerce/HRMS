@@ -1,5 +1,5 @@
 /**
- * Wording helpers for messages sent to employees (notifications, inbox, WhatsApp copies).
+ * Wording helpers for messages sent to employees (notifications and inbox).
  * Keep messages in plain professional English: no raw status codes, no emojis.
  */
 

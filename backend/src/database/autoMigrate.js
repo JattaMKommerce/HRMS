@@ -670,6 +670,43 @@ async function runAutoMigrations() {
       INDEX idx_team_chat_org (organization_id, created_at)
     )`);
   } catch (e) {}
+  // Internal messages: one-to-one chats and read markers for the company group chat.
+  for (const ddl of [
+    `CREATE TABLE IF NOT EXISTS direct_threads (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      organization_id INT NOT NULL,
+      user_low INT NOT NULL,
+      user_high INT NOT NULL,
+      last_message VARCHAR(500) NULL,
+      last_message_at DATETIME NULL,
+      last_sender_id INT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_direct_pair (organization_id, user_low, user_high),
+      KEY idx_direct_low (user_low),
+      KEY idx_direct_high (user_high)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS direct_messages (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      thread_id INT NOT NULL,
+      organization_id INT NOT NULL,
+      sender_id INT NOT NULL,
+      recipient_id INT NOT NULL,
+      body TEXT NOT NULL,
+      read_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_dm_thread (thread_id, id),
+      KEY idx_dm_unread (recipient_id, read_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS chat_group_reads (
+      user_id INT NOT NULL,
+      channel VARCHAR(50) NOT NULL,
+      last_read_id INT NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, channel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    'ALTER TABLE team_chat_messages ADD INDEX idx_team_chat_channel (organization_id, channel, id)'
+  ]) {
+    try { await db.query(ddl); } catch (e) {}
+  }
 
   // Auto-seed Indian National & Festival Holidays for active organizations if not already present
   try {

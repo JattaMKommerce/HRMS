@@ -2,12 +2,11 @@ const crypto = require('crypto');
 const db = require('../config/db');
 const authService = require('./authService');
 const smsService = require('./smsService');
-const whatsappCloud = require('./whatsappCloudService');
+const { normalizeMobile } = require('../utils/phone');
 const emailService = require('./emailService');
 
 /**
- * Passwordless sign-in: a 6-digit code sent to the person's phone (WhatsApp Business API, then SMS,
- * then the company's linked WhatsApp) or, failing that, their email. Codes are stored hashed, expire in 5 minutes, allow 5 tries,
+ * Passwordless sign-in: a 6-digit code sent to the person's phone by SMS or, failing that, their email. Codes are stored hashed, expire in 5 minutes, allow 5 tries,
  * and an account can request at most 3 codes per 15 minutes.
  */
 const CODE_TTL_MIN = 5;
@@ -62,16 +61,6 @@ async function findAccounts(identifier) {
   return rows;
 }
 
-async function whatsappSend(organizationId, phone, code) {
-  try {
-    const whatsapp = require('./whatsappService');
-    const r = await whatsapp.sendText(organizationId, phone,
-      `*${code}* is your JMK HRMS sign-in code. It expires in ${CODE_TTL_MIN} minutes. Do not share it with anyone.`,
-      { source: 'otp', private: true });
-    return r.status === 'sent';
-  } catch { return false; }
-}
-
 class OtpService {
   async request(identifier, ipAddress) {
     const accounts = await findAccounts(identifier);
@@ -100,15 +89,9 @@ class OtpService {
     const email = acc.emp_email || acc.user_email;
     const sentTo = [];
 
-    const mobile = acc.phone ? require('./whatsappService').normalizeMobile(acc.phone) : '';
-    if (mobile && whatsappCloud.isConfigured() && await whatsappCloud.sendOtp(mobile, code)) {
-      sentTo.push({ channel: 'whatsapp', to: maskPhone(acc.phone) });
-    }
-    if (!sentTo.length && mobile && smsService.isConfigured() && await smsService.sendOtp(mobile, code)) {
+    const mobile = acc.phone ? normalizeMobile(acc.phone) : '';
+    if (mobile && smsService.isConfigured() && await smsService.sendOtp(mobile, code)) {
       sentTo.push({ channel: 'sms', to: maskPhone(acc.phone) });
-    }
-    if (!sentTo.length && acc.phone && acc.organization_id && await whatsappSend(acc.organization_id, acc.phone, code)) {
-      sentTo.push({ channel: 'whatsapp', to: maskPhone(acc.phone) });
     }
     if (!sentTo.length && email && await emailService.sendLoginCode(email, code, acc.first_name)) {
       sentTo.push({ channel: 'email', to: maskEmail(email) });
@@ -117,7 +100,7 @@ class OtpService {
     // Showing the code on screen is only for a developer's own machine and must be switched on explicitly.
     const devMode = process.env.OTP_DEV_MODE === 'true' && process.env.NODE_ENV !== 'production';
     if (!sentTo.length && !devMode) {
-      throw fail(503, 'We could not send a code right now. Sign in with your password, or ask HR to check SMS/WhatsApp settings.');
+      throw fail(503, 'We could not send a code right now. Sign in with your password, or ask HR to check the SMS settings.');
     }
 
     await db.query(
@@ -128,7 +111,7 @@ class OtpService {
 
     const result = { challenge, sent_to: sentTo, expires_in: CODE_TTL_MIN * 60, resend_after: RESEND_SECONDS };
     if (!sentTo.length && devMode) {
-      console.log(`[OTP] No SMS/WhatsApp/email channel available; development code for user ${acc.user_id}: ${code}`);
+      console.log(`[OTP] No SMS/email channel available; development code for user ${acc.user_id}: ${code}`);
       result.dev_code = code;
     }
     return result;

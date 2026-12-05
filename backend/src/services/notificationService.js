@@ -105,14 +105,6 @@ class NotificationService {
     }
   }
 
-  /** Also send the notification to the person's WhatsApp when the organisation turned that on. */
-  _mirrorToWhatsapp(orgId, userId, payload) {
-    if (!orgId || !userId) return;
-    // Lazy require avoids a circular import (whatsappService notifies admins through this service).
-    const whatsappService = require('./whatsappService');
-    whatsappService.mirrorNotification(orgId, userId, payload).catch(() => {});
-  }
-
   /** Notify one employee (employees.id, employee code, email or { employee_id }). */
   async notifyEmployee(employeeTarget, payload) {
     try {
@@ -122,7 +114,6 @@ class NotificationService {
         return false;
       }
       await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
-      this._mirrorToWhatsapp(found.orgId, found.userId, payload);
       return true;
     } catch (err) {
       console.warn('[NotificationService] Failed to notify employee:', err.message);
@@ -139,7 +130,6 @@ class NotificationService {
         if (found && !seen.has(found.userId)) {
           seen.add(found.userId);
           await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
-          this._mirrorToWhatsapp(found.orgId, found.userId, payload);
         }
       } catch (err) {
         console.warn('[NotificationService] Failed to notify employee in batch:', err.message);
@@ -157,7 +147,6 @@ class NotificationService {
         return false;
       }
       await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
-      this._mirrorToWhatsapp(found.orgId, found.userId, payload);
       return true;
     } catch (err) {
       console.warn('[NotificationService] Failed to notify user:', err.message);

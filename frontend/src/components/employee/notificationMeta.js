@@ -31,6 +31,18 @@ export const getNotificationMeta = (item) => {
   const type = (item.type || '').toLowerCase();
   const title = (item.title || '').toLowerCase();
 
+  // Direct / group messages from colleagues
+  if (type === 'message' || title.startsWith('new message from')) {
+    return {
+      icon: MessageSquare,
+      bgColor: '#eff6ff',
+      textColor: '#2563eb',
+      borderColor: '#bfdbfe',
+      tag: 'Message',
+      defaultPath: '/app/employee/messages'
+    };
+  }
+
   // Onboarding
   if (type.includes('onboard') || title.includes('welcome')) {
     return {
@@ -232,6 +244,6 @@ const SECTION_NAMES = {
   '/app/employee/profile': 'My Profile', '/app/employee/leave': 'My Leave', '/app/employee/attendance': 'My Attendance',
   '/app/employee/payslips': 'Payslips', '/app/employee/documents': 'My Documents', '/app/employee/social': 'JMK Social',
   '/app/employee/performance': 'My Performance', '/app/employee/roster': 'Roster',
-  '/app/employee/calendar': 'Calendar', '/app/employee/chat': 'Team Chat'
+  '/app/employee/calendar': 'Calendar', '/app/employee/messages': 'Messages'
 };
-export const sectionName = (url) => SECTION_NAMES[url] || 'related page';
+export const sectionName = (url) => SECTION_NAMES[String(url || '').split('?')[0]] || 'related page';

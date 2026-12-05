@@ -29,11 +29,6 @@ const JOBS = {
     label: 'Forgot to punch out',
     description: 'At 8:30 pm, anyone still punched in gets a reminder to punch out.',
     at: 20.5, workingDaysOnly: false, defaultOn: true
-  },
-  whatsapp_acknowledge: {
-    label: 'WhatsApp thank-you to applicants and leads',
-    description: 'When WhatsApp is connected, new job applicants and demo requests get an instant WhatsApp confirmation.',
-    event: true, defaultOn: true
   }
 };
 const RUN_WINDOW_HOURS = 3; // a job that missed its time (server asleep) still runs within this window
@@ -152,21 +147,6 @@ const RUNNERS = {
   }
 };
 
-/**
- * Event job: thank a job applicant / demo request on WhatsApp right away.
- * Fire-and-forget; does nothing unless the switch is on and the company WhatsApp is connected.
- */
-function acknowledgeOnWhatsapp(organizationId, phone, name, text) {
-  if (!organizationId || !phone) return;
-  (async () => {
-    if (!(await isEnabled(organizationId, 'whatsapp_acknowledge'))) return;
-    const whatsapp = require('../whatsappService');
-    const [[s]] = await db.query('SELECT connection_status FROM whatsapp_settings WHERE organization_id = ?', [organizationId]);
-    if (s?.connection_status !== 'connected') return;
-    await whatsapp.sendText(organizationId, phone, text, { source: 'autopilot', contactName: name });
-  })().catch(err => console.warn('[Autopilot] WhatsApp acknowledgement failed:', err.message));
-}
-
 /** Claim today's run (unique key makes this safe with several server processes). */
 async function claim(organizationId, key, date) {
   const [r] = await db.query(
@@ -231,4 +211,4 @@ function start(intervalMs = 5 * 60 * 1000) {
 }
 function stop() { if (timer) clearInterval(timer); timer = null; }
 
-module.exports = { JOBS, RUNNERS, getSettings, saveSettings, isEnabled, describe, acknowledgeOnWhatsapp, tick, start, stop };
+module.exports = { JOBS, RUNNERS, getSettings, saveSettings, isEnabled, describe, tick, start, stop };

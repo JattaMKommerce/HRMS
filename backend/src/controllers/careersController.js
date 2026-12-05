@@ -1,5 +1,4 @@
 const path = require('path');
-const autopilot = require('../services/automation/autopilot');
 const fs = require('fs');
 const crypto = require('crypto');
 const multer = require('multer');
@@ -153,8 +152,6 @@ class CareersController {
       });
 
       emailService.sendCareerApplicationEmails({ ...data, reference, resume_url: resumeUrl }).catch(() => {});
-      autopilot.acknowledgeOnWhatsapp(orgId, data.phone, data.name,
-        `Hi ${data.name.split(' ')[0]}, thank you for applying for ${data.applied_role} at Jatta M Kommerce. Your reference is ${reference}. Our HR team reviews every application and will contact you if your profile matches.`);
 
       res.status(201).json({ success: true, message: 'Application received', reference, updated: Boolean(dupe) });
     } catch (err) {

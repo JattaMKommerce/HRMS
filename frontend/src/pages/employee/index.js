@@ -10,6 +10,5 @@ export { default as EmployeeDirectory } from './EmployeeDirectory';
 export { default as MySettings } from './MySettings';
 export { default as More } from './More';
 export { default as EmployeeCalendar } from './EmployeeCalendar';
-export { default as TeamChat } from './TeamChat';
 export { default as Inbox } from './Inbox';
 export { default as MyPerformance } from './MyPerformance';

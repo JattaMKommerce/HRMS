@@ -26,7 +26,7 @@ const PAGE_CONFIG = {
   '/app/employee/directory':    { title: 'Team Directory',   back: true  },
   '/app/employee/settings':     { title: 'Settings',         back: true  },
   '/app/employee/calendar':     { title: 'Company Calendar', back: true  },
-  '/app/employee/chat':         { title: 'Team Chat',        back: true  },
+  '/app/employee/messages':     { title: 'Messages',         back: false },
   '/app/employee/inbox':        { title: 'Inbox',            back: true  },
   '/app/employee/performance':  { title: 'My Performance',   back: true  },
 };
@@ -158,9 +158,9 @@ const MobileEmployeeLayoutInner = () => {
               <Calendar size={16} />
               <span>Calendar</span>
             </NavLink>
-            <NavLink to="/app/employee/chat" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
+            <NavLink to="/app/employee/messages" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
               <MessageSquare size={16} />
-              <span>Team Chat</span>
+              <span>Messages</span>
             </NavLink>
             <NavLink to="/app/employee/leave" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
               <Calendar size={16} />
@@ -381,7 +381,7 @@ const MobileEmployeeLayoutInner = () => {
       <nav className="bottom-nav">
         <BottomNavItem to="/app/employee/dashboard" icon={Home} label="Home" />
         <BottomNavItem to="/app/employee/attendance" icon={Clock} label="Attendance" />
-        <BottomNavItem to="/app/employee/social" icon={MessageSquare} label="Social" />
+        <BottomNavItem to="/app/employee/messages" icon={MessageSquare} label="Messages" />
         <BottomNavItem to="/app/employee/leave/apply" icon={Calendar} label="Apply Leave" />
         <BottomNavItem to="/app/employee/more" icon={MoreHorizontal} label="More" />
       </nav>

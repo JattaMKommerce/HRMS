@@ -129,7 +129,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  /** Phone number / Employee ID / email -> a one-time code by SMS, WhatsApp or email. */
+  /** Phone number / Employee ID / email -> a one-time code by SMS or email. */
   const requestOtp = async (identifier) => {
     setError(null);
     try {

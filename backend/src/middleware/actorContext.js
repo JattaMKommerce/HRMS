@@ -10,7 +10,7 @@ const db = require('../config/db');
 const store = new AsyncLocalStorage();
 
 // Requests that change nothing worth showing, or that happen too often to be useful in the log.
-const SKIP_PATH = /^\/(?:auth|presence|notifications|ai|activity-logs|social|public|whatsapp\/webhook)(?:\/|$)|\/(?:location|locations|ping|heartbeat|read|read-all|mark-read|messages|chat|typing)(?:\/|$)/i;
+const SKIP_PATH = /^\/(?:auth|presence|notifications|ai|activity-logs|social|public|messages)(?:\/|$)|\/(?:location|locations|ping|heartbeat|read|read-all|mark-read|messages|chat|typing)(?:\/|$)/i;
 
 // A last path word that names what was done (POST /leaves/requests/5/approve → "approve").
 const VERBS = new Set(['confirm', 'extend', 'close', 'remind', 

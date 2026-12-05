@@ -107,7 +107,7 @@ export const organizationNavigation = [
     group: 'Communicate',
     items: [
       { label: 'JMK Social',   path: '/app/social',      icon: MessageSquare,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'PAYROLL_MANAGER', 'FINANCE'] },
-      { label: 'WhatsApp',     path: '/app/whatsapp',    icon: MessageCircle,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Messages',     path: '/app/messages',    icon: MessageCircle,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'PAYROLL_MANAGER', 'FINANCE'] },
       { label: 'Leads',        path: '/app/leads',       icon: Inbox,           roles: ['ORG_ADMIN', 'HR_ADMIN'], requiresLeadAccess: true },
     ]
   },

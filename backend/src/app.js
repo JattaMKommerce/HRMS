@@ -86,7 +86,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Actor-Name']
 }));
 
-// Keep the raw body so webhooks (e.g. WhatsApp) can verify HMAC signatures.
+// Keep the raw body so webhooks can verify HMAC signatures.
 app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -319,11 +319,11 @@ const expenseRoutes = require('./routes/expenseRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const activityLogRoutes = require('./routes/activityLogRoutes');
 const publicRoutes = require('./routes/publicRoutes');
-const whatsappRoutes = require('./routes/whatsappRoutes');
 const fieldTrackingRoutes = require('./routes/fieldTrackingRoutes');
 const leadRoutes = require('./routes/leadRoutes');
 const presenceRoutes = require('./routes/presenceRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const messagesRoutes = require('./routes/messagesRoutes');
 
 const routeList = [
   ['/auth', authRoutes],
@@ -347,11 +347,11 @@ const routeList = [
   ['/expenses', expenseRoutes],
   ['/settings', settingsRoutes],
   ['/public', publicRoutes],
-  ['/whatsapp', whatsappRoutes],
   ['/field-team', fieldTrackingRoutes],
   ['/leads', leadRoutes],
   ['/presence', presenceRoutes],
   ['/dashboard', dashboardRoutes],
+  ['/messages', messagesRoutes],
 ];
 
 // Mount on both /<path> and /api/<path> to support cPanel Passenger Base URL (/api) and standard reverse proxies

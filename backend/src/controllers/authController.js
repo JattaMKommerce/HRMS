@@ -37,13 +37,13 @@ class AuthController {
     }
   }
 
-  /** Phone / Employee ID / email -> one-time code sent by SMS, WhatsApp or email. */
+  /** Phone / Employee ID / email -> one-time code sent by SMS or email. */
   async requestOtp(req, res, next) {
     try {
       const identifier = req.body?.identifier || req.body?.phone;
       if (!identifier) return res.status(400).json({ success: false, message: 'Enter your mobile number or Employee ID' });
       const data = await otpService.request(identifier, req.ip);
-      const where = data.sent_to.map(s => `${s.channel === 'sms' ? 'SMS' : s.channel === 'whatsapp' ? 'WhatsApp' : 'email'} ${s.to}`).join(', ');
+      const where = data.sent_to.map(s => `${s.channel === 'sms' ? 'SMS' : 'email'} ${s.to}`).join(', ');
       res.json({ success: true, message: where ? `Code sent by ${where}` : 'Development mode: code shown on screen', data });
     } catch (err) {
       if (err.status) return res.status(err.status).json({ success: false, message: err.message, retry_after: err.retry_after });

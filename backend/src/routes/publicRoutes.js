@@ -2,7 +2,6 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const leadController = require('../controllers/leadController');
 const careersController = require('../controllers/careersController');
-const whatsappController = require('../controllers/whatsappController');
 
 const router = express.Router();
 
@@ -30,8 +29,5 @@ const careersLimiter = rateLimit({
 });
 router.post('/careers/apply', careersLimiter, careersController.uploadResume, careersController.apply);
 
-// WhatsApp gateway webhook (token in the URL identifies the organisation; signature checked when a secret is set)
-const whatsappWebhookLimiter = rateLimit({ windowMs: 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false });
-router.post('/whatsapp/webhook/:token', whatsappWebhookLimiter, whatsappController.webhook);
 
 module.exports = router;
