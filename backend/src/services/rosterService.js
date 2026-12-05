@@ -97,8 +97,8 @@ class RosterService {
       try {
         const notificationService = require('./notificationService');
         await notificationService.notifyEmployees(employeeIds, {
-          title: 'Shift Schedule Assigned 🕒',
-          message: `Your work shift schedule for ${startDate} to ${endDate} has been updated.`,
+          title: 'Your shift schedule was assigned',
+          message: `Your shift schedule from ${require('../utils/notifyText').niceDate(startDate)} to ${require('../utils/notifyText').niceDate(endDate)} has been assigned. You can view it under Roster.`,
           type: 'roster_assigned',
           actionUrl: '/app/employee/roster'
         });
@@ -136,8 +136,8 @@ class RosterService {
       const notificationService = require('./notificationService');
       const dateStr = roster.roster_date ? new Date(roster.roster_date).toISOString().split('T')[0] : '';
       await notificationService.notifyEmployee(roster.employee_id, {
-        title: 'Shift Schedule Modified 🕒',
-        message: `Your work shift schedule for ${dateStr} has been updated by Administration.${auditReason ? ` Note: ${auditReason}` : ''}`,
+        title: 'Your shift was changed',
+        message: `Your shift for ${require('../utils/notifyText').niceDate(dateStr)} has been changed.${auditReason ? ` Note: ${auditReason}.` : ''} You can view it under Roster.`,
         type: 'roster_updated',
         actionUrl: '/app/employee/roster'
       });
@@ -170,8 +170,8 @@ class RosterService {
       try {
         const notificationService = require('./notificationService');
         await notificationService.notifyEmployees(employeeIds, {
-          title: 'Work Roster Published 📅',
-          message: `Your official work shift roster for ${startDate} to ${endDate} has been published by Management.`,
+          title: 'Your roster has been published',
+          message: `The shift roster from ${require('../utils/notifyText').niceDate(startDate)} to ${require('../utils/notifyText').niceDate(endDate)} has been published. You can view your shifts under Roster.`,
           type: 'roster_published',
           actionUrl: '/app/employee/roster'
         });
@@ -276,8 +276,8 @@ class RosterService {
       try {
         const notificationService = require('./notificationService');
         await notificationService.notifyEmployees(employeeIds, {
-          title: 'Work Schedule Template Applied 📋',
-          message: `A new shift roster template has been applied to your schedule starting ${startDate}.`,
+          title: 'Your shift schedule was updated',
+          message: `A new shift pattern applies to your schedule from ${require('../utils/notifyText').niceDate(startDate)}. You can view it under Roster.`,
           type: 'roster_template',
           actionUrl: '/app/employee/roster'
         });

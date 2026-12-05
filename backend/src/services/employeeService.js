@@ -696,8 +696,8 @@ class EmployeeService {
       try {
         const notificationService = require('./notificationService');
         await notificationService.notifyUser(userId, {
-          title: `Welcome to JMK! 🎉`,
-          message: `Your employee profile has been created with Employee Code ${employeeCode}. Explore your profile, attendance, and team directory.`,
+          title: 'Welcome to the team',
+          message: `We are delighted to have you with us. Your employee profile has been created with employee code ${employeeCode}. You can view your profile, attendance, leave and payslips in the employee portal.`,
           type: 'onboarding',
           actionUrl: '/app/employee/profile'
         });
@@ -832,8 +832,8 @@ class EmployeeService {
     try {
       const notificationService = require('./notificationService');
       await notificationService.notifyEmployee(emp.id, {
-        title: 'Account Credentials & Login Refreshed 🔐',
-        message: 'Your account access credentials have been refreshed by HR Administration. Check your email or profile for details.',
+        title: 'Your sign-in details were reset',
+        message: 'HR has reset your sign-in details. Please check your email for the new details and change your password after signing in. If you did not expect this, contact HR.',
         type: 'account_activation',
         actionUrl: '/app/employee/profile'
       });
@@ -1115,21 +1115,21 @@ class EmployeeService {
       // Dispatch real-time notification to employee about profile updates
       try {
         const notificationService = require('./notificationService');
-        let notifTitle = 'Profile Details Updated 📝';
-        let notifMsg = 'Your employee profile information has been updated by HR Administration.';
+        let notifTitle = 'Your profile details were updated';
+        let notifMsg = 'HR has updated the information in your employee profile. You can review it under My Profile. Please contact HR if anything looks incorrect.';
         let notifType = 'profile_updated';
 
         if (data.profile_image_url && !data.gross_salary && !data.first_name) {
-          notifTitle = 'Profile Photo Updated 📷';
-          notifMsg = 'Your official employee photo has been updated by Administration.';
+          notifTitle = 'Your profile photo was updated';
+          notifMsg = 'HR has updated the photo on your employee profile.';
           notifType = 'photo_updated';
         } else if (Array.isArray(data.documents) && data.documents.length > 0 && !data.gross_salary) {
-          notifTitle = 'New Documents Added 📄';
-          notifMsg = 'New employee documents or identity records have been uploaded to your profile.';
+          notifTitle = 'New documents added to your profile';
+          notifMsg = 'HR has added new documents to your employee profile. You can view them under My Documents.';
           notifType = 'documents_updated';
         } else if (data.gross_salary || data.basic_salary || data.bank_name || data.account_number) {
-          notifTitle = 'Compensation & Bank Details Updated 💰';
-          notifMsg = 'Your salary structure, allowances, or bank disbursement details have been updated by Administration.';
+          notifTitle = 'Your salary or bank details were updated';
+          notifMsg = 'HR has updated your salary structure or bank details. You can review them under My Profile. Please contact HR if anything looks incorrect.';
           notifType = 'compensation_updated';
         }
 
@@ -1179,21 +1179,35 @@ class EmployeeService {
       // Trigger real-time employee notification
       try {
         const notificationService = require('./notificationService');
-        let notifTitle = 'Employment Status Updated';
-        let notifMsg = `Your employment status has been updated to: ${newStatus.replace('_', ' ').toUpperCase()}`;
+        const { humanize } = require('../utils/notifyText');
+        const CONTACT = 'If you have any questions, please contact HR.';
+        let notifTitle = 'Update to your employment record';
+        let notifMsg = `Your employment status has been updated to "${humanize(newStatus)}". ${CONTACT}`;
 
         if (newStatus === 'probation') {
-          notifTitle = 'Probation Period Initiated 📋';
-          notifMsg = 'Your onboarding probation period has been initiated by HR Administration.';
+          notifTitle = 'Your probation period has started';
+          notifMsg = `Your probation period has begun. During this time your manager and HR will review your progress and share feedback with you. ${CONTACT}`;
         } else if (newStatus === 'active' && oldStatus === 'probation') {
-          notifTitle = 'Probation Confirmed! 🎉';
-          notifMsg = 'Congratulations! Your probation period has successfully ended and you are confirmed as a permanent team member.';
+          notifTitle = 'Confirmation of employment';
+          notifMsg = 'We are pleased to confirm your employment following the successful completion of your probation period. Congratulations, and thank you for your contribution so far.';
         } else if (newStatus === 'active') {
-          notifTitle = 'Employment Status: Active ✅';
-          notifMsg = 'Your employment profile status is now Active.';
+          notifTitle = 'Your employment record is active';
+          notifMsg = `Your employment record is now active and you have full access to the employee portal. ${CONTACT}`;
         } else if (newStatus === 'notice_period') {
-          notifTitle = 'Notice Period Initiated ⏱️';
-          notifMsg = 'Your employment status has transitioned to Notice Period.';
+          notifTitle = 'Your notice period has started';
+          notifMsg = `As per our records, your notice period has begun. HR will share your last working day and the exit formalities with you shortly. ${CONTACT}`;
+        } else if (newStatus === 'on_leave') {
+          notifTitle = 'Your record is marked as on leave';
+          notifMsg = `Your employment record has been marked as on leave. ${CONTACT}`;
+        } else if (newStatus === 'inactive') {
+          notifTitle = 'Your employment record is inactive';
+          notifMsg = `Your employment record has been marked as inactive. ${CONTACT}`;
+        } else if (newStatus === 'resigned') {
+          notifTitle = 'Your resignation has been recorded';
+          notifMsg = `Your resignation has been recorded. HR will guide you through the exit formalities. Thank you for your contribution to the team. ${CONTACT}`;
+        } else if (newStatus === 'terminated') {
+          notifTitle = 'Update to your employment record';
+          notifMsg = 'Your employment record has been updated. HR will contact you with the details and next steps.';
         }
 
         await notificationService.notifyEmployee(employeeId, {

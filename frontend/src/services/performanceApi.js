@@ -17,4 +17,8 @@ export const performanceApi = {
   getReviews: (params) => api.get('/performance/reviews', { params }),
   createReview: (data) => api.post('/performance/reviews', data),
   submitReview: (id, data) => api.patch(`/performance/reviews/${id}/submit`, data),
+
+  // Employee portal
+  getMine: () => api.get('/performance/my'),
+  acknowledgeMine: (id, comment) => api.post(`/performance/my/reviews/${id}/acknowledge`, { comment }),
 };

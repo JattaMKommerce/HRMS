@@ -4,6 +4,11 @@ const performanceController = require('../controllers/performanceController');
 const { authenticate, authorizeRole } = require('../middleware/authMiddleware');
 
 router.use(authenticate);
+
+// Employee portal: anyone signed in sees and acknowledges their own reviews and goals.
+router.get('/my', performanceController.getMine);
+router.post('/my/reviews/:id/acknowledge', performanceController.acknowledgeMine);
+
 router.use(authorizeRole('SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'MANAGER'));
 
 router.get('/stats', performanceController.getPerformanceStats);

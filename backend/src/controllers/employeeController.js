@@ -177,8 +177,8 @@ class EmployeeController {
         });
         if (result.employee_id) {
           await notificationService.notifyEmployee(result.employee_id, {
-            title: 'Welcome to the Team! 🎉',
-            message: `Your employee profile has been created with code ${result.employee_code}. Please complete your onboarding details!`,
+            title: 'Welcome to the team',
+            message: `We are delighted to have you with us. Your employee profile has been created with employee code ${result.employee_code}. Please take a moment to review your profile and complete any pending onboarding details.`,
             type: 'onboarding',
             actionUrl: '/app/employee/profile'
           });
@@ -328,8 +328,8 @@ class EmployeeController {
           details: { fields: Object.keys(employeeData).filter(k => employeeData[k] !== undefined) }
         });
         await notificationService.notifyEmployee(employeeId, {
-          title: 'Profile Updated by HR',
-          message: 'Your employee records were updated by HR Administration.',
+          title: 'Your employee record was updated',
+          message: 'HR has updated the details in your employee record. You can review them under My Profile. Please contact HR if anything looks incorrect.',
           type: 'profile_updated',
           actionUrl: '/app/employee/profile'
         });
@@ -368,7 +368,6 @@ class EmployeeController {
       
       try {
         const activityLogService = require('../services/activityLogService');
-        const notificationService = require('../services/notificationService');
         const actorName = `${req.user?.first_name || 'Admin'} ${req.user?.last_name || ''}`.trim();
         await activityLogService.logActivity({
           organizationId,
@@ -379,12 +378,7 @@ class EmployeeController {
           entityId: employeeId,
           details: { status }
         });
-        await notificationService.notifyEmployee(employeeId, {
-          title: `Status Changed to ${String(status).toUpperCase()}`,
-          message: `Your employment status has been updated to ${status}.`,
-          type: 'status_change',
-          actionUrl: '/app/employee/profile'
-        });
+        // The employee is notified by employeeService.updateEmployeeStatus.
       } catch (logErr) {
         console.warn('[EmployeeController] Log/notification warning:', logErr.message);
       }

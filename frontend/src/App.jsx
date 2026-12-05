@@ -44,7 +44,7 @@ import {
   Announcements,
   More,
   EmployeeCalendar,
-  TeamChat
+  TeamChat, Inbox, MyPerformance
 } from './pages/employee';
 
 // Management Modules
@@ -285,6 +285,8 @@ const AppRoutes = () => {
             <Route path="employee/announcements" element={<Announcements />} />
             <Route path="employee/settings" element={<MySettings />} />
             <Route path="employee/more" element={<More />} />
+            <Route path="employee/inbox" element={<Inbox />} />
+            <Route path="employee/performance" element={<MyPerformance />} />
           </Route>
           
           {mapPlaceholderRoutes(appPlaceholders)}

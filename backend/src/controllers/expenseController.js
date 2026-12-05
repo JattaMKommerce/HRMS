@@ -139,8 +139,8 @@ class ExpenseController {
       const label = toUiStatus(status);
       const reason = status === 'rejected' && rejection_reason ? ` Reason: ${rejection_reason}` : '';
       await notificationService.notifyEmployee(expense.employee_id, {
-        title: `Expense ${label}`,
-        message: `Your expense claim of ${rupees(expense.amount)}${expense.description ? ` for "${String(expense.description).slice(0, 80)}"` : ''} was ${status}.${reason}`,
+        title: status === 'approved' ? 'Your expense claim was approved' : status === 'rejected' ? 'Your expense claim was not approved' : `Your expense claim is ${String(label).toLowerCase()}`,
+        message: `Your expense claim of ${rupees(expense.amount)}${expense.description ? ` for "${String(expense.description).slice(0, 80)}"` : ''} ${status === 'approved' ? 'has been approved and will be reimbursed as per company policy.' : status === 'rejected' ? `could not be approved.${reason} Please contact HR if you would like to discuss it.` : `is now ${String(label).toLowerCase()}.`}`,
         type: 'expense_update',
         actionUrl: '/app/employee/dashboard'
       });

@@ -14,6 +14,52 @@ async function assertEmployee(organizationId, employeeId) {
   return emp || null;
 }
 
+/** A rating from 1 to 5 (halves allowed), or null. */
+function ratingOf(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Math.round(Number(v) * 2) / 2;
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? n : null;
+}
+
+/** Saves a review's content, marks it Completed and tells the employee. */
+async function saveReview(organizationId, reviewId, employeeId, body) {
+  const text = v => (String(v ?? '').trim() || null);
+  const overall = ratingOf(body.overall_rating);
+  await db.query(
+    `UPDATE performance_reviews SET overall_rating = ?, strengths = ?, improvements = ?, comments = ?,
+       goals_rating = ?, status = 'Completed', submitted_at = NOW()
+     WHERE id = ? AND organization_id = ?`,
+    [overall, text(body.strengths), text(body.improvements), text(body.comments), ratingOf(body.goals_rating), reviewId, organizationId]
+  );
+  if (Array.isArray(body.competencies)) {
+    for (const comp of body.competencies) {
+      const name = String(comp?.name || '').trim().slice(0, 120);
+      if (!name) continue;
+      await db.query(
+        `INSERT INTO review_competencies (review_id, competency_name, rating, comments) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE rating = VALUES(rating), comments = VALUES(comments)`,
+        [reviewId, name, ratingOf(comp.rating), text(comp.comments)]
+      );
+    }
+  }
+  await notificationService.notifyEmployee(employeeId, {
+    title: 'New performance review',
+    message: `You have a new performance review${overall ? ` (overall rating ${overall}/5)` : ''}. Open My Performance to read it.`,
+    type: 'performance',
+    actionUrl: '/app/employee/performance'
+  });
+}
+
+/** Adds each review's skill ratings as review.competencies. */
+async function attachCompetencies(reviews) {
+  if (!reviews.length) return;
+  const [rows] = await db.query(
+    'SELECT review_id, competency_name AS name, rating, comments FROM review_competencies WHERE review_id IN (?) ORDER BY id',
+    [reviews.map(r => r.id)]
+  );
+  for (const r of reviews) r.competencies = rows.filter(c => c.review_id === r.id).map(({ review_id, ...c }) => c);
+}
+
 class PerformanceController {
   // ─── Cycles ───────────────────────────────────────────────────────────────
   async getCycles(req, res, next) {
@@ -106,7 +152,7 @@ class PerformanceController {
         title: 'New goal assigned',
         message: `"${title}"${due_date ? ` (due ${due_date})` : ''} was added to your goals.`,
         type: 'performance',
-        actionUrl: '/app/employee/dashboard'
+        actionUrl: '/app/employee/performance'
       });
       res.status(201).json({ success: true, message: 'Goal created', data: { id: result.insertId } });
     } catch (err) { next(err); }
@@ -152,6 +198,7 @@ class PerformanceController {
       if (status) { query += ' AND pr.status = ?'; params.push(status); }
       query += ' ORDER BY pr.created_at DESC';
       const [rows] = await db.query(query, params);
+      await attachCompetencies(rows);
       res.json({ success: true, data: rows });
     } catch (err) { next(err); }
   }
@@ -159,50 +206,98 @@ class PerformanceController {
   async createReview(req, res, next) {
     try {
       const organizationId = req.user.organization_id;
-      const { cycle_id, reviewer_id, review_type, due_date } = req.body || {};
-      const emp = await assertEmployee(organizationId, employeeIdFrom(req.body || {}));
+      const body = req.body || {};
+      const { cycle_id, reviewer_id, review_type, due_date } = body;
+      const emp = await assertEmployee(organizationId, employeeIdFrom(body));
       if (!emp) return res.status(400).json({ success: false, message: 'Employee is required' });
+      const rating = ratingOf(body.overall_rating);
+      if (body.overall_rating !== undefined && body.overall_rating !== '' && rating === null) {
+        return res.status(400).json({ success: false, message: 'Overall rating must be between 1 and 5' });
+      }
       const [result] = await db.query(
         `INSERT INTO performance_reviews
            (organization_id, performance_cycle_id, employee_id, reviewer_id, review_type, due_date, status, created_by)
          VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)`,
         [organizationId, cycle_id || null, emp.id, reviewer_id || req.user.id, review_type || 'Manager Review', due_date || null, req.user.id]
       );
-      res.status(201).json({ success: true, message: 'Review created', data: { id: result.insertId } });
+      // A review written in one go (rating given) is completed and sent to the employee straight away.
+      if (rating !== null) {
+        await saveReview(organizationId, result.insertId, emp.id, body);
+        return res.status(201).json({ success: true, message: 'Review sent to the employee', data: { id: result.insertId, status: 'Completed' } });
+      }
+      res.status(201).json({ success: true, message: 'Review created', data: { id: result.insertId, status: 'Pending' } });
     } catch (err) { next(err); }
   }
 
   async submitReview(req, res, next) {
     try {
       const organizationId = req.user.organization_id;
-      const { id } = req.params;
-      const { overall_rating, strengths, improvements, comments, competencies, goals_rating } = req.body || {};
-      const [[review]] = await db.query('SELECT id, employee_id FROM performance_reviews WHERE id = ? AND organization_id = ?', [id, organizationId]);
+      const [[review]] = await db.query('SELECT id, employee_id FROM performance_reviews WHERE id = ? AND organization_id = ?', [req.params.id, organizationId]);
       if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
-
-      await db.query(
-        `UPDATE performance_reviews SET overall_rating = ?, strengths = ?, improvements = ?, comments = ?,
-           goals_rating = ?, status = 'Completed', submitted_at = NOW()
-         WHERE id = ? AND organization_id = ?`,
-        [overall_rating || null, strengths || null, improvements || null, comments || null, goals_rating || null, id, organizationId]
-      );
-      if (Array.isArray(competencies)) {
-        for (const comp of competencies) {
-          if (!comp?.name) continue;
-          await db.query(
-            `INSERT INTO review_competencies (review_id, competency_name, rating, comments) VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE rating = VALUES(rating), comments = VALUES(comments)`,
-            [id, comp.name, comp.rating || null, comp.comments || null]
-          );
-        }
+      if (ratingOf(req.body?.overall_rating) === null) {
+        return res.status(400).json({ success: false, message: 'Overall rating must be between 1 and 5' });
       }
-      await notificationService.notifyEmployee(review.employee_id, {
-        title: 'Performance review completed',
-        message: `Your performance review has been submitted${overall_rating ? ` with an overall rating of ${overall_rating}` : ''}.`,
-        type: 'performance',
-        actionUrl: '/app/employee/dashboard'
-      });
-      res.json({ success: true, message: 'Review submitted' });
+      await saveReview(organizationId, review.id, review.employee_id, req.body || {});
+      res.json({ success: true, message: 'Review sent to the employee' });
+    } catch (err) { next(err); }
+  }
+
+  // ─── Employee portal: my reviews and goals ───────────────────────────────
+  async getMine(req, res, next) {
+    try {
+      const organizationId = req.user.organization_id;
+      const [[emp]] = await db.query(
+        'SELECT id FROM employees WHERE user_id = ? AND organization_id = ? LIMIT 1', [req.user.id, organizationId]);
+      if (!emp) return res.json({ success: true, data: { reviews: [], goals: [] } });
+
+      const [reviews] = await db.query(
+        `SELECT pr.id, pr.review_type, pr.overall_rating, pr.goals_rating, pr.strengths, pr.improvements, pr.comments,
+           pr.submitted_at, pr.employee_acknowledged_at, pr.employee_comment, pc.name AS cycle_name,
+           ru.first_name AS reviewer_first, ru.last_name AS reviewer_last
+         FROM performance_reviews pr
+         LEFT JOIN users ru ON ru.id = pr.reviewer_id
+         LEFT JOIN performance_cycles pc ON pc.id = pr.performance_cycle_id
+         WHERE pr.organization_id = ? AND pr.employee_id = ? AND pr.status = 'Completed'
+         ORDER BY pr.submitted_at DESC, pr.id DESC`,
+        [organizationId, emp.id]
+      );
+      await attachCompetencies(reviews);
+      const [goals] = await db.query(
+        `SELECT g.id, g.title, g.description, g.target_value, g.unit, g.target_date AS due_date,
+           g.progress_percentage AS progress, g.status, pc.name AS cycle_name
+         FROM goals g LEFT JOIN performance_cycles pc ON pc.id = g.performance_cycle_id
+         WHERE g.organization_id = ? AND g.employee_id = ?
+         ORDER BY g.status = 'Completed', g.target_date IS NULL, g.target_date, g.id DESC`,
+        [organizationId, emp.id]
+      );
+      res.json({ success: true, data: { reviews, goals } });
+    } catch (err) { next(err); }
+  }
+
+  async acknowledgeMine(req, res, next) {
+    try {
+      const organizationId = req.user.organization_id;
+      const [[review]] = await db.query(
+        `SELECT pr.id, pr.reviewer_id, pr.employee_acknowledged_at, e.first_name, e.last_name
+         FROM performance_reviews pr JOIN employees e ON e.id = pr.employee_id
+         WHERE pr.id = ? AND pr.organization_id = ? AND e.user_id = ? AND pr.status = 'Completed'`,
+        [req.params.id, organizationId, req.user.id]
+      );
+      if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+      const comment = String(req.body?.comment || '').trim().slice(0, 2000) || null;
+      await db.query(
+        'UPDATE performance_reviews SET employee_acknowledged_at = COALESCE(employee_acknowledged_at, NOW()), employee_comment = COALESCE(?, employee_comment) WHERE id = ?',
+        [comment, review.id]
+      );
+      if (review.reviewer_id) {
+        await notificationService.notifyUser(review.reviewer_id, {
+          title: 'Review acknowledged',
+          message: `${review.first_name} ${review.last_name || ''}`.trim() + ' has read their performance review' + (comment ? `: "${comment.slice(0, 140)}"` : '.'),
+          type: 'performance',
+          actionUrl: '/app/performance'
+        });
+      }
+      res.json({ success: true, message: 'Thanks, your acknowledgement was sent' });
     } catch (err) { next(err); }
   }
 

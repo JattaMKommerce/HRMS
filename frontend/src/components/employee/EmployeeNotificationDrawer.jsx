@@ -1,213 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Bell, Check, CheckCheck, X, Clock, Calendar, MessageSquare, 
-  UserCheck, FileText, Megaphone, ChevronRight, Volume2, VolumeX, Sparkles,
-  TrendingUp, Award, AlertTriangle, LogOut, CreditCard, Laptop, Package
-} from 'lucide-react';
-
-const formatTimeAgo = (dateStr) => {
-  if (!dateStr) return 'Recent';
-  try {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffSecs = Math.floor((now - date) / 1000);
-    
-    if (diffSecs < 60) return 'Just now';
-    const diffMins = Math.floor(diffSecs / 60);
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  } catch {
-    return 'Recent';
-  }
-};
-
-const getNotificationMeta = (item) => {
-  const type = (item.type || '').toLowerCase();
-  const title = (item.title || '').toLowerCase();
-
-  // Onboarding
-  if (type.includes('onboard') || title.includes('welcome')) {
-    return {
-      icon: UserCheck,
-      bgColor: '#ecfdf5',
-      textColor: '#059669',
-      borderColor: '#a7f3d0',
-      tag: 'Onboarding',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Probation
-  if (type.includes('probation') || title.includes('probation')) {
-    return {
-      icon: UserCheck,
-      bgColor: '#f3e8ff',
-      textColor: '#7e22ce',
-      borderColor: '#e9d5ff',
-      tag: 'Probation',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Performance & PIP
-  if (type.includes('performance') || type.includes('pip') || title.includes('pip') || title.includes('performance review')) {
-    return {
-      icon: TrendingUp,
-      bgColor: '#e0e7ff',
-      textColor: '#4338ca',
-      borderColor: '#c7d2fe',
-      tag: 'Performance & PIP',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Employee Actions (Promotion, Transfer, Salary Revision)
-  if (type.includes('employee_action') || title.includes('action:') || title.includes('promotion') || title.includes('transfer')) {
-    return {
-      icon: Award,
-      bgColor: '#fef3c7',
-      textColor: '#b45309',
-      borderColor: '#fde68a',
-      tag: 'Employee Action',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Employee Relations
-  if (type.includes('employee_relations') || title.includes('relations') || title.includes('warning') || title.includes('case')) {
-    return {
-      icon: AlertTriangle,
-      bgColor: '#ffe4e6',
-      textColor: '#e11d48',
-      borderColor: '#fecdd3',
-      tag: 'Employee Relations',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Separation
-  if (type.includes('separation') || title.includes('separation') || title.includes('resignation')) {
-    return {
-      icon: LogOut,
-      bgColor: '#ffedd5',
-      textColor: '#c2410c',
-      borderColor: '#fed7aa',
-      tag: 'Separation',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Full & Final Settlement
-  if (type.includes('settlement') || title.includes('settlement')) {
-    return {
-      icon: CreditCard,
-      bgColor: '#ccfbf1',
-      textColor: '#0f766e',
-      borderColor: '#99f6e4',
-      tag: 'Settlement',
-      defaultPath: '/app/employee/payslips'
-    };
-  }
-
-  // Asset Management
-  if (type.includes('asset') || title.includes('asset')) {
-    return {
-      icon: Laptop,
-      bgColor: '#e0f2fe',
-      textColor: '#0369a1',
-      borderColor: '#bae6fd',
-      tag: 'Asset Assigned',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Offboarding
-  if (type.includes('offboard') || title.includes('offboarding')) {
-    return {
-      icon: Package,
-      bgColor: '#f1f5f9',
-      textColor: '#334155',
-      borderColor: '#cbd5e1',
-      tag: 'Offboarding',
-      defaultPath: '/app/employee/profile'
-    };
-  }
-
-  // Leave
-  if (type.includes('leave') || title.includes('leave')) {
-    const isApproved = title.includes('approved') || (item.message && item.message.toLowerCase().includes('approved'));
-    return {
-      icon: Calendar,
-      bgColor: isApproved ? '#ecfdf5' : '#fef2f2',
-      textColor: isApproved ? '#059669' : '#dc2626',
-      borderColor: isApproved ? '#a7f3d0' : '#fecaca',
-      tag: 'Leave',
-      defaultPath: '/app/employee/leave'
-    };
-  }
-
-  // JMK Social
-  if (type.includes('social') || title.includes('post') || title.includes('feed')) {
-    return {
-      icon: MessageSquare,
-      bgColor: '#eff6ff',
-      textColor: '#2563eb',
-      borderColor: '#bfdbfe',
-      tag: 'Social Feed',
-      defaultPath: '/app/employee/social'
-    };
-  }
-
-  // Payroll / Payslip
-  if (type.includes('payslip') || title.includes('payslip') || title.includes('salary')) {
-    return {
-      icon: FileText,
-      bgColor: '#ecfdf5',
-      textColor: '#047857',
-      borderColor: '#a7f3d0',
-      tag: 'Payslip',
-      defaultPath: '/app/employee/payslips'
-    };
-  }
-
-  // Attendance
-  if (type.includes('attendance') || title.includes('clock') || title.includes('punch')) {
-    return {
-      icon: Clock,
-      bgColor: '#fffbeb',
-      textColor: '#b45309',
-      borderColor: '#fde68a',
-      tag: 'Attendance',
-      defaultPath: '/app/employee/attendance'
-    };
-  }
-
-  // Notices / Announcements
-  if (type.includes('announcement') || title.includes('announcement') || title.includes('notice')) {
-    return {
-      icon: Megaphone,
-      bgColor: '#fff7ed',
-      textColor: '#c2410c',
-      borderColor: '#ffedd5',
-      tag: 'Notice',
-      defaultPath: '/app/employee/announcements'
-    };
-  }
-
-  return {
-    icon: Bell,
-    bgColor: '#f1f5f9',
-    textColor: '#475569',
-    borderColor: '#e2e8f0',
-    tag: 'Notification',
-    defaultPath: '/app/employee/dashboard'
-  };
-};
+import { Bell, CheckCheck, X, ChevronRight, Volume2, VolumeX, Sparkles, Inbox } from 'lucide-react';
+import { formatTimeAgo, getNotificationMeta } from './notificationMeta';
+import NotificationMessage from './NotificationMessage';
 
 export default function EmployeeNotificationDrawer({
   isOpen,
@@ -222,6 +17,9 @@ export default function EmployeeNotificationDrawer({
 }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
+  const [openId, setOpenId] = useState(null); // notification being read
+
+  useEffect(() => { if (!isOpen) setOpenId(null); }, [isOpen]);
 
   // Close on Escape
   useEffect(() => {
@@ -241,26 +39,17 @@ export default function EmployeeNotificationDrawer({
     return true;
   });
 
+  // Opens the notification as a message (like an inbox) and marks it read.
   const handleNotificationClick = (item) => {
-    const meta = getNotificationMeta(item);
+    if (!item.is_read && onMarkRead) onMarkRead(item.id);
+    setOpenId(item.id);
+  };
 
-    // 1. Mark as read immediately
-    if (!item.is_read && onMarkRead) {
-      onMarkRead(item.id);
-    }
+  const openItem = openId ? notifications.find(n => n.id === openId) : null;
 
-    // 2. Close drawer
+  const openInbox = () => {
     onClose();
-
-    // 3. Resolve target redirect URL
-    let targetUrl = item.action_url || meta.defaultPath;
-
-    // Convert admin routes to employee portal routes if needed
-    if (targetUrl === '/app/social') targetUrl = '/app/employee/social';
-    if (targetUrl === '/app/leave') targetUrl = '/app/employee/leave';
-    if (targetUrl.startsWith('/app/employees/')) targetUrl = '/app/employee/profile';
-
-    navigate(targetUrl);
+    navigate('/app/employee/inbox');
   };
 
   return (
@@ -342,7 +131,7 @@ export default function EmployeeNotificationDrawer({
                 )}
               </div>
               <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
-                Real-time admin actions, leaves & posts
+                Messages from HR, leave updates and posts
               </p>
             </div>
           </div>
@@ -394,6 +183,12 @@ export default function EmployeeNotificationDrawer({
           </div>
         </div>
 
+        {openItem ? (
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <NotificationMessage item={openItem} compact onBack={() => setOpenId(null)} onNavigate={onClose} />
+          </div>
+        ) : (
+        <>
         {/* Toolbar: Filter Tabs & Mark All Read */}
         <div style={{
           padding: '10px 18px',
@@ -536,7 +331,7 @@ export default function EmployeeNotificationDrawer({
                     e.currentTarget.style.backgroundColor = item.is_read ? '#ffffff' : '#f8fafc';
                     e.currentTarget.style.borderColor = item.is_read ? '#e2e8f0' : '#bfdbfe';
                   }}
-                  title="Click to view and jump to section"
+                  title="Open message"
                 >
                   {/* Category Icon */}
                   <div style={{
@@ -615,6 +410,9 @@ export default function EmployeeNotificationDrawer({
           )}
         </div>
 
+        </>
+        )}
+
         {/* Footer info */}
         <div style={{
           padding: '12px 18px',
@@ -626,8 +424,12 @@ export default function EmployeeNotificationDrawer({
           fontSize: '11px',
           color: '#64748b'
         }}>
-          <span>Audio alerts: {soundActive ? 'Enabled 🔔' : 'Muted 🔕'}</span>
-          <span style={{ fontWeight: '600', color: '#2563eb' }}>JMK Attendance HQ</span>
+          <span>Sound: {soundActive ? 'on' : 'off'}</span>
+          <button type="button" onClick={openInbox}
+            style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontWeight: 600, color: '#2563eb',
+              fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <Inbox size={14} /> Open inbox
+          </button>
         </div>
       </div>
     </>

@@ -406,14 +406,16 @@ class AttendanceService {
     // Real-time notification to employee
     try {
       const notificationService = require('./notificationService');
+      const { niceDate, humanize } = require('../utils/notifyText');
+      const hhmm = t => String(t).slice(0, 5);
       const timeDetails = [
-        checkInTime ? `In: ${checkInTime}` : null,
-        checkOutTime ? `Out: ${checkOutTime}` : null
+        checkInTime ? `in at ${hhmm(checkInTime)}` : null,
+        checkOutTime ? `out at ${hhmm(checkOutTime)}` : null
       ].filter(Boolean).join(', ');
 
       await notificationService.notifyEmployee(employeeId, {
-        title: 'Attendance Record Updated ⏱️',
-        message: `Your attendance record for ${date} was updated by HR Administration (Status: ${String(status || 'PRESENT').toUpperCase()}${timeDetails ? ` | ${timeDetails}` : ''}).`,
+        title: 'Your attendance was updated',
+        message: `HR has updated your attendance for ${niceDate(date)}. It is now recorded as ${humanize(status || 'present')}${timeDetails ? ` (${timeDetails})` : ''}. If this does not look right, you can request a correction from My Attendance.`,
         type: 'attendance_adjustment',
         actionUrl: '/app/employee/attendance'
       });
@@ -534,8 +536,10 @@ class AttendanceService {
       try {
         const notificationService = require('./notificationService');
         await notificationService.notifyEmployee(req.employee_id, {
-          title: `Attendance correction ${status}`,
-          message: `Your attendance regularization for ${req.attendance_date} has been ${status}.${rejectionReason ? ` Reason: ${rejectionReason}` : ''}`,
+          title: status === 'approved' ? 'Attendance correction approved' : 'Attendance correction not approved',
+          message: status === 'approved'
+            ? `Your attendance correction request for ${require('../utils/notifyText').niceDate(req.attendance_date)} has been approved and your attendance has been updated.`
+            : `Your attendance correction request for ${require('../utils/notifyText').niceDate(req.attendance_date)} could not be approved.${rejectionReason ? ` Reason: ${rejectionReason}.` : ''} Please contact your manager or HR if you would like to discuss it.`,
           type: 'attendance_regularization',
           actionUrl: '/app/employee/attendance'
         });

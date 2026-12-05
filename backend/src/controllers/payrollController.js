@@ -61,8 +61,8 @@ class PayrollController {
       try {
         const notificationService = require('../services/notificationService');
         await notificationService.notifyUser(user_id, {
-          title: 'Salary & Compensation Updated 💰',
-          message: `Your salary structure and bank verification status (${bank_verification_status || 'Updated'}) have been updated by Payroll Administration.`,
+          title: 'Your salary details were updated',
+          message: 'HR has updated your salary structure and bank details. You can review them under My Profile. Please contact HR if anything looks incorrect.',
           type: 'salary_update',
           actionUrl: '/app/employee/payslips'
         });
@@ -356,7 +356,7 @@ class PayrollController {
           for (let emp of employees) {
             if (emp.user_id) {
               await notificationService.notifyUser(emp.user_id, {
-                title: `Payslip Generated (${month} ${year}) 📄`,
+                title: `Your payslip for ${month} ${year} is ready`,
                 message: `Your payslip for ${month} ${year} with Net Pay ₹${Number(emp.netPay || 0).toLocaleString('en-IN')} is ready to view.`,
                 type: 'payslip_ready',
                 actionUrl: '/app/employee/payslips'

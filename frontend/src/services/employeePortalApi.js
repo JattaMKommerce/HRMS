@@ -56,7 +56,7 @@ export const employeePortalApi = {
   getAnnouncements: () => api.get('/employee/announcements'),
 
   // ─── NOTIFICATIONS ─────────────────────────────────────────────────────────
-  getMyNotifications: () => api.get('/employee/notifications'),
+  getMyNotifications: (params) => api.get('/employee/notifications', { params }),
   markNotificationRead: (id) => api.patch(`/employee/notifications/${id}/read`),
   markAllNotificationsRead: () => api.patch('/employee/notifications/read-all'),
 

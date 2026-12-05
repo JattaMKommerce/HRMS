@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Home, Bell, Clock, Calendar, IndianRupee, MoreHorizontal,
   ArrowLeft, User, Megaphone, Folder, Users, Settings, Bot, MessageSquare,
-  Volume2, VolumeX, X, LogOut
+  Volume2, VolumeX, X, LogOut, TrendingUp, Inbox
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeProvider, EmployeeContext } from '../../context/EmployeeContext';
@@ -28,6 +28,8 @@ const PAGE_CONFIG = {
   '/app/employee/settings':     { title: 'Settings',         back: true  },
   '/app/employee/calendar':     { title: 'Company Calendar', back: true  },
   '/app/employee/chat':         { title: 'Team Chat',        back: true  },
+  '/app/employee/inbox':        { title: 'Inbox',            back: true  },
+  '/app/employee/performance':  { title: 'My Performance',   back: true  },
 };
 
 const MobileEmployeeLayoutInner = () => {
@@ -168,6 +170,14 @@ const MobileEmployeeLayoutInner = () => {
             <NavLink to="/app/employee/payslips" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
               <IndianRupee size={16} />
               <span>Payslips</span>
+            </NavLink>
+            <NavLink to="/app/employee/performance" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
+              <TrendingUp size={16} />
+              <span>Performance</span>
+            </NavLink>
+            <NavLink to="/app/employee/inbox" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
+              <Inbox size={16} />
+              <span>Inbox</span>
             </NavLink>
             <NavLink to="/app/employee/directory" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
               <Users size={16} />

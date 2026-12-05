@@ -172,10 +172,13 @@ exports.reviewLeaveRequest = async (requestId, organizationId, actionBy, action,
     // Trigger notification to employee
     try {
       const notificationService = require('./notificationService');
-      const actionTitle = status === 'approved' ? 'Leave Request Approved ✅' : 'Leave Request Rejected ❌';
+      const { niceDate, days } = require('../utils/notifyText');
+      const what = `Your leave request for ${days(request.total_days)} from ${niceDate(request.start_date)}`;
       await notificationService.notifyEmployee(request.employee_id, {
-        title: actionTitle,
-        message: `Your leave request for ${request.total_days} day(s) starting ${new Date(request.start_date).toLocaleDateString()} was ${status}${comments ? `: "${comments}"` : '.'}`,
+        title: status === 'approved' ? 'Your leave has been approved' : 'Your leave request was not approved',
+        message: status === 'approved'
+          ? `${what} has been approved.${comments ? ` Comments: "${comments}"` : ''} Your leave balance has been updated accordingly.`
+          : `${what} could not be approved.${comments ? ` Reason: "${comments}".` : ''} Please contact your manager or HR if you would like to discuss it.`,
         type: 'leave_status',
         actionUrl: '/app/employee/leave'
       });
@@ -380,11 +383,10 @@ exports.adjustBalance = async (organizationId, employeeId, leaveTypeId, action, 
       const notificationService = require('./notificationService');
       const [ltRows] = await db.query('SELECT name FROM leave_types WHERE id = ?', [leaveTypeId]);
       const typeName = ltRows.length > 0 ? ltRows[0].name : 'Leave';
-      const actionText = action === 'credit' ? 'credited to' : 'debited from';
 
       await notificationService.notifyEmployee(employeeId, {
-        title: 'Leave Balance Adjusted 🏖️',
-        message: `${amount} day(s) have been ${actionText} your ${typeName} balance by HR Administration.${reason ? ` Reason: ${reason}` : ''}`,
+        title: 'Your leave balance was adjusted',
+        message: `HR has ${action === 'credit' ? 'added' : 'deducted'} ${require('../utils/notifyText').days(amount)} ${action === 'credit' ? 'to' : 'from'} your ${typeName} balance.${reason ? ` Reason: ${reason}.` : ''} You can see your updated balance under My Leave.`,
         type: 'leave_balance_adjustment',
         actionUrl: '/app/employee/leave'
       });

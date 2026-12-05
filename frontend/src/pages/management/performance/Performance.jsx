@@ -105,6 +105,155 @@ function CreateGoalModal({ employees, cycles, onSave, onClose }) {
   );
 }
 
+
+const COMPETENCIES = ['Quality of work', 'Communication', 'Teamwork', 'Punctuality & discipline', 'Ownership & initiative'];
+const REVIEW_TYPES = ['Manager Review', 'Monthly Review', 'Quarterly Review', 'Annual Review', 'Probation Review'];
+
+function StarInput({ value, onChange, size = 22 }) {
+  const [hover, setHover] = useState(0);
+  const shown = hover || value || 0;
+  return (
+    <span style={{ display:'inline-flex', gap:'3px', alignItems:'center' }} onMouseLeave={() => setHover(0)}>
+      {[1,2,3,4,5].map(i => (
+        <button key={i} type="button" aria-label={`${i} star${i > 1 ? 's' : ''}`} onClick={() => onChange(i === value ? 0 : i)} onMouseEnter={() => setHover(i)}
+          style={{ background:'none', border:'none', padding:0, cursor:'pointer', lineHeight:0 }}>
+          <Star size={size} color="#f59e0b" fill={shown >= i ? '#f59e0b' : 'none'} />
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function Stars({ value, size = 13 }) {
+  const v = Number(value) || 0;
+  return (
+    <span style={{ display:'inline-flex', gap:'2px', alignItems:'center' }}>
+      {[1,2,3,4,5].map(i => <Star key={i} size={size} color="#f59e0b" fill={v >= i ? '#f59e0b' : v >= i - 0.5 ? '#fde68a' : 'none'} />)}
+      <strong style={{ marginLeft:'5px', fontSize:'12px' }}>{v ? v.toFixed(1) : '—'}</strong>
+    </span>
+  );
+}
+
+function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
+  const [form, setForm] = useState({
+    user_id: review?.user_id ? String(review.user_id) : '', cycle_id: review?.cycle_id ? String(review.cycle_id) : '',
+    review_type: review?.review_type || 'Manager Review', overall_rating: 0,
+    ratings: Object.fromEntries(COMPETENCIES.map(c => [c, 0])), strengths: '', improvements: '', comments: ''
+  });
+  const [saving, setSaving] = useState(false);
+  const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const lab = { fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' };
+
+  const submit = async () => {
+    if (!form.user_id) { alert('Please choose the employee'); return; }
+    if (!form.overall_rating) { alert('Please give an overall rating (1 to 5 stars)'); return; }
+    setSaving(true);
+    try {
+      await onSave({
+        reviewId: review?.id, user_id: form.user_id, cycle_id: form.cycle_id || null, review_type: form.review_type,
+        overall_rating: form.overall_rating, strengths: form.strengths, improvements: form.improvements, comments: form.comments,
+        competencies: COMPETENCIES.filter(c => form.ratings[c]).map(c => ({ name: c, rating: form.ratings[c] }))
+      });
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
+      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'560px', maxHeight:'92vh', display:'flex', flexDirection:'column', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div>
+            <h3 style={{ margin:0 }}>Give Performance Review</h3>
+            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>The employee is notified and can read it in their portal under My Performance.</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
+        </div>
+        <div style={{ padding:'20px 24px', display:'grid', gap:'14px', overflowY:'auto' }}>
+          <div><label style={lab}>Employee *</label>
+            <select style={is} value={form.user_id} disabled={!!review} onChange={e => s('user_id', e.target.value)}>
+              <option value="">Select employee…</option>
+              {review && !employees.some(e => String(e.id) === String(review.user_id)) && (
+                <option value={String(review.user_id)}>{review.employee_first} {review.employee_last}</option>
+              )}
+              {employees.map(e => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.employee_code ? ` (${e.employee_code})` : ''}</option>)}</select></div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
+            <div><label style={lab}>Review type</label>
+              <select style={is} value={form.review_type} onChange={e => s('review_type', e.target.value)}>
+                {REVIEW_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
+            <div><label style={lab}>Review cycle</label>
+              <select style={is} value={form.cycle_id} onChange={e => s('cycle_id', e.target.value)}>
+                <option value="">— No cycle —</option>
+                {cycles.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          </div>
+          <div><label style={lab}>Overall rating *</label>
+            <StarInput value={form.overall_rating} onChange={v => s('overall_rating', v)} size={28} /></div>
+          <div>
+            <label style={lab}>Ratings by area <span style={{ fontWeight:400, color:'#94a3b8' }}>(optional)</span></label>
+            <div style={{ display:'grid', gap:'6px', background:'#f8fafc', borderRadius:'8px', padding:'10px 12px' }}>
+              {COMPETENCIES.map(c => (
+                <div key={c} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'10px', fontSize:'13px' }}>
+                  <span>{c}</span>
+                  <StarInput value={form.ratings[c]} size={18} onChange={v => setForm(f => ({ ...f, ratings: { ...f.ratings, [c]: v } }))} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div><label style={lab}>Strengths</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={2} placeholder="What the employee does well" value={form.strengths} onChange={e => s('strengths', e.target.value)} /></div>
+          <div><label style={lab}>Areas to improve</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={2} placeholder="Where they can grow, with specific suggestions" value={form.improvements} onChange={e => s('improvements', e.target.value)} /></div>
+          <div><label style={lab}>Overall comments</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={3} value={form.comments} onChange={e => s('comments', e.target.value)} /></div>
+        </div>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+          <button onClick={submit} disabled={saving}
+            style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor: saving ? 'wait' : 'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
+            {saving ? 'Sending…' : 'Send review to employee'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ViewReviewModal({ review, onClose }) {
+  const block = (title, text) => text ? (
+    <div><div style={{ fontSize:'12px', fontWeight:700, color:'#64748b', textTransform:'uppercase', marginBottom:'3px' }}>{title}</div>
+      <div style={{ fontSize:'14px', color:'#334155', whiteSpace:'pre-wrap', lineHeight:1.6 }}>{text}</div></div>
+  ) : null;
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
+      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'540px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div>
+            <h3 style={{ margin:0 }}>{review.employee_first} {review.employee_last}</h3>
+            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>{review.review_type}{review.cycle_name ? ` · ${review.cycle_name}` : ''} · by {review.reviewer_first} {review.reviewer_last}</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
+        </div>
+        <div style={{ padding:'20px 24px', display:'grid', gap:'14px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:'10px' }}><strong style={{ fontSize:'13px' }}>Overall</strong><Stars value={review.overall_rating} size={16} /></div>
+          {review.competencies?.length > 0 && (
+            <div style={{ display:'grid', gap:'6px', background:'#f8fafc', borderRadius:'8px', padding:'10px 12px' }}>
+              {review.competencies.map(c => (
+                <div key={c.name} style={{ display:'flex', justifyContent:'space-between', fontSize:'13px' }}><span>{c.name}</span><Stars value={c.rating} /></div>
+              ))}
+            </div>
+          )}
+          {block('Strengths', review.strengths)}
+          {block('Areas to improve', review.improvements)}
+          {block('Comments', review.comments)}
+          <div style={{ padding:'10px 12px', borderRadius:'8px', fontSize:'13px', background: review.employee_acknowledged_at ? '#ecfdf5' : '#fffbeb', color: review.employee_acknowledged_at ? '#047857' : '#b45309' }}>
+            {review.employee_acknowledged_at
+              ? <>Employee acknowledged this review.{review.employee_comment && <div style={{ color:'#334155', marginTop:'4px' }}>Their reply: "{review.employee_comment}"</div>}</>
+              : 'Sent to the employee. Not acknowledged yet.'}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const Performance = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
@@ -117,6 +266,8 @@ const Performance = () => {
   const [toast, setToast] = useState(null);
   const [showCreateCycle, setShowCreateCycle] = useState(false);
   const [showCreateGoal, setShowCreateGoal] = useState(false);
+  const [reviewing, setReviewing] = useState(null); // {} for a new review, or a pending review to complete
+  const [viewing, setViewing] = useState(null);
 
   const showToast = (msg, type = 'success') => setToast({ msg, type });
 
@@ -161,6 +312,17 @@ const Performance = () => {
     } catch (err) { showToast(err.response?.data?.message || 'Error', 'error'); }
   };
 
+  const handleGiveReview = async ({ reviewId, ...data }) => {
+    try {
+      if (reviewId) await performanceApi.submitReview(reviewId, data);
+      else await performanceApi.createReview(data);
+      setReviewing(null);
+      setActiveTab('reviews');
+      showToast('Review sent. The employee has been notified.');
+      fetchData();
+    } catch (err) { showToast(err.response?.data?.message || 'Could not send the review', 'error'); }
+  };
+
   const handleUpdateGoalProgress = async (id, progress) => {
     try {
       await performanceApi.updateGoal(id, { progress, status: progress >= 100 ? 'Completed' : 'Active' });
@@ -183,6 +345,8 @@ const Performance = () => {
     <div className="perf-dashboard">
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
       {showCreateCycle && <CreateCycleModal onSave={handleCreateCycle} onClose={() => setShowCreateCycle(false)} />}
+      {reviewing && <GiveReviewModal employees={employees} cycles={cycles} review={reviewing.id ? reviewing : null} onSave={handleGiveReview} onClose={() => setReviewing(null)} />}
+      {viewing && <ViewReviewModal review={viewing} onClose={() => setViewing(null)} />}
       {showCreateGoal && <CreateGoalModal employees={employees} cycles={cycles} onSave={handleCreateGoal} onClose={() => setShowCreateGoal(false)} />}
 
       {/* Header */}
@@ -194,6 +358,10 @@ const Performance = () => {
           <h1 className="perf-title" style={{ margin:0 }}>Performance Management</h1>
         </div>
         <div style={{ display:'flex', gap:'8px' }}>
+          <button onClick={() => setReviewing({})}
+            style={{ padding:'8px 16px', border:'none', borderRadius:'8px', background:'#f59e0b', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
+            <Star size={14} /> Give Review
+          </button>
           <button onClick={() => setShowCreateGoal(true)}
             style={{ padding:'8px 16px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
             <Plus size={14} /> Set Goal
@@ -371,21 +539,21 @@ const Performance = () => {
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                 <thead>
                   <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
-                    {['Employee', 'Reviewer', 'Cycle', 'Type', 'Due Date', 'Rating', 'Status'].map(h => (
+                    {['Employee', 'Reviewer', 'Cycle', 'Type', 'Date', 'Rating', 'Status', ''].map(h => (
                       <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {reviews.length === 0 ? (
-                    <tr><td colSpan="7" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No performance reviews yet.</td></tr>
+                    <tr><td colSpan="8" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No performance reviews yet. Click "Give Review" to write one.</td></tr>
                   ) : reviews.map(r => (
                     <tr key={r.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
                       <td style={{ padding:'12px 16px', fontWeight:600, color:'#0f172a' }}>{r.employee_first} {r.employee_last}</td>
                       <td style={{ padding:'12px 16px', color:'#64748b' }}>{r.reviewer_first} {r.reviewer_last}</td>
                       <td style={{ padding:'12px 16px', color:'#64748b' }}>{r.cycle_name || '—'}</td>
                       <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'#f1f5f9', borderRadius:'4px', fontSize:'12px' }}>{r.review_type}</span></td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(r.due_date)}</td>
+                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(r.submitted_at || r.due_date)}</td>
                       <td style={{ padding:'12px 16px' }}>
                         {r.overall_rating ? (
                           <div style={{ display:'flex', alignItems:'center', gap:'4px' }}>
@@ -397,7 +565,14 @@ const Performance = () => {
                       <td style={{ padding:'12px 16px' }}>
                         <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
                           background: r.status === 'Completed' ? '#dcfce7' : '#fef3c7',
-                          color: r.status === 'Completed' ? '#059669' : '#d97706' }}>{r.status}</span>
+                          color: r.status === 'Completed' ? '#059669' : '#d97706' }}>{r.status === 'Completed' ? (r.employee_acknowledged_at ? 'Acknowledged' : 'Sent') : r.status}</span>
+                      </td>
+                      <td style={{ padding:'12px 16px', textAlign:'right' }}>
+                        {r.status === 'Completed' ? (
+                          <button onClick={() => setViewing(r)} style={{ padding:'5px 12px', border:'1px solid #d1d5db', borderRadius:'6px', background:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>View</button>
+                        ) : (
+                          <button onClick={() => setReviewing(r)} style={{ padding:'5px 12px', border:'none', borderRadius:'6px', background:'#2563eb', color:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Write review</button>
+                        )}
                       </td>
                     </tr>
                   ))}

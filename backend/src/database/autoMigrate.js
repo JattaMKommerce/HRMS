@@ -316,6 +316,8 @@ async function runAutoMigrations() {
     "ALTER TABLE performance_reviews ADD COLUMN goals_rating DECIMAL(3,2) NULL",
     "ALTER TABLE performance_reviews ADD COLUMN submitted_at DATETIME NULL",
     "ALTER TABLE performance_reviews ADD COLUMN created_by INT NULL",
+    "ALTER TABLE performance_reviews ADD COLUMN employee_acknowledged_at DATETIME NULL",
+    "ALTER TABLE performance_reviews ADD COLUMN employee_comment TEXT NULL",
     `CREATE TABLE IF NOT EXISTS review_competencies (
       id INT AUTO_INCREMENT PRIMARY KEY,
       review_id INT NOT NULL,
@@ -326,6 +328,19 @@ async function runAutoMigrations() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
   ]) {
     try { await db.query(ddl); } catch (e) {}
+  }
+
+  // performance_reviews.reviewer_id holds the reviewer's user account (HR admins often have no
+  // employee record); older schemas pointed it at employees, which made every review fail.
+  try {
+    const [fks] = await db.query(
+      `SELECT CONSTRAINT_NAME AS name FROM information_schema.KEY_COLUMN_USAGE
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'performance_reviews' AND COLUMN_NAME = 'reviewer_id'
+         AND REFERENCED_TABLE_NAME = 'employees'`
+    );
+    for (const fk of fks) await db.query(`ALTER TABLE performance_reviews DROP FOREIGN KEY \`${fk.name}\``);
+  } catch (e) {
+    console.warn('[AutoMigrate] Could not update performance_reviews.reviewer_id:', e.message);
   }
 
   // Field staff tracking: opt-in per employee, consent recorded, pings only while on duty.
