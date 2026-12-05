@@ -237,8 +237,6 @@ export default function Recruitment() {
     return c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.current_role?.toLowerCase().includes(q);
   });
 
-  const stageCount = (stage) => filtered.filter(c => c.stage === stage).length;
-  const totalByStage = (stage) => stats.stages?.find(s => s.stage === stage)?.count || 0;
 
   const fmtSalary = (n) => !n ? '—' : (Number.isFinite(Number(n)) ? `₹${Number(n).toLocaleString('en-IN')}` : n);
 
@@ -274,24 +272,6 @@ export default function Recruitment() {
         </div>
       </div>
 
-      {/* KPI Row */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(6,1fr)', gap:'12px', marginBottom:'24px' }}>
-        {STAGES.map(stage => {
-          const sc = STAGE_COLORS[stage];
-          return (
-            <div key={stage} onClick={() => setActiveTab('pipeline')}
-              style={{ background:'#fff', border:`1px solid ${sc.border}`, borderRadius:'10px', padding:'14px', textAlign:'center', cursor:'pointer' }}>
-              <div style={{ fontSize:'22px', fontWeight:800, color:sc.color }}>{totalByStage(stage) || stageCount(stage)}</div>
-              <div style={{ fontSize:'12px', color:'#64748b', marginTop:'4px' }}>{stage}</div>
-            </div>
-          );
-        })}
-        <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'10px', padding:'14px', textAlign:'center' }}>
-          <div style={{ fontSize:'22px', fontWeight:800, color:'#0f172a' }}>{jobs.filter(j => j.status === 'Open').length}</div>
-          <div style={{ fontSize:'12px', color:'#64748b', marginTop:'4px' }}>Open Jobs</div>
-        </div>
-      </div>
-
       {/* Tabs */}
       <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid #e5e7eb', paddingBottom:'12px' }}>
         {['pipeline', 'jobs', 'candidates'].map(tab => (
@@ -299,7 +279,7 @@ export default function Recruitment() {
             style={{ padding:'8px 18px', border:'none', borderRadius:'6px', cursor:'pointer', fontSize:'13px', fontWeight:600,
               background: activeTab === tab ? '#2563eb' : 'transparent',
               color: activeTab === tab ? '#fff' : '#64748b' }}>
-            {tab === 'pipeline' ? '📊 Pipeline' : tab === 'jobs' ? '💼 Job Openings' : '👤 All Candidates'}
+            {tab === 'pipeline' ? 'Pipeline' : tab === 'jobs' ? `Job Openings (${jobs.filter(j => j.status === 'Open').length} open)` : `All Candidates (${candidates.length})`}
           </button>
         ))}
       </div>

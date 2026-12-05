@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { 
-  Calendar, Search, AlertCircle, Clock, CheckSquare, 
-  Users, CheckCircle, XCircle, Eye, Filter, X, QrCode, ArrowLeft
-} from 'lucide-react';
+import { Search, Eye, QrCode, ArrowLeft } from 'lucide-react';
 import { attendanceApi } from '../../services/attendanceApi';
+import { leaveApi } from '../../services/leaveApi';
+import LeaveBalanceModal from '../../components/attendance/LeaveBalanceModal';
 import api from '../../services/api';
 import AttendanceEmployeeDashboard from './AttendanceEmployeeDashboard';
 import AttendanceIssuesView from './AttendanceIssuesView';
@@ -49,6 +48,12 @@ const AttendanceOverview = () => {
   });
 
   const [tableData, setTableData] = useState([]);
+  const [leaveSummary, setLeaveSummary] = useState({});
+  const [balanceFor, setBalanceFor] = useState(null);
+
+  const loadLeaveSummary = () => leaveApi.getBalanceSummary()
+    .then(res => setLeaveSummary(res.data?.data?.employees || {}))
+    .catch(() => setLeaveSummary({}));
   const [loading, setLoading] = useState(true);
 
   // Modals state
@@ -64,7 +69,9 @@ const AttendanceOverview = () => {
     { key: 'check_in_time', label: 'Check In' },
     { key: 'check_out_time', label: 'Check Out' },
     { key: 'hours', label: 'Hours', value: (r) => (r.work_duration_minutes ? `${Math.floor(r.work_duration_minutes / 60)}h ${r.work_duration_minutes % 60}m` : '') },
-    { key: 'status', label: 'Status', format: (v) => (v === 'not_marked' ? 'No Record' : v || '') }
+    { key: 'status', label: 'Status', format: (v) => (v === 'not_marked' ? 'No Record' : v || '') },
+    { key: 'leave_taken', label: 'Leave taken (year)', value: (r) => leaveSummary[r.employee_id]?.taken ?? '' },
+    { key: 'leave_left', label: 'Leave left (year)', value: (r) => leaveSummary[r.employee_id]?.left ?? '' }
   ];
 
 
@@ -119,21 +126,25 @@ const AttendanceOverview = () => {
 
   useEffect(() => {
     loadLookups();
+    loadLeaveSummary();
   }, []);
 
   useEffect(() => {
     fetchDashboardData();
   }, [date, statusFilter, search, selectedDepartment]);
 
-  const presentPct = metrics.totalEmployees ? ((metrics.present / metrics.totalEmployees) * 100).toFixed(1) : 0;
-  const absentPct = metrics.totalEmployees ? ((metrics.absent / metrics.totalEmployees) * 100).toFixed(1) : 0;
-  const latePct = metrics.totalEmployees ? ((metrics.late / metrics.totalEmployees) * 100).toFixed(1) : 0;
-  const leavePct = metrics.totalEmployees ? ((metrics.onLeave / metrics.totalEmployees) * 100).toFixed(1) : 0;
+  const statusTabs = [
+    { id: 'all', label: 'All', count: metrics.totalEmployees },
+    { id: 'present', label: 'Present', count: metrics.present },
+    { id: 'late', label: 'Late', count: metrics.late },
+    { id: 'absent', label: 'Absent', count: metrics.absent },
+    { id: 'leave', label: 'On leave', count: metrics.onLeave }
+  ];
 
   const issues = [
-    { id: 'missing_checkout', title: 'Missing Check-out', desc: 'Employees forgot to check out', count: metrics.missingPunches, action: 'Review', type: 'danger', icon: AlertCircle },
-    { id: 'correction', title: 'Attendance Correction Requests', desc: 'Employees requested changes', count: metrics.pendingRequests, action: 'Approve', type: 'primary', icon: CheckSquare },
-    { id: 'unapproved_absence', title: 'Unapproved Absence', desc: 'No attendance / leave record', count: metrics.absent, action: 'Review', type: 'orange', icon: Users }
+    { id: 'missing_checkout', title: 'Missing check-out', count: metrics.missingPunches, type: 'danger' },
+    { id: 'correction', title: 'Correction requests', count: metrics.pendingRequests, type: 'primary' },
+    { id: 'unapproved_absence', title: 'Unapproved absence', count: metrics.absent, type: 'orange' }
   ];
 
   const handleIssueClick = (issue) => {
@@ -146,13 +157,6 @@ const AttendanceOverview = () => {
     setSelectedIssue(null);
   };
 
-  const handleKpiClick = (status) => {
-    setStatusFilter(status);
-    const tableEl = document.querySelector('.att-table-panel');
-    if (tableEl) {
-      tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   if (viewEmployeeId) {
     return (
@@ -212,28 +216,6 @@ const AttendanceOverview = () => {
           <button 
             type="button"
             className="att-qr-btn"
-            onClick={() => setShowHolidaysView(true)}
-            title="Manage and schedule Indian National & Festival Holidays"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #0d9488',
-              color: '#0f766e',
-              borderRadius: '8px',
-              padding: '8px 14px',
-              fontSize: '13.5px',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            <Calendar size={16} color="#0d9488" />
-            <span>🇮🇳 Holiday Calendar</span>
-          </button>
-          <button 
-            type="button"
-            className="att-qr-btn"
             onClick={() => setShowQrModal(true)}
             title="Generate and Print Official Office Attendance QR Standee"
             style={{
@@ -263,115 +245,23 @@ const AttendanceOverview = () => {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="att-kpi-row">
-        <div className={`att-kpi-card clickable ${statusFilter === 'all' ? 'active-filter' : ''}`} onClick={() => handleKpiClick('all')}>
-          <div className="att-kpi-icon bg-pink"><Users size={20} color="#ec4899" /></div>
-          <div>
-            <div className="att-kpi-label">Total Employees</div>
-            <div className="att-kpi-value">{metrics.totalEmployees}</div>
-          </div>
-        </div>
-        <div className={`att-kpi-card clickable ${statusFilter === 'present' ? 'active-filter' : ''}`} onClick={() => handleKpiClick('present')}>
-          <div className="att-kpi-icon bg-green"><CheckCircle size={20} color="#10b981" /></div>
-          <div>
-            <div className="att-kpi-label">Present</div>
-            <div className="att-kpi-value">{metrics.present}</div>
-            <div className="att-kpi-pct text-green">{presentPct}%</div>
-          </div>
-        </div>
-        <div className={`att-kpi-card clickable ${statusFilter === 'absent' ? 'active-filter' : ''}`} onClick={() => handleKpiClick('absent')}>
-          <div className="att-kpi-icon bg-red"><XCircle size={20} color="#ef4444" /></div>
-          <div>
-            <div className="att-kpi-label">Absent</div>
-            <div className="att-kpi-value">{metrics.absent}</div>
-            <div className="att-kpi-pct text-red">{absentPct}%</div>
-          </div>
-        </div>
-        <div className={`att-kpi-card clickable ${statusFilter === 'late' ? 'active-filter' : ''}`} onClick={() => handleKpiClick('late')}>
-          <div className="att-kpi-icon bg-yellow"><Clock size={20} color="#f59e0b" /></div>
-          <div>
-            <div className="att-kpi-label">Late</div>
-            <div className="att-kpi-value">{metrics.late}</div>
-            <div className="att-kpi-pct text-yellow">{latePct}%</div>
-          </div>
-        </div>
-        <div className={`att-kpi-card clickable ${statusFilter === 'leave' ? 'active-filter' : ''}`} onClick={() => handleKpiClick('leave')}>
-          <div className="att-kpi-icon bg-purple" style={{ flexShrink: 0 }}><Calendar size={20} color="#8b5cf6" /></div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="att-kpi-label" style={{ whiteSpace: 'nowrap' }}>On Leave</div>
-            <div className="att-kpi-value">{metrics.onLeave}</div>
-            <div className="att-kpi-pct text-purple">{leavePct}%</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Middle Panels */}
-      <div className="att-middle-row">
-        {/* Donut Chart Panel */}
-        <div className="att-panel">
-          <div className="att-panel-header">
-            <h3>Attendance Breakdown</h3>
-            <select className="att-dropdown" style={{border: '1px solid #e2e8f0', background: 'transparent'}}>
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
-            </select>
-          </div>
-          <div className="att-chart-container">
-            <div className="att-donut-wrapper">
-              <svg viewBox="0 0 100 100" className="att-donut">
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f3f4f6" strokeWidth="15" />
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#8b5cf6" strokeWidth="15" strokeDasharray="251.2" strokeDashoffset={`${251.2 - (251.2 * (leavePct / 100))}`} transform="rotate(-90 50 50)" />
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" strokeWidth="15" strokeDasharray="251.2" strokeDashoffset={`${251.2 - (251.2 * (absentPct / 100))}`} transform={`rotate(${-90 + (360 * (leavePct / 100))} 50 50)`} />
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" strokeWidth="15" strokeDasharray="251.2" strokeDashoffset={`${251.2 - (251.2 * (latePct / 100))}`} transform={`rotate(${-90 + (360 * ((Number(leavePct) + Number(absentPct)) / 100))} 50 50)`} />
-                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" strokeWidth="15" strokeDasharray="251.2" strokeDashoffset={`${251.2 - (251.2 * (presentPct / 100))}`} transform={`rotate(${-90 + (360 * ((Number(leavePct) + Number(absentPct) + Number(latePct)) / 100))} 50 50)`} />
-              </svg>
-              <div className="att-donut-center">
-                <span className="att-donut-val">{presentPct}%</span>
-                <span className="att-donut-lbl">Present</span>
-              </div>
-            </div>
-            <div className="att-chart-legend">
-              <div className="att-legend-item"><span className="dot dot-green"></span> Present <strong>{metrics.present} ({presentPct}%)</strong></div>
-              <div className="att-legend-item"><span className="dot dot-yellow"></span> Late <strong>{metrics.late} ({latePct}%)</strong></div>
-              <div className="att-legend-item"><span className="dot dot-red"></span> Absent <strong>{metrics.absent} ({absentPct}%)</strong></div>
-              <div className="att-legend-item"><span className="dot dot-purple"></span> On Leave <strong>{metrics.onLeave} ({leavePct}%)</strong></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Attendance Issues Panel */}
-        <div className="att-panel">
-          <div className="att-panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3>Attendance Issues</h3>
-            <button 
-              onClick={() => handleIssueClick({ id: 'unapproved_absence' })}
-              style={{ color: '#2563eb', background: 'none', border: 'none', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-            >
-              View All
+      {/* Filter by status (counts for the chosen date) and open the review queues */}
+      <div className="att-filterbar">
+        <div className="att-seg" role="tablist" aria-label="Filter by status">
+          {statusTabs.map(t => (
+            <button key={t.id} type="button" role="tab" aria-selected={statusFilter === t.id}
+              className={statusFilter === t.id ? 'on' : ''} onClick={() => setStatusFilter(t.id)}>
+              {t.label} <span className="n">{t.count}</span>
             </button>
-          </div>
-          <div className="att-issues-list">
-            {issues.map((issue, idx) => (
-              <div className="att-issue-item" key={idx}>
-                <div className="att-issue-left">
-                  <issue.icon size={18} className={`icon-${issue.type}`} />
-                  <div>
-                    <h4>{issue.title}</h4>
-                    <p>{issue.desc}</p>
-                  </div>
-                </div>
-                <div className="att-issue-right">
-                  <span className={`count count-${issue.type}`}>{issue.count}</span>
-                  <button className={`btn-${issue.type}`} onClick={() => handleIssueClick(issue)}>
-                    {issue.action}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
-
+        <div className="att-review">
+          {issues.filter(i => i.count > 0).map(issue => (
+            <button key={issue.id} type="button" className={`att-review-btn ${issue.type}`} onClick={() => handleIssueClick(issue)}>
+              {issue.title} <span className="n">{issue.count}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Table Section */}
@@ -390,7 +280,6 @@ const AttendanceOverview = () => {
           <table className="att-table">
             <thead>
               <tr>
-                <th style={{ width: '40px' }}><input type="checkbox" /></th>
                 <th>Employee</th>
                 <th>
                   <select 
@@ -416,8 +305,7 @@ const AttendanceOverview = () => {
                     ))}
                   </select>
                 </th>
-                <th>Check In</th>
-                <th>Check Out</th>
+                <th>In – Out</th>
                 <th>Hours</th>
                 <th>
                   <select 
@@ -432,14 +320,15 @@ const AttendanceOverview = () => {
                     <option value="leave">On Leave</option>
                   </select>
                 </th>
+                <th title="This year: days taken / everyday paid leave left. Click a number for the full balance.">Leave taken / left</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="9" style={{textAlign: 'center'}}>Loading data...</td></tr>
+                <tr><td colSpan="8" style={{textAlign: 'center'}}>Loading data...</td></tr>
               ) : tableData.length === 0 ? (
-                <tr><td colSpan="9" style={{textAlign: 'center'}}>No records found.</td></tr>
+                <tr><td colSpan="8" style={{textAlign: 'center'}}>No records found.</td></tr>
               ) : (
                 tableData.map((row, idx) => {
                   let badgeBg = '#f1f5f9';
@@ -456,7 +345,6 @@ const AttendanceOverview = () => {
 
                   return (
                     <tr key={idx}>
-                      <td><input type="checkbox" /></td>
                       <td>
                         <div className="att-emp-cell">
                           <div className="att-avatar bg-gray">
@@ -471,14 +359,28 @@ const AttendanceOverview = () => {
                       </td>
                       <td>{row.department_name || '-'}</td>
                       <td>{cleanShiftName}</td>
-                      <td>{row.check_in_time && <span className="status-dot bg-green"></span>} {row.check_in_time || '—'}</td>
-                      <td>{row.check_out_time || '—'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {row.check_in_time ? <>{row.check_in_time} – {row.check_out_time || <span style={{ color: '#b45309' }}>no check-out</span>}</> : '—'}
+                      </td>
                       <td>{row.work_duration_minutes ? `${Math.floor(row.work_duration_minutes/60)}h ${row.work_duration_minutes%60}m` : '—'}</td>
                       <td>
                         <span className="att-badge" style={{ backgroundColor: badgeBg, color: badgeColor }}>
                           {row.status === 'not_marked' ? 'No Record' : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
                         </span>
                       </td>
+                      {(() => {
+                        const lv = leaveSummary[row.employee_id];
+                        if (!lv) return <td>—</td>;
+                        const tip = lv.types.map(t => `${t.name}: ${t.used} taken, ${t.left} left${t.pending ? `, ${t.pending} waiting` : ''}`).join('\n');
+                        return (
+                          <td>
+                            <button type="button" className="att-leave-cell" title={tip} onClick={() => setBalanceFor(row)}>
+                              <span>{lv.taken} taken · <strong>{lv.left} left</strong></span>
+                              {lv.pending > 0 && <span className="att-leave-wait">{lv.pending} day(s) waiting approval</span>}
+                            </button>
+                          </td>
+                        );
+                      })()}
                       <td>
                         <button className="att-action-btn" onClick={() => setViewEmployeeId(row.employee_id)}>
                           <Eye size={16} />
@@ -492,6 +394,15 @@ const AttendanceOverview = () => {
           </table>
         </div>
       </div>
+
+      {balanceFor && (
+        <LeaveBalanceModal
+          employee={balanceFor}
+          balance={leaveSummary[balanceFor.employee_id]}
+          onClose={() => setBalanceFor(null)}
+          onChanged={loadLeaveSummary}
+        />
+      )}
 
       {/* Office Static Attendance QR Code Standee Modal */}
       <OfficeQrModal 

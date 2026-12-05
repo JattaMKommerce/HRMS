@@ -352,6 +352,50 @@ exports.getAllBalances = async (organizationId, search = '') => {
   return employees;
 };
 
+/**
+ * One row per active employee for this year: days taken, days left and days waiting
+ * for approval, plus the same per leave type. Shown in the Attendance sheet.
+ */
+exports.getBalanceSummary = async (organizationId) => {
+  const year = new Date().getFullYear();
+  const [types] = await db.query(
+    `SELECT lt.id, lt.name, lt.color_code, lt.is_paid, COALESCE(MAX(lp.yearly_allowance), 0) AS allowance
+       FROM leave_types lt LEFT JOIN leave_policies lp ON lp.leave_type_id = lt.id
+      WHERE lt.organization_id = ? GROUP BY lt.id, lt.name, lt.color_code, lt.is_paid ORDER BY lt.id`, [organizationId]);
+  // "Days left" counts the everyday paid leave only; maternity/paternity and unpaid leave are shown per type.
+  const regular = (t) => Number(t.is_paid) === 1 && !/maternity|paternity/i.test(t.name);
+  const [balances] = await db.query(
+    `SELECT lb.employee_id, lb.leave_type_id, lb.allocated, lb.used, lb.carried_forward
+       FROM leave_balances lb JOIN employees e ON e.id = lb.employee_id
+      WHERE e.organization_id = ? AND lb.year = ?`, [organizationId, year]);
+  const [pending] = await db.query(
+    `SELECT employee_id, leave_type_id, SUM(total_days) AS days FROM leave_requests
+      WHERE organization_id = ? AND status = 'pending' GROUP BY employee_id, leave_type_id`, [organizationId]);
+  const [employees] = await db.query(
+    `SELECT id FROM employees WHERE organization_id = ? AND deleted_at IS NULL AND status IN ('active', 'probation', 'notice_period', 'on_leave')`, [organizationId]);
+
+  const key = (e, t) => `${e}:${t}`;
+  const balMap = new Map(balances.map(b => [key(b.employee_id, b.leave_type_id), b]));
+  const pendMap = new Map(pending.map(p => [key(p.employee_id, p.leave_type_id), Number(p.days) || 0]));
+  const out = {};
+  for (const { id } of employees) {
+    const row = { taken: 0, left: 0, pending: 0, types: [] };
+    for (const t of types) {
+      const b = balMap.get(key(id, t.id));
+      const allocated = Number(b ? b.allocated : t.allowance) || 0;
+      const carried = Number(b?.carried_forward) || 0;
+      const used = Number(b?.used) || 0;
+      const waiting = pendMap.get(key(id, t.id)) || 0;
+      const left = allocated + carried - used;
+      row.taken += used; row.pending += waiting;
+      if (regular(t)) row.left += left;
+      row.types.push({ leave_type_id: t.id, name: t.name, color: t.color_code, regular: regular(t), allocated: allocated + carried, used, left, pending: waiting });
+    }
+    out[id] = row;
+  }
+  return { year, employees: out };
+};
+
 exports.adjustBalance = async (organizationId, employeeId, leaveTypeId, action, amount, reason, actionBy) => {
   const year = new Date().getFullYear();
   

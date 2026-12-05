@@ -82,6 +82,14 @@ exports.getAllBalances = async (req, res, next) => {
   }
 };
 
+exports.getBalanceSummary = async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await leaveService.getBalanceSummary(req.user.organization_id) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.adjustBalance = async (req, res, next) => {
   try {
     const { employeeId, leaveTypeId, action, amount, reason } = req.body;

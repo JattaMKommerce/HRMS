@@ -207,6 +207,8 @@ async function checklistRows(organizationId, employeeId = null) {
   });
 }
 
+exports.checklistRows = checklistRows;
+
 exports.getChecklist = async (req, res, next) => {
   try {
     const rows = await checklistRows(req.user.organization_id);

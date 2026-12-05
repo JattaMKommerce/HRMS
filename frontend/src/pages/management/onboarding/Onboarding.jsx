@@ -489,68 +489,6 @@ export default function Onboarding() {
         </div>
       </div>
 
-      {/* ── Onboarding Pipeline Summary Counters ── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '14px',
-        marginBottom: '20px'
-      }}>
-        {/* Total Onboarded Counter */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
-            <Users size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Total Onboarded</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>{hires.length} Employees</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Active pipeline & roster</div>
-          </div>
-        </div>
-
-        {/* Completed / Verified Counter */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
-            <CheckCircle size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>100% Verified</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#16a34a' }}>
-              {hires.filter(h => calculateProgress(h) === 100).length} Completed
-            </div>
-            <div style={{ fontSize: '11px', color: '#16a34a' }}>All HR & IT tasks cleared</div>
-          </div>
-        </div>
-
-        {/* In-Progress Counter */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fffbeb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d97706' }}>
-            <ShieldCheck size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>In Progress</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#d97706' }}>
-              {hires.filter(h => calculateProgress(h) > 0 && calculateProgress(h) < 100).length} Ongoing
-            </div>
-            <div style={{ fontSize: '11px', color: '#d97706' }}>Pending docs / provisioning</div>
-          </div>
-        </div>
-
-        {/* Pending Verification Counter */}
-        <div style={{ background: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444' }}>
-            <AlertCircle size={22} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>New / Pending</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#ef4444' }}>
-              {hires.filter(h => calculateProgress(h) === 0).length} Pending
-            </div>
-            <div style={{ fontSize: '11px', color: '#ef4444' }}>Checklist uninitiated</div>
-          </div>
-        </div>
-      </div>
-
       {/* ── Filters & Search Toolbar ── */}
       <div style={{
         background: '#ffffff',
@@ -583,10 +521,10 @@ export default function Onboarding() {
             onChange={(e) => setStatusFilter(e.target.value)}
             style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
           >
-            <option value="ALL">All Statuses</option>
-            <option value="COMPLETED">100% Completed</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="PENDING">Pending (0%)</option>
+            <option value="ALL">All ({hires.length})</option>
+            <option value="COMPLETED">Completed ({hires.filter(h => calculateProgress(h) === 100).length})</option>
+            <option value="IN_PROGRESS">In progress ({hires.filter(h => { const p = calculateProgress(h); return p > 0 && p < 100; }).length})</option>
+            <option value="PENDING">Not started ({hires.filter(h => calculateProgress(h) === 0).length})</option>
           </select>
         </div>
 

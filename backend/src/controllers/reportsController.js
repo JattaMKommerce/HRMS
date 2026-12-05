@@ -129,6 +129,14 @@ class ReportsController {
         WHERE d.organization_id = ?
         GROUP BY d.id, d.name
       `, [organizationId]);
+      // People with no department would otherwise be missing from the totals.
+      const [[noDept]] = await db.query(`
+        SELECT COUNT(*) as employee_count,
+          COALESCE(SUM(status IN ('active', 'probation', 'notice_period', 'on_leave')), 0) as active_count,
+          COALESCE(SUM(status NOT IN ('active', 'probation', 'notice_period', 'on_leave')), 0) as inactive_count
+        FROM employees WHERE organization_id = ? AND deleted_at IS NULL AND department_id IS NULL
+      `, [organizationId]);
+      if (Number(noDept.employee_count) > 0) byDept.push({ department: 'No department', ...noDept });
 
       const [byEmploymentType] = await db.query(`
         SELECT employment_type, COUNT(*) as count

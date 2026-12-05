@@ -13,6 +13,7 @@ router.get('/calendar', leaveController.getCalendarLeaves);
 
 // Balances
 router.get('/balances', leaveController.getAllBalances);
+router.get('/balances/summary', leaveController.getBalanceSummary);
 router.post('/balances/adjust', leaveController.adjustBalance);
 
 // Holidays

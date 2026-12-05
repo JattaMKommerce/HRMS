@@ -323,6 +323,7 @@ const whatsappRoutes = require('./routes/whatsappRoutes');
 const fieldTrackingRoutes = require('./routes/fieldTrackingRoutes');
 const leadRoutes = require('./routes/leadRoutes');
 const presenceRoutes = require('./routes/presenceRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 const routeList = [
   ['/auth', authRoutes],
@@ -350,6 +351,7 @@ const routeList = [
   ['/field-team', fieldTrackingRoutes],
   ['/leads', leadRoutes],
   ['/presence', presenceRoutes],
+  ['/dashboard', dashboardRoutes],
 ];
 
 // Mount on both /<path> and /api/<path> to support cPanel Passenger Base URL (/api) and standard reverse proxies

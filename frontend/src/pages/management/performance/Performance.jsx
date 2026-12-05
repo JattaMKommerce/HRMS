@@ -344,7 +344,7 @@ const Performance = () => {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
+  const [activeTab, setActiveTab] = useState(['reviews', 'goals', 'pip', 'cycles'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'reviews');
   const [pips, setPips] = useState([]);
   const [showStartPip, setShowStartPip] = useState(false);
   const [separating, setSeparating] = useState(null);
@@ -438,14 +438,6 @@ const Performance = () => {
 
   const fmtDate = (d) => { try { return d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'; } catch { return d || '—'; } };
 
-  const kpis = stats ? [
-    { label: 'Active Cycles', value: stats.cycles || 0, icon: Calendar, color: '#2563eb', bg: '#eff6ff' },
-    { label: 'Total Goals', value: stats.goals?.total || 0, icon: Target, color: '#059669', bg: '#dcfce7' },
-    { label: 'Goals Completed', value: stats.goals?.completed || 0, icon: CheckCircle, color: '#10b981', bg: '#d1fae5' },
-    { label: 'Reviews Total', value: stats.reviews?.total || 0, icon: ClipboardList, color: '#7c3aed', bg: '#ede9fe' },
-    { label: 'Reviews Completed', value: stats.reviews?.completed || 0, icon: Star, color: '#f59e0b', bg: '#fef3c7' },
-    { label: 'Pending Reviews', value: stats.reviews?.pending || 0, icon: Clock, color: '#ef4444', bg: '#fee2e2' },
-  ] : [];
 
   return (
     <div className="perf-dashboard">
@@ -486,77 +478,20 @@ const Performance = () => {
         <div style={{ textAlign:'center', padding:'48px', color:'#94a3b8' }}>Loading performance data…</div>
       ) : (
         <>
-          <div className="perf-kpi-row" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
-            {kpis.map(k => (
-              <div key={k.label} className="perf-kpi-card" style={{ padding:'16px' }}>
-                <div className="perf-kpi-top">
-                  <div className="perf-kpi-icon" style={{ background: k.bg }}><k.icon size={18} color={k.color} /></div>
-                  <div>
-                    <div className="perf-kpi-label">{k.label}</div>
-                    <div className="perf-kpi-value">{k.value}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
           {/* Tabs */}
           <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid #e5e7eb', paddingBottom:'12px', marginTop:'24px' }}>
-            {['overview', 'reviews', 'goals', 'pip', 'cycles'].map(tab => (
+            {['reviews', 'goals', 'pip', 'cycles'].map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 style={{ padding:'8px 18px', border:'none', borderRadius:'6px', cursor:'pointer', fontSize:'13px', fontWeight:600,
                   background: activeTab === tab ? '#2563eb' : 'transparent',
-                  color: activeTab === tab ? '#fff' : '#64748b', textTransform:'capitalize' }}>
-                {tab === 'overview' ? 'Overview' : tab === 'cycles' ? 'Review Cycles' : tab === 'goals' ? 'Goals' : tab === 'pip' ? `PIP${pips.filter(p => p.status === 'Active').length ? ` (${pips.filter(p => p.status === 'Active').length})` : ''}` : 'Reviews'}
+                  color: activeTab === tab ? '#fff' : '#64748b' }}>
+                {tab === 'cycles' ? `Review Cycles${Number(stats?.cycles) ? ` (${stats.cycles} active)` : ''}`
+                  : tab === 'goals' ? `Goals${Number(stats?.goals?.total) ? ` (${Number(stats.goals.completed) || 0}/${stats.goals.total} done)` : ''}`
+                  : tab === 'pip' ? `PIP${pips.filter(p => p.status === 'Active').length ? ` (${pips.filter(p => p.status === 'Active').length})` : ''}`
+                  : `Reviews${Number(stats?.reviews?.pending) ? ` (${stats.reviews.pending} pending)` : ''}`}
               </button>
             ))}
           </div>
-
-          {/* Overview Tab — Dept Stats */}
-          {activeTab === 'overview' && (
-            <div className="perf-panel">
-              <div className="perf-panel-header"><h3>Department Performance Overview</h3></div>
-              {!stats?.deptStats?.length ? (
-                <div style={{ textAlign:'center', padding:'32px', color:'#94a3b8' }}>No performance data yet. Create review cycles and complete reviews to see stats here.</div>
-              ) : (
-                <table className="perf-table">
-                  <thead>
-                    <tr>
-                      <th>Department</th>
-                      <th>Employees</th>
-                      <th>Total Reviews</th>
-                      <th>Completed Reviews</th>
-                      <th>Avg Rating</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stats.deptStats.map((d, i) => (
-                      <tr key={i}>
-                        <td><strong>{d.department}</strong></td>
-                        <td>{d.employees}</td>
-                        <td>{d.review_count || 0}</td>
-                        <td>
-                          <div style={{ display:'flex', alignItems:'center', gap:'8px' }}>
-                            <div style={{ flex:1, height:'6px', background:'#e5e7eb', borderRadius:'4px', overflow:'hidden' }}>
-                              <div style={{ height:'100%', width:`${d.review_count > 0 ? Math.round((d.completed_reviews / d.review_count) * 100) : 0}%`, background:'#2563eb', borderRadius:'4px' }} />
-                            </div>
-                            <span style={{ fontSize:'12px', color:'#64748b' }}>{d.completed_reviews || 0}/{d.review_count || 0}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ display:'flex', alignItems:'center', gap:'4px' }}>
-                            {d.avg_rating ? (
-                              <><strong>{parseFloat(d.avg_rating).toFixed(1)}</strong> <Star size={12} fill="#f59e0b" color="#f59e0b" /></>
-                            ) : <span style={{ color:'#94a3b8' }}>—</span>}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
 
           {/* Cycles Tab */}
           {activeTab === 'cycles' && (

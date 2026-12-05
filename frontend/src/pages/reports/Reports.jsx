@@ -2,10 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart3, Calendar, Filter, RefreshCw, ArrowLeft,
-  Users, Clock, Umbrella, IndianRupee, ChevronDown, CheckCircle, X
+  Users, Clock, Umbrella, IndianRupee, ChevronDown, CheckCircle, X, Star
 } from 'lucide-react';
 import { reportsApi } from '../../services/reportsApi';
 import { getEmployees } from '../../services/employeeApi';
+import { performanceApi } from '../../services/performanceApi';
+import ReportInsights from '../../components/reports/ReportCharts';
 import ExportMenu from '../../components/common/ExportMenu';
 
 function Toast({ msg, type = 'success', onClose }) {
@@ -25,6 +27,7 @@ const REPORT_TYPES = [
   { id: 'leave', label: 'Leave Report', icon: Umbrella, color: '#059669', bg: '#dcfce7', description: 'Leave requests, approvals, types & balances' },
   { id: 'payroll', label: 'Payroll Report', icon: IndianRupee, color: '#7c3aed', bg: '#ede9fe', description: 'Monthly payslips, gross, deductions & net pay' },
   { id: 'headcount', label: 'Headcount Report', icon: Users, color: '#d97706', bg: '#fef3c7', description: 'Department-wise headcount, joinings & attrition' },
+  { id: 'performance', label: 'Performance Report', icon: Star, color: '#f59e0b', bg: '#fef3c7', description: 'Ratings & review completion by department' },
   { id: 'employees', label: 'Employee Directory', icon: Users, color: '#ef4444', bg: '#fee2e2', description: 'Complete employee list with CTC, department & status' },
 ];
 
@@ -32,6 +35,7 @@ export default function Reports() {
   const navigate = useNavigate();
   const [activeReport, setActiveReport] = useState('attendance');
   const [data, setData] = useState([]);
+  const [raw, setRaw] = useState(null); // full response for reports whose charts need more than the rows
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -68,12 +72,24 @@ export default function Reports() {
   const fetchReport = useCallback(async () => {
     setLoading(true);
     setData([]);
+    setRaw(null);
     try {
       let res;
       if (activeReport === 'attendance') res = await reportsApi.getAttendanceReport({ from_date: filters.from_date, to_date: filters.to_date, department_id: filters.department_id || undefined, employee_id: filters.employee_id || undefined });
       else if (activeReport === 'leave') res = await reportsApi.getLeaveReport({ from_date: filters.from_date, to_date: filters.to_date, department_id: filters.department_id || undefined, status: filters.status || undefined });
       else if (activeReport === 'payroll') res = await reportsApi.getPayrollReport({ month: filters.month, year: filters.year, department_id: filters.department_id || undefined });
-      else if (activeReport === 'headcount') res = await reportsApi.getHeadcountReport();
+      else if (activeReport === 'headcount') {
+        const r = await reportsApi.getHeadcountReport();
+        setRaw(r.data?.data || null);
+        setData(r.data?.data?.byDepartment || []);
+        return;
+      }
+      else if (activeReport === 'performance') {
+        const r = await performanceApi.getStats();
+        setRaw(r.data?.data || null);
+        setData(r.data?.data?.deptStats || []);
+        return;
+      }
       else if (activeReport === 'employees') res = await reportsApi.getEmployeeReport({ department_id: filters.department_id || undefined, status: filters.status || undefined, employment_type: filters.employment_type || undefined });
 
       if (res?.data?.success) setData(res.data.data || []);
@@ -121,7 +137,15 @@ export default function Reports() {
       { key: 'employment_type', label: 'Type' }, { key: 'date_of_joining', label: 'Date of Joining' },
       { key: 'ctc', label: 'CTC' }, { key: 'status', label: 'Status' },
     ],
-    headcount: [],
+    headcount: [
+      { key: 'department', label: 'Department' }, { key: 'employee_count', label: 'Employees' },
+      { key: 'active_count', label: 'Active' }, { key: 'inactive_count', label: 'Left / Inactive' },
+    ],
+    performance: [
+      { key: 'department', label: 'Department' }, { key: 'employees', label: 'Employees' },
+      { key: 'review_count', label: 'Reviews' }, { key: 'completed_reviews', label: 'Completed' },
+      { key: 'avg_rating', label: 'Avg Rating' },
+    ],
   };
 
   const columns = columnDefs[activeReport] || [];
@@ -139,6 +163,7 @@ export default function Reports() {
     const val = row[col.key];
     if (['gross_pay','deductions','net_pay','ctc'].includes(col.key)) return fmtCurrency(val);
     if (['start_date','end_date','date_of_joining'].includes(col.key)) return fmtDate(val);
+    if (col.key === 'avg_rating') return val != null ? `${Number(val).toFixed(1)} / 5` : '—';
     if (col.key === 'status') {
       const color = val === 'active' || val === 'approved' || val === 'Paid' ? '#059669' : val === 'Pending' ? '#d97706' : '#ef4444';
       return <span style={{ padding:'2px 8px', background: color + '20', color, borderRadius:'4px', fontSize:'12px', fontWeight:600 }}>{val || '—'}</span>;
@@ -149,7 +174,7 @@ export default function Reports() {
   const currentReport = REPORT_TYPES.find(r => r.id === activeReport);
 
   return (
-    <div style={{ padding:'24px', fontFamily:'"Inter",sans-serif', background:'#f8fafc', minHeight:'100vh' }}>
+    <div style={{ padding:'24px', fontFamily:'"Inter",sans-serif', minHeight:'100vh' }}>
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* Header */}
@@ -159,7 +184,7 @@ export default function Reports() {
             <ArrowLeft size={14} /> Back
           </button>
           <div>
-            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'#0f172a', display:'flex', alignItems:'center', gap:'10px' }}>
+            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'var(--text-primary, #0f172a)', display:'flex', alignItems:'center', gap:'10px' }}>
               <BarChart3 size={24} color="#2563eb" /> Reports
             </h1>
             <p style={{ margin:0, color:'#64748b', fontSize:'14px' }}>Generate and export reports across all HR modules.</p>
@@ -181,19 +206,19 @@ export default function Reports() {
         </div>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'240px 1fr', gap:'20px' }}>
+      <div className="reports-layout" style={{ display:'grid', gridTemplateColumns:'240px minmax(0, 1fr)', gap:'20px' }}>
         {/* Left: Report type selector */}
         <div style={{ display:'flex', flexDirection:'column', gap:'8px' }}>
           <div style={{ fontSize:'11px', fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:'4px' }}>Report Type</div>
           {REPORT_TYPES.map(r => (
             <button key={r.id} onClick={() => setActiveReport(r.id)}
-              style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px', border:`1px solid ${activeReport === r.id ? r.color : '#e5e7eb'}`,
-                borderRadius:'10px', background: activeReport === r.id ? r.bg : '#fff', cursor:'pointer', textAlign:'left', transition:'all 0.15s' }}>
-              <div style={{ width:'36px', height:'36px', borderRadius:'8px', background: activeReport === r.id ? r.bg : '#f8fafc', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px', border:`1px solid ${activeReport === r.id ? r.color : 'var(--border, #e5e7eb)'}`,
+                borderRadius:'10px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface, #fff)', cursor:'pointer', textAlign:'left', transition:'all 0.15s' }}>
+              <div style={{ width:'36px', height:'36px', borderRadius:'8px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface-hover, #f8fafc)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                 <r.icon size={18} color={activeReport === r.id ? r.color : '#94a3b8'} />
               </div>
               <div>
-                <div style={{ fontSize:'13px', fontWeight:600, color: activeReport === r.id ? r.color : '#374151' }}>{r.label}</div>
+                <div style={{ fontSize:'13px', fontWeight:600, color: activeReport === r.id ? r.color : 'var(--text-primary, #374151)' }}>{r.label}</div>
                 <div style={{ fontSize:'11px', color:'#94a3b8', marginTop:'2px' }}>{r.description}</div>
               </div>
             </button>
@@ -203,7 +228,8 @@ export default function Reports() {
         {/* Right: Filters + Table */}
         <div>
           {/* Filters */}
-          <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', padding:'16px', marginBottom:'16px', display:'flex', gap:'12px', flexWrap:'wrap', alignItems:'flex-end' }}>
+          {!['headcount', 'performance'].includes(activeReport) && (
+          <div style={{ background:'var(--bg-surface, #fff)', border:'1px solid var(--border, #e5e7eb)', borderRadius:'12px', padding:'16px', marginBottom:'16px', display:'flex', gap:'12px', flexWrap:'wrap', alignItems:'flex-end' }}>
             {['attendance', 'leave', 'employees'].includes(activeReport) && (
               <>
                 <div>
@@ -236,7 +262,7 @@ export default function Reports() {
                 </div>
               </>
             )}
-            {departments.length > 0 && activeReport !== 'headcount' && (
+            {departments.length > 0 && !['headcount', 'performance'].includes(activeReport) && (
               <div>
                 <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Department</label>
                 <select value={filters.department_id} onChange={e => setF('department_id', e.target.value)}
@@ -275,37 +301,23 @@ export default function Reports() {
               </>
             )}
           </div>
+          )}
+
+          {/* Charts built from the same filtered data as the table below */}
+          {!loading && <ReportInsights type={activeReport} rows={data} raw={raw} />}
 
           {/* Results */}
-          <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
-            <div style={{ padding:'14px 16px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center', background:'#f9fafb' }}>
+          <div style={{ background:'var(--bg-surface, #fff)', border:'1px solid var(--border, #e5e7eb)', borderRadius:'12px', overflow:'hidden' }}>
+            <div style={{ padding:'14px 16px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center', background:'var(--bg-surface-hover, #f9fafb)' }}>
               <div style={{ display:'flex', alignItems:'center', gap:'10px' }}>
                 <currentReport.icon size={16} color={currentReport.color} />
-                <strong style={{ fontSize:'14px', color:'#0f172a' }}>{currentReport.label}</strong>
+                <strong style={{ fontSize:'14px', color:'var(--text-primary, #0f172a)' }}>{currentReport.label}</strong>
               </div>
               <span style={{ fontSize:'13px', color:'#64748b' }}>{data.length} record{data.length !== 1 ? 's' : ''}</span>
             </div>
 
-            {/* Headcount special layout */}
-            {activeReport === 'headcount' && !loading && (
-              <div style={{ padding:'20px', display:'grid', gridTemplateColumns:'1fr 1fr', gap:'16px' }}>
-                {Array.isArray(data) && data.map((d, i) => (
-                  <div key={i} style={{ border:'1px solid #e5e7eb', borderRadius:'10px', padding:'16px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                    <div>
-                      <div style={{ fontWeight:700, color:'#0f172a', marginBottom:'4px' }}>{d.department || d.month || d.employment_type || '—'}</div>
-                      <div style={{ fontSize:'12px', color:'#64748b' }}>
-                        {d.active_count != null ? `${d.active_count} active` : ''}
-                        {d.count != null ? ` ${d.count} employees` : ''}
-                      </div>
-                    </div>
-                    <div style={{ fontSize:'28px', fontWeight:800, color:'#2563eb' }}>{d.employee_count || d.count || 0}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-
             {/* Standard table */}
-            {activeReport !== 'headcount' && (
+            {(
               <div style={{ overflowX:'auto' }}>
                 <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                   {columns.length > 0 && (
@@ -324,7 +336,7 @@ export default function Reports() {
                       <tr key={i} style={{ borderBottom:'1px solid #f3f4f6' }}
                         onMouseEnter={e => e.currentTarget.style.background = '#f9fafb'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        {columns.map(c => <td key={c.key} style={{ padding:'11px 14px', color:'#374151' }}>{renderCell(c, row)}</td>)}
+                        {columns.map(c => <td key={c.key} style={{ padding:'11px 14px', color:'#374151', whiteSpace: c.key === 'employee_code' ? 'nowrap' : undefined }}>{renderCell(c, row)}</td>)}
                       </tr>
                     ))}
                   </tbody>

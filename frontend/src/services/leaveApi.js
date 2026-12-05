@@ -11,6 +11,7 @@ export const leaveApi = {
   getCalendarLeaves: (startDate, endDate) => api.get('/leaves/calendar', { params: { startDate, endDate } }),
   
   getAllBalances: (search) => api.get('/leaves/balances', { params: { search } }),
+  getBalanceSummary: () => api.get('/leaves/balances/summary'),
   adjustBalance: (data) => api.post('/leaves/balances/adjust', data),
   
   // Holidays
