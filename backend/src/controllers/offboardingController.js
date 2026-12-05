@@ -1,18 +1,7 @@
 const db = require('../config/db');
 const notificationService = require('../services/notificationService');
 
-const CHECKLIST_TEMPLATE = [
-  { id: 'resignation',    label: 'Resignation Letter Received',          category: 'Documentation' },
-  { id: 'exit_interview', label: 'Exit Interview Scheduled',             category: 'Documentation' },
-  { id: 'kt',             label: 'Knowledge Transfer Completed',         category: 'Knowledge' },
-  { id: 'assets',         label: 'Company Assets Returned',              category: 'Assets' },
-  { id: 'access',         label: 'System Access Revoked',                category: 'IT & Security' },
-  { id: 'email',          label: 'Official Email Deactivated',           category: 'IT & Security' },
-  { id: 'payroll',        label: 'Final Payroll Processed',              category: 'Finance' },
-  { id: 'pf',             label: 'PF / Gratuity Settlement',             category: 'Finance' },
-  { id: 'relieving',      label: 'Relieving / Experience Letter Issued', category: 'Documentation' },
-  { id: 'noc',            label: 'NOC / Clearance Certificate Issued',   category: 'Documentation' }
-];
+const { startOffboarding } = require('../services/offboardingService');
 
 const parseChecklist = (value) => (typeof value === 'string' ? JSON.parse(value) : (value || []));
 
@@ -45,37 +34,13 @@ class OffboardingController {
 
   async createOffboarding(req, res, next) {
     try {
-      const organizationId = req.user.organization_id;
-      const { type, reason, notice_date, last_working_date, notes } = req.body || {};
       const employeeId = req.body?.employee_id || req.body?.user_id;
-      if (!employeeId || !last_working_date) {
-        return res.status(400).json({ success: false, message: 'Employee and last working date are required' });
-      }
-      const [[emp]] = await db.query('SELECT id FROM employees WHERE id = ? AND organization_id = ?', [employeeId, organizationId]);
-      if (!emp) return res.status(404).json({ success: false, message: 'Employee not found' });
-
-      const [[existing]] = await db.query(
-        "SELECT id FROM offboarding WHERE employee_id = ? AND organization_id = ? AND status <> 'Completed'",
-        [emp.id, organizationId]
-      );
-      if (existing) return res.status(400).json({ success: false, message: 'Active offboarding already exists for this employee' });
-
-      const checklist = CHECKLIST_TEMPLATE.map(item => ({ ...item, done: false, done_at: null }));
-      const [result] = await db.query(
-        `INSERT INTO offboarding (organization_id, employee_id, type, reason, notice_date, last_working_date, notes, status, checklist, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'In Progress', ?, ?)`,
-        [organizationId, emp.id, type || 'Resignation', reason || null, notice_date || null, last_working_date,
-          notes || null, JSON.stringify(checklist), req.user.id]
-      );
-
-      await notificationService.notifyEmployee(emp.id, {
-        title: 'Offboarding started',
-        message: `Your offboarding (${type || 'Resignation'}) has started. Last working day: ${last_working_date}. HR will guide you through the clearance checklist.`,
-        type: 'offboarding',
-        actionUrl: '/app/employee/profile'
-      });
-      res.status(201).json({ success: true, message: 'Offboarding initiated', data: { id: result.insertId } });
-    } catch (err) { next(err); }
+      const { id } = await startOffboarding(req.user.organization_id, employeeId, req.body || {}, req.user.id);
+      res.status(201).json({ success: true, message: 'Offboarding initiated', data: { id } });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+      next(err);
+    }
   }
 
   async updateChecklist(req, res, next) {
@@ -100,10 +65,10 @@ class OffboardingController {
       );
       if (done) {
         await notificationService.notifyEmployee(record.employee_id, {
-          title: `Offboarding: ${item.label}`,
+          title: allDone ? 'Your exit formalities are complete' : `Exit formality completed: ${item.label}`,
           message: allDone
-            ? 'All clearance items are complete. Your offboarding is done. Thank you for your time with us.'
-            : `HR marked "${item.label}" as complete.`,
+            ? 'All your exit formalities are now complete. Thank you for your contribution to the team, and we wish you every success in the future.'
+            : `HR has marked "${item.label}" as complete in your exit process.`,
           type: 'offboarding',
           actionUrl: '/app/employee/profile'
         });

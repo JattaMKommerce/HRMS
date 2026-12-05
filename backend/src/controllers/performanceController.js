@@ -248,7 +248,7 @@ class PerformanceController {
       const organizationId = req.user.organization_id;
       const [[emp]] = await db.query(
         'SELECT id FROM employees WHERE user_id = ? AND organization_id = ? LIMIT 1', [req.user.id, organizationId]);
-      if (!emp) return res.json({ success: true, data: { reviews: [], goals: [] } });
+      if (!emp) return res.json({ success: true, data: { reviews: [], goals: [], pips: [] } });
 
       const [reviews] = await db.query(
         `SELECT pr.id, pr.review_type, pr.overall_rating, pr.goals_rating, pr.strengths, pr.improvements, pr.comments,
@@ -270,7 +270,12 @@ class PerformanceController {
          ORDER BY g.status = 'Completed', g.target_date IS NULL, g.target_date, g.id DESC`,
         [organizationId, emp.id]
       );
-      res.json({ success: true, data: { reviews, goals } });
+      const [pips] = await db.query(
+        `SELECT id, reason, expectations, start_date, review_date, status, closed_at FROM performance_pips
+         WHERE organization_id = ? AND employee_id = ? AND status IN ('Active', 'Improved') ORDER BY id DESC`,
+        [organizationId, emp.id]
+      );
+      res.json({ success: true, data: { reviews, goals, pips } });
     } catch (err) { next(err); }
   }
 
@@ -298,6 +303,92 @@ class PerformanceController {
         });
       }
       res.json({ success: true, message: 'Thanks, your acknowledgement was sent' });
+    } catch (err) { next(err); }
+  }
+
+  // ─── Performance improvement plans ──────────────────────────────────────
+  async getPips(req, res, next) {
+    try {
+      const [rows] = await db.query(
+        `SELECT p.*, e.first_name, e.last_name, e.employee_code, d.name AS department_name,
+           cu.first_name AS created_by_first, cu.last_name AS created_by_last
+         FROM performance_pips p
+         JOIN employees e ON e.id = p.employee_id
+         LEFT JOIN departments d ON d.id = e.department_id
+         LEFT JOIN users cu ON cu.id = p.created_by
+         WHERE p.organization_id = ?
+         ORDER BY p.status = 'Active' DESC, p.review_date, p.id DESC`,
+        [req.user.organization_id]
+      );
+      res.json({ success: true, data: rows });
+    } catch (err) { next(err); }
+  }
+
+  async createPip(req, res, next) {
+    try {
+      const organizationId = req.user.organization_id;
+      const body = req.body || {};
+      const emp = await assertEmployee(organizationId, employeeIdFrom(body));
+      if (!emp) return res.status(400).json({ success: false, message: 'Employee is required' });
+      const reviewDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.review_date || '')) ? body.review_date : null;
+      if (!reviewDate) return res.status(400).json({ success: false, message: 'Review date is required' });
+      if (!String(body.expectations || '').trim()) return res.status(400).json({ success: false, message: 'Say what needs to improve' });
+      const [[open]] = await db.query("SELECT id FROM performance_pips WHERE employee_id = ? AND organization_id = ? AND status = 'Active'", [emp.id, organizationId]);
+      if (open) return res.status(400).json({ success: false, message: 'This employee already has an active improvement plan' });
+
+      const [result] = await db.query(
+        `INSERT INTO performance_pips (organization_id, employee_id, reason, expectations, start_date, review_date, status, created_by)
+         VALUES (?, ?, ?, ?, CURDATE(), ?, 'Active', ?)`,
+        [organizationId, emp.id, String(body.reason || '').trim() || null, String(body.expectations).trim(), reviewDate, req.user.id]
+      );
+      const { niceDate } = require('../utils/notifyText');
+      await notificationService.notifyEmployee(emp.id, {
+        title: 'Performance improvement plan',
+        message: `We have put in place a performance improvement plan to support you in meeting the expectations of your role. Please read the details under My Performance. Your progress will be reviewed on ${niceDate(reviewDate)}, and your manager and HR are available to help you throughout.`,
+        type: 'performance',
+        actionUrl: '/app/employee/performance'
+      });
+      res.status(201).json({ success: true, message: 'Improvement plan started. The employee has been informed.', data: { id: result.insertId } });
+    } catch (err) { next(err); }
+  }
+
+  /** outcome "improved" closes the plan; "separate" closes it and starts the employee's exit (offboarding). */
+  async closePip(req, res, next) {
+    try {
+      const organizationId = req.user.organization_id;
+      const { outcome, note, last_working_date } = req.body || {};
+      const [[pip]] = await db.query("SELECT * FROM performance_pips WHERE id = ? AND organization_id = ?", [req.params.id, organizationId]);
+      if (!pip) return res.status(404).json({ success: false, message: 'Improvement plan not found' });
+      if (pip.status !== 'Active') return res.status(400).json({ success: false, message: 'This improvement plan is already closed' });
+
+      if (outcome === 'improved') {
+        await db.query("UPDATE performance_pips SET status = 'Improved', outcome_note = ?, closed_by = ?, closed_at = NOW() WHERE id = ?",
+          [note || null, req.user.id, pip.id]);
+        await notificationService.notifyEmployee(pip.employee_id, {
+          title: 'Your improvement plan is complete',
+          message: 'We are pleased to let you know that you have met the goals of your performance improvement plan, and it has now been closed. Thank you for your effort, and please keep up the good work.',
+          type: 'performance',
+          actionUrl: '/app/employee/performance'
+        });
+        return res.json({ success: true, message: 'Improvement plan closed as improved. The employee has been informed.' });
+      }
+      if (outcome === 'separate') {
+        const { startOffboarding } = require('../services/offboardingService');
+        let started;
+        try {
+          started = await startOffboarding(organizationId, pip.employee_id, {
+            type: 'Termination', reason: 'Performance improvement plan not met', last_working_date,
+            notice_date: new Date().toISOString().slice(0, 10), notes: note || null
+          }, req.user.id);
+        } catch (err) {
+          if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+          throw err;
+        }
+        await db.query("UPDATE performance_pips SET status = 'Separated', outcome_note = ?, offboarding_id = ?, closed_by = ?, closed_at = NOW() WHERE id = ?",
+          [note || null, started.id, req.user.id, pip.id]);
+        return res.json({ success: true, message: 'Separation started. Follow the exit checklist under Separation & Offboarding.', data: { offboarding_id: started.id } });
+      }
+      res.status(400).json({ success: false, message: 'Choose an outcome: improved or separate' });
     } catch (err) { next(err); }
   }
 

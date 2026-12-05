@@ -630,6 +630,26 @@ class EmployeeController {
     }
   }
 
+
+  async confirmProbation(req, res, next) {
+    try {
+      const out = await require('../services/probationService').confirm(req.user.organization_id, req.params.id, req.user.id);
+      res.json({ success: true, ...out });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+      next(err);
+    }
+  }
+
+  async extendProbation(req, res, next) {
+    try {
+      const out = await require('../services/probationService').extend(req.user.organization_id, req.params.id, req.body?.months);
+      res.json({ success: true, ...out });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+      next(err);
+    }
+  }
 }
 
 module.exports = new EmployeeController();

@@ -18,6 +18,11 @@ export const performanceApi = {
   createReview: (data) => api.post('/performance/reviews', data),
   submitReview: (id, data) => api.patch(`/performance/reviews/${id}/submit`, data),
 
+  // Performance improvement plans
+  getPips: () => api.get('/performance/pips'),
+  createPip: (data) => api.post('/performance/pips', data),
+  closePip: (id, data) => api.post(`/performance/pips/${id}/close`, data),
+
   // Employee portal
   getMine: () => api.get('/performance/my'),
   acknowledgeMine: (id, comment) => api.post(`/performance/my/reviews/${id}/acknowledge`, { comment }),

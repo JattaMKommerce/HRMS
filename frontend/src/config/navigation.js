@@ -63,66 +63,60 @@ export const employeeNavigation = [
 
 export const organizationNavigation = [
   {
-    group: 'Workspace',
+    group: 'Overview',
     items: [
       { label: 'Dashboard',    path: '/app/dashboard',   icon: LayoutDashboard, roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'PAYROLL_MANAGER', 'FINANCE'] },
-      { label: 'JMK Social',   path: '/app/social',      icon: MessageSquare,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'PAYROLL_MANAGER', 'FINANCE'] },
       { label: 'Stella AI',    path: '/app/ai',          icon: Bot,             roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'PAYROLL_MANAGER', 'FINANCE'] },
-      { label: 'Leads',        path: '/app/leads',       icon: Inbox,           roles: ['ORG_ADMIN', 'HR_ADMIN'], requiresLeadAccess: true },
-      { label: 'Field Team',   path: '/app/field-team',  icon: MapPinned,       roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
-      { label: 'WhatsApp',     path: '/app/whatsapp',    icon: MessageCircle,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
     ]
   },
   {
-    group: 'People',
+    group: 'Hire & Join',
     items: [
-      { label: 'Employees',    path: '/app/employees',   icon: Users,           roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Recruitment',  path: '/app/recruitment', icon: Search,          roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Onboarding',   path: '/app/onboarding',  icon: UserPlus,        roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Performance',  path: '/app/performance', icon: Target,          roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Employees',    path: '/app/employees',   icon: Users,           roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Documents',    path: '/app/documents',   icon: FolderOpen,      roles: ['ORG_ADMIN', 'HR_ADMIN'] },
     ]
   },
   {
-    group: 'Time & Leave',
+    group: 'Daily Work',
     items: [
       { label: 'Attendance',   path: '/app/attendance',  icon: Calendar,        roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Leave',        path: '/app/leave',       icon: Umbrella,        roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Field Team',   path: '/app/field-team',  icon: MapPinned,       roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
     ]
   },
   {
-    group: 'Payroll & Finance',
+    group: 'Pay',
     items: [
       { label: 'Payroll',      path: '/app/payroll',     icon: IndianRupee,     roles: ['ORG_ADMIN', 'PAYROLL_MANAGER', 'FINANCE'] },
-      { label: 'Expenses',     path: '/app/expenses',    icon: Receipt,         roles: ['ORG_ADMIN', 'HR_ADMIN', 'FINANCE'] },
       { label: 'Incentives',   path: '/app/incentives',  icon: Gift,            roles: ['ORG_ADMIN', 'PAYROLL_MANAGER', 'FINANCE'] },
     ]
   },
   {
-    group: 'Employee Lifecycle',
+    group: 'Grow & Exit',
     items: [
-      { label: 'Probation',               path: '/app/lifecycle/probation',   icon: UserCheck,     roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
-      { label: 'Performance & PIP',       path: '/app/lifecycle/performance', icon: TrendingDown,  roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
-      { label: 'Employee Actions',        path: '/app/lifecycle/actions',     icon: Layers,        roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
-      { label: 'Employee Relations',      path: '/app/lifecycle/relations',   icon: AlertTriangle, roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Separation',              path: '/app/lifecycle/separation',  icon: LogOut,        roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Full & Final Settlement', path: '/app/lifecycle/settlement',  icon: Banknote,      roles: ['ORG_ADMIN', 'HR_ADMIN', 'FINANCE'] },
+      { label: 'Performance',              path: '/app/performance',          icon: Target,        roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Employee Actions',         path: '/app/lifecycle/actions',    icon: Layers,        roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Employee Relations',       path: '/app/lifecycle/relations',  icon: AlertTriangle, roles: ['ORG_ADMIN', 'HR_ADMIN'] },
+      { label: 'Separation & Offboarding', path: '/app/offboarding',          icon: Briefcase,     roles: ['ORG_ADMIN', 'HR_ADMIN'] },
+      { label: 'Full & Final Settlement',  path: '/app/lifecycle/settlement', icon: Banknote,      roles: ['ORG_ADMIN', 'HR_ADMIN', 'FINANCE'] },
     ]
   },
   {
-    group: 'Operations',
+    group: 'Communicate',
     items: [
-      { label: 'Asset Management', path: '/app/assets',       icon: Monitor,    roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Documents',        path: '/app/documents',    icon: FolderOpen, roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Offboarding',      path: '/app/offboarding',  icon: Briefcase,  roles: ['ORG_ADMIN', 'HR_ADMIN'] },
+      { label: 'JMK Social',   path: '/app/social',      icon: MessageSquare,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'PAYROLL_MANAGER', 'FINANCE'] },
+      { label: 'WhatsApp',     path: '/app/whatsapp',    icon: MessageCircle,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Leads',        path: '/app/leads',       icon: Inbox,           roles: ['ORG_ADMIN', 'HR_ADMIN'], requiresLeadAccess: true },
     ]
   },
   {
-    group: 'Reports & System',
+    group: 'Company',
     items: [
-      { label: 'Reports',          path: '/app/reports',      icon: BarChart3,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_MANAGER', 'FINANCE'] },
-      { label: 'Announcements',    path: '/app/announcements',icon: Megaphone,   roles: ['ORG_ADMIN', 'HR_ADMIN'] },
-      { label: 'Automation',       path: '/app/automation',   icon: Zap,         roles: ['ORG_ADMIN'] },
-      { label: 'Settings',         path: '/app/settings',     icon: Settings,    roles: ['ORG_ADMIN'] },
+      { label: 'Asset Management', path: '/app/assets',   icon: Monitor,     roles: ['ORG_ADMIN', 'HR_ADMIN'] },
+      { label: 'Reports',          path: '/app/reports',  icon: BarChart3,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_MANAGER', 'FINANCE'] },
+      { label: 'Settings',         path: '/app/settings', icon: Settings,    roles: ['ORG_ADMIN'] },
     ]
   }
 ];

@@ -508,6 +508,9 @@ class EmployeeService {
         employeeId = result.insertId;
       }
 
+      // Probation chosen while onboarding (on probation? how many months?)
+      await require('./probationService').applyAtOnboarding(connection, employeeId, data);
+
       // 7. Initialize onboarding record
       await connection.execute(
         'INSERT INTO employee_onboarding (organization_id, employee_id, status, started_at) VALUES (?, ?, "completed", NOW()) ON DUPLICATE KEY UPDATE status = "completed", completed_at = NOW()',
@@ -563,7 +566,7 @@ class EmployeeService {
       // 10. Insert documents if any
       const allDocs = [
         ...(Array.isArray(data.documents) ? data.documents : []),
-        ...(Array.isArray(data.bank_documents) ? data.bank_documents.map(d => ({ ...d, document_type: 'other' })) : []),
+        ...(Array.isArray(data.bank_documents) ? data.bank_documents.map(d => ({ ...d, document_type: 'bank_proof' })) : []),
         ...(Array.isArray(data.education) ? data.education.flatMap(edu =>
           Array.isArray(edu.edu_documents) ? edu.edu_documents.map(d => ({ ...d, document_type: 'certificate' })) : []
         ) : [])
@@ -1108,6 +1111,10 @@ class EmployeeService {
             );
           }
         }
+      }
+
+      if (data.on_probation !== undefined || data.probation_months !== undefined) {
+        await require('./probationService').applyAtOnboarding(connection, employeeId, data);
       }
 
       await connection.commit();

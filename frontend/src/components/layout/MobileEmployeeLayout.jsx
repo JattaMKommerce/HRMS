@@ -22,7 +22,6 @@ const PAGE_CONFIG = {
   '/app/employee/payslips':     { title: 'Payslips',         back: true  },
   '/app/employee/more':         { title: 'More Options',     back: false },
   '/app/employee/profile':      { title: 'My Profile',       back: true  },
-  '/app/employee/announcements':{ title: 'Announcements',    back: true  },
   '/app/employee/documents':    { title: 'My Documents',     back: true  },
   '/app/employee/directory':    { title: 'Team Directory',   back: true  },
   '/app/employee/settings':     { title: 'Settings',         back: true  },

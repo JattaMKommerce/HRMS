@@ -43,7 +43,6 @@ export default function More() {
     { label: 'Team Chat & Coordination', path: '/app/employee/chat', icon: MessageSquare },
     { label: 'AI Command Assistant', path: '/app/employee/ai', icon: Sparkles },
     { label: 'My Profile', path: '/app/employee/profile', icon: User },
-    { label: 'Announcements & Notices', path: '/app/employee/announcements', icon: Megaphone },
     { label: 'My Documents', path: '/app/employee/documents', icon: Folder },
     { label: 'Team Directory', path: '/app/employee/directory', icon: Users },
     { label: 'Account & Security Settings', path: '/app/employee/settings', icon: Settings },

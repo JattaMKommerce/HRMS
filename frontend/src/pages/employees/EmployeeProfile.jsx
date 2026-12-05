@@ -4,6 +4,7 @@ import { ArrowLeft, Save, Mail, Phone, MapPin, Briefcase, Calendar as CalendarIc
 import { getEmployeeById, updateEmployee, getLookups, resendInvitation, uploadPhoto, uploadDocument } from '../../services/employeeApi';
 import LoginPasswordCard from '../../components/employees/LoginPasswordCard';
 import LastChangedBy from '../../components/presence/LastChangedBy';
+import ProbationCard from '../../components/employees/ProbationCard';
 import { setPresenceDetail } from '../../utils/actorIdentity';
 import EmployeeIdCard from '../../components/EmployeeIdCard';
 import { getFileUrl } from '../../services/api';
@@ -365,6 +366,8 @@ const EmployeeProfile = () => {
 
       <LastChangedBy entityType="employee" entityId={id} refreshKey={employee} />
 
+      <ProbationCard employee={employee} onChanged={fetchEmployee} />
+
       <LoginPasswordCard key={`${id}|${resendStatus?.data?.temporary_password || ''}`} employeeId={id} />
 
       {/* Profile Header */}
@@ -422,8 +425,8 @@ const EmployeeProfile = () => {
          <div className="profile-header-info">
             <div className="profile-header-top">
                <h1 className="profile-name">{employee.first_name} {employee.last_name}</h1>
-               <span className={`status-pill ${employee.status === 'active' ? 'active' : 'inactive'}`}>
-                  {employee.status === 'active' ? 'Active' : 'Inactive'}
+               <span className={`status-pill ${['active', 'probation'].includes(employee.status) ? 'active' : 'inactive'}`}>
+                  {{ active: 'Active', probation: 'On probation', notice_period: 'Notice period', on_leave: 'On leave', resigned: 'Resigned', terminated: 'Terminated' }[employee.status] || 'Inactive'}
                </span>
             </div>
             

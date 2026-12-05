@@ -190,6 +190,13 @@ async function tick() {
       [`Removed ${pings} old location point(s) and ${codes} old sign-in code(s)`, 'housekeeping', date]);
   }
 
+  // Probation ending / ended and improvement plans due for review: HR is reminded once a day after 9 am.
+  if (hour >= 9 && await claim(0, 'lifecycle_reminders', date)) {
+    const n = await require('../probationService').sendReminders().catch(err => { console.warn('[Autopilot] lifecycle reminders:', err.message); return 0; });
+    await db.query('UPDATE automation_runs SET result = ? WHERE organization_id = 0 AND job_key = ? AND run_date = ?',
+      [`Sent ${n} probation / improvement plan reminder(s)`, 'lifecycle_reminders', date]);
+  }
+
   const [orgs] = await db.query("SELECT id FROM organizations WHERE deleted_at IS NULL AND (status IS NULL OR status IN ('active', 'trial'))");
   for (const { id: orgId } of orgs) {
     let settings;

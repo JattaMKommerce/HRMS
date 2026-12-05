@@ -13,7 +13,7 @@ const store = new AsyncLocalStorage();
 const SKIP_PATH = /^\/(?:auth|presence|notifications|ai|activity-logs|social|public|whatsapp\/webhook)(?:\/|$)|\/(?:location|locations|ping|heartbeat|read|read-all|mark-read|messages|chat|typing)(?:\/|$)/i;
 
 // A last path word that names what was done (POST /leaves/requests/5/approve → "approve").
-const VERBS = new Set([
+const VERBS = new Set(['confirm', 'extend', 'close', 'remind', 
   'approve', 'reject', 'cancel', 'submit', 'publish', 'close', 'reopen', 'assign', 'unassign', 'return',
   'resend', 'resend-invitation', 'activate', 'deactivate', 'terminate', 'process', 'finalize', 'lock',
   'unlock', 'upload', 'punch', 'check-in', 'check-out', 'import', 'generate', 'send', 'restore',
@@ -23,7 +23,7 @@ const METHOD_VERB = { POST: 'created', PUT: 'updated', PATCH: 'updated', DELETE:
 const PAST = {
   send: 'sent', resend: 'resent', 'resend-invitation': 'resent invitation to', submit: 'submitted',
   cancel: 'cancelled', 'check-in': 'checked in', 'check-out': 'checked out', status: 'changed status of',
-  'seed-indian': 'added Indian holidays to', unassign: 'unassigned'
+  'seed-indian': 'added Indian holidays to', unassign: 'unassigned', confirm: 'confirmed', extend: 'extended', close: 'closed', remind: 'reminded'
 };
 const pastTense = verb => PAST[verb] || (verb.endsWith('e') ? `${verb}d` : `${verb}ed`);
 

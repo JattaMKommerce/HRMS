@@ -90,3 +90,13 @@ export const deleteEmployee = async (id) => {
   const response = await api.delete(`/employees/${id}`);
   return response.data;
 };
+
+export const confirmProbation = async (id) => {
+  const response = await api.post(`/employees/${id}/probation/confirm`);
+  return response.data;
+};
+
+export const extendProbation = async (id, months) => {
+  const response = await api.post(`/employees/${id}/probation/extend`, { months });
+  return response.data;
+};

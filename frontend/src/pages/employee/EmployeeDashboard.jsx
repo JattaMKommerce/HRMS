@@ -1,9 +1,6 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { 
-  Calendar, Clock, FileText, Folder, Users, Megaphone, 
-  CheckCircle, AlertCircle, LogIn, LogOut, User, QrCode, Activity
-} from 'lucide-react';
+import { Calendar, Clock, FileText, Folder, Users, CheckCircle, AlertCircle, LogIn, LogOut, User, QrCode, Activity, TrendingUp } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeContext } from '../../context/EmployeeContext';
 import { getActivityLogs } from '../../services/activityLogApi';
@@ -366,11 +363,11 @@ export default function EmployeeDashboard() {
             <span className="grid-item-text">Directory</span>
           </NavLink>
 
-          <NavLink to="/app/employee/announcements" className="grid-item">
+          <NavLink to="/app/employee/performance" className="grid-item">
             <div className="grid-icon-wrapper" style={{ backgroundColor: '#ffedd5', color: '#ea580c' }}>
-              <Megaphone size={22} />
+              <TrendingUp size={22} />
             </div>
-            <span className="grid-item-text">Notices</span>
+            <span className="grid-item-text">Performance</span>
           </NavLink>
 
           <NavLink to="/app/employee/profile" className="grid-item">

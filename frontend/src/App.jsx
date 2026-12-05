@@ -41,7 +41,6 @@ import {
   MyDocuments,
   EmployeeDirectory,
   MySettings,
-  Announcements,
   More,
   EmployeeCalendar,
   TeamChat, Inbox, MyPerformance
@@ -67,11 +66,8 @@ import Assets from './pages/operations/Assets';
 import Offboarding from './pages/operations/Offboarding';
 
 // Employee Lifecycle
-import Probation from './pages/lifecycle/Probation';
-import PerformancePIP from './pages/lifecycle/PerformancePIP';
 import EmployeeActions from './pages/lifecycle/EmployeeActions';
 import EmployeeRelations from './pages/lifecycle/EmployeeRelations';
-import Separation from './pages/lifecycle/Separation';
 import FinalSettlement from './pages/lifecycle/FinalSettlement';
 
 // Placeholders
@@ -79,7 +75,7 @@ import Placeholder from './pages/placeholders/Placeholder';
 import AiAssistantPage from './pages/ai/AiAssistantPage';
 import Reports from './pages/reports/Reports';
 import Settings from './pages/settings/Settings';
-import Expenses from './pages/expenses/Expenses';
+import Documents from './pages/documents/Documents';
 
 const Unauthorized = () => (
   <div style={{ padding: '40px', textAlign: 'center' }}>
@@ -97,7 +93,6 @@ const mapPlaceholderRoutes = (routes, base) => {
 
 const appPlaceholders = [
   { path: 'incentives', title: 'Incentives' },
-  { path: 'automation', title: 'Automation' },
 ];
 
 const platformPlaceholders = [
@@ -255,15 +250,11 @@ const AppRoutes = () => {
           {/* New fully-built modules */}
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="expenses" element={<Expenses />} />
-          <Route path="documents" element={<Placeholder title="Documents" />} />
+          <Route path="documents" element={<Documents />} />
           
           {/* Employee Lifecycle */}
-          <Route path="lifecycle/probation" element={<Probation />} />
-          <Route path="lifecycle/performance" element={<PerformancePIP />} />
           <Route path="lifecycle/actions" element={<EmployeeActions />} />
           <Route path="lifecycle/relations" element={<EmployeeRelations />} />
-          <Route path="lifecycle/separation" element={<Separation />} />
           <Route path="lifecycle/settlement" element={<FinalSettlement />} />
           
           {/* Employee Portal Routes */}
@@ -282,7 +273,6 @@ const AppRoutes = () => {
             <Route path="employee/requests" element={<Placeholder title="My Requests" />} />
             <Route path="employee/directory" element={<EmployeeDirectory />} />
             <Route path="employee/ai" element={<AiAssistantPage />} />
-            <Route path="employee/announcements" element={<Announcements />} />
             <Route path="employee/settings" element={<MySettings />} />
             <Route path="employee/more" element={<More />} />
             <Route path="employee/inbox" element={<Inbox />} />

@@ -109,7 +109,7 @@ export default function ManagementDashboard() {
         </div>
 
         {/* Performance Bento */}
-        <div className="v3-bento-card interactive-bento" onClick={() => navigate('/app/lifecycle/performance')}>
+        <div className="v3-bento-card interactive-bento" onClick={() => navigate('/app/performance?tab=pip')}>
           <div className="v3-card-header">
             <div className="v3-title-group">
               <div className="v3-icon-box perf-box">

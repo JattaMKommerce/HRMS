@@ -330,6 +330,42 @@ async function runAutoMigrations() {
     try { await db.query(ddl); } catch (e) {}
   }
 
+  // Probation is set while onboarding (on probation? for how many months?); HR is reminded before it
+  // ends. Performance improvement plans end as "improved" or by starting separation.
+  for (const ddl of [
+    'ALTER TABLE employees ADD COLUMN probation_end_date DATE NULL',
+    'ALTER TABLE employees ADD COLUMN probation_notice_soon_at DATETIME NULL',
+    'ALTER TABLE employees ADD COLUMN probation_notice_due_at DATETIME NULL',
+    'ALTER TABLE employees ADD COLUMN probation_confirmed_at DATETIME NULL',
+    `CREATE TABLE IF NOT EXISTS performance_pips (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      organization_id INT NOT NULL,
+      employee_id INT NOT NULL,
+      reason TEXT NULL,
+      expectations TEXT NULL,
+      start_date DATE NOT NULL,
+      review_date DATE NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'Active',
+      outcome_note TEXT NULL,
+      offboarding_id INT NULL,
+      review_notice_at DATETIME NULL,
+      created_by INT NULL,
+      closed_by INT NULL,
+      closed_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_pips_org_status (organization_id, status),
+      INDEX idx_pips_employee (employee_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+  ]) {
+    try { await db.query(ddl); } catch (e) {}
+  }
+  try {
+    await db.query(
+      `UPDATE employees SET probation_end_date = DATE_ADD(joining_date, INTERVAL probation_period_days DAY)
+       WHERE status = 'probation' AND probation_end_date IS NULL AND probation_period_days > 0 AND joining_date IS NOT NULL`
+    );
+  } catch (e) {}
+
   // performance_reviews.reviewer_id holds the reviewer's user account (HR admins often have no
   // employee record); older schemas pointed it at employees, which made every review fail.
   try {

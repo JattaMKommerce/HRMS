@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, Trash2, IndianRupee, Building2, CheckCircle, Send, RefreshCw, Copy, Check, Mail, ExternalLink, AlertTriangle } from 'lucide-react';
 import { createEmployee, getLookups, uploadPhoto, uploadDocument, uploadResume, resendInvitation, createDepartment, createDesignation } from '../../services/employeeApi';
 import { getIndiaStatesList, getCitiesForIndiaState } from '../../utils/geoService';
+import { settingsApi } from '../../services/settingsApi';
 import FileUploader from '../../components/common/FileUploader';
 import '../../styles/components.css';
 
@@ -79,7 +80,7 @@ const AddEmployee = () => {
     shift_name: 'General Day Shift', shift_start_time: '09:30:00', shift_end_time: '18:30:00',
     nominee_name: '', nominee_relationship: '', nominee_dob: '',
     pan_number: '', aadhaar_number: '', passport_number: '',
-    work_location: '', probation_period_days: '90', esi_number: '', pf_applicable: true,
+    work_location: '', on_probation: true, probation_months: '3', esi_number: '', pf_applicable: true,
     uan_number: '', experience_type: 'fresher',
     terms_accepted: false, profile_image_url: null, resume_url: null,
     office_state: '', office_city: '',
@@ -99,6 +100,23 @@ const AddEmployee = () => {
   }, [formData.office_state]);
 
   const [photoPreview, setPhotoPreview] = useState(null);
+
+  // PF switched off in Settings > Company: no PF fields while onboarding.
+  const [pfEnabled, setPfEnabled] = useState(true);
+  useEffect(() => {
+    settingsApi.getSettings()
+      .then(res => { const v = res.data?.data?.is_pf_enabled; if (v === 0 || v === false) setPfEnabled(false); })
+      .catch(() => {});
+  }, []);
+
+  const probationEnd = (() => {
+    const months = Number(formData.probation_months);
+    if (!formData.on_probation || !months || !formData.joining_date) return null;
+    const d = new Date(`${formData.joining_date}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return null;
+    d.setMonth(d.getMonth() + months);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  })();
   const [resumeName, setResumeName] = useState(null);
 
   useEffect(() => {
@@ -178,7 +196,7 @@ const AddEmployee = () => {
         const basic = parseFloat(value) || 0;
         updated.hra = (basic * 0.40).toFixed(2); // HRA = 40% of Basic
         const esi = parseFloat(prev.esi_percentage) || 0.75;
-        const pf = parseFloat(prev.pf_percentage) || 12;
+        const pf = pfEnabled ? (parseFloat(prev.pf_percentage) || 12) : 0;
         const esiAmt = (basic * esi / 100).toFixed(2);
         const pfAmt = (basic * pf / 100).toFixed(2);
         updated.deductions = (parseFloat(esiAmt) + parseFloat(pfAmt)).toFixed(2);
@@ -221,7 +239,7 @@ const AddEmployee = () => {
     const file = e.target.files[0]; if (!file) return;
     try {
       const res = await uploadDocument(file);
-      if (res.success) addArrayItem('documents', { title: res.data.original_name, document_type: 'other', file_url: res.data.file_url });
+      if (res.success) addArrayItem('documents', { title: res.data.original_name, document_type: 'experience', file_url: res.data.file_url });
     } catch (err) {
       const msg = err.response?.data?.message || err.response?.statusText || err.message || 'Upload failed';
       setError(`Document upload failed: ${msg}`);
@@ -341,6 +359,9 @@ const AddEmployee = () => {
       const payload = { ...formData, send_onboarding_email: sendEmail };
       ['department_id', 'designation_id', 'manager_id', 'gender', 'blood_group', 'office_state', 'office_city'].forEach(k => { if (!payload[k]) payload[k] = null; });
       if (payload.experience_type === 'fresher') payload.experiences = [];
+      if (!pfEnabled) { payload.pf_applicable = false; payload.pf_percentage = 0; }
+      payload.on_probation = Boolean(payload.on_probation);
+      if (!payload.on_probation) payload.probation_months = 0;
       const res = await createEmployee(payload);
       if (res.success) {
         setCreatedSuccess(res.data);
@@ -1025,7 +1046,7 @@ const AddEmployee = () => {
 
         {/* Nominee Details */}
         <div className="card" style={{ marginBottom: '20px' }}>
-          <div className="card-header"><h3 className="card-title">Insurance & PF Nominee Details</h3></div>
+          <div className="card-header"><h3 className="card-title">{pfEnabled ? 'Insurance & PF Nominee Details' : 'Nominee Details'}</h3></div>
           <div className="card-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
             <div className="input-group">
               <label className="input-label">Nominee Name</label>
@@ -1246,17 +1267,26 @@ const AddEmployee = () => {
               </select>
             </div>
             <div className="input-group">
-              <label className="input-label">Probation Period (Days)</label>
-              <input
-                type="number"
-                name="probation_period_days"
-                className="input-control"
-                value={formData.probation_period_days}
-                onChange={handleChange}
-                placeholder="e.g. 90"
-                min="0"
-              />
+              <label className="input-label">On probation?</label>
+              <select className="input-control" value={formData.on_probation ? 'yes' : 'no'}
+                onChange={e => setFormData(prev => ({ ...prev, on_probation: e.target.value === 'yes' }))}>
+                <option value="yes">Yes</option>
+                <option value="no">No, confirmed from day one</option>
+              </select>
             </div>
+            {formData.on_probation && (
+              <div className="input-group">
+                <label className="input-label">Probation length</label>
+                <select className="input-control" name="probation_months" value={formData.probation_months} onChange={handleChange}>
+                  {[1, 2, 3, 4, 6, 9, 12].map(m => <option key={m} value={String(m)}>{m} {m === 1 ? 'month' : 'months'}</option>)}
+                </select>
+                {probationEnd && (
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                    Ends on <strong>{probationEnd}</strong>. HR is reminded a week before and on the day.
+                  </div>
+                )}
+              </div>
+            )}
             <div className="input-group">
               <label className="input-label">Shift Name</label>
               <input
@@ -1392,7 +1422,7 @@ const AddEmployee = () => {
                   <SalaryInput label="Gross Salary (Monthly) *" name="gross_salary" value={formData.gross_salary} onChange={handleChange} />
                   <SalaryInput label="Basic Salary (50% of Gross)" name="basic_salary" value={formData.basic_salary} onChange={handleChange} />
                   <SalaryInput label="ESI %" name="esi_percentage" value={formData.esi_percentage} onChange={handleChange} isPercent />
-                  <SalaryInput label="PF %" name="pf_percentage" value={formData.pf_percentage} onChange={handleChange} isPercent />
+                  {pfEnabled && <SalaryInput label="PF %" name="pf_percentage" value={formData.pf_percentage} onChange={handleChange} isPercent />}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
@@ -1417,6 +1447,7 @@ const AddEmployee = () => {
                     <label className="input-label">ESI Number (Optional)</label>
                     <input type="text" name="esi_number" className="input-control" value={formData.esi_number} onChange={handleChange} placeholder="e.g. 31000123450000001" />
                   </div>
+                  {pfEnabled && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '16px' }}>
                     <input
                       type="checkbox"
@@ -1430,6 +1461,7 @@ const AddEmployee = () => {
                       Provident Fund (PF) Applicable for this employee
                     </label>
                   </div>
+                  )}
                 </div>
               </>
             )}
@@ -1522,7 +1554,7 @@ const AddEmployee = () => {
               <button type="button" className="btn btn-secondary" onClick={() => addArrayItem('experiences', { company_name: '', previous_designation: '', start_date: '', end_date: '', salary: '', reason_for_leaving: '' })} style={{ padding: '4px 10px', fontSize: '12px' }}><Plus size={14} /> Add</button>
             </div>
             <div className="card-body">
-              <div className="input-group" style={{ marginBottom: '16px', maxWidth: '300px' }}><label className="input-label">UAN Number</label><input type="text" name="uan_number" className="input-control" value={formData.uan_number} onChange={handleChange} placeholder="Universal Account Number" /></div>
+              {pfEnabled && <div className="input-group" style={{ marginBottom: '16px', maxWidth: '300px' }}><label className="input-label">UAN Number</label><input type="text" name="uan_number" className="input-control" value={formData.uan_number} onChange={handleChange} placeholder="Universal Account Number" /></div>}
               {formData.experiences.map((exp, idx) => (
                 <div key={idx} style={{ padding: '16px', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '12px', position: 'relative' }}>
                   <button type="button" style={{ position: 'absolute', top: '10px', right: '10px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)' }} onClick={() => removeArrayItem('experiences', idx)}><Trash2 size={16} /></button>

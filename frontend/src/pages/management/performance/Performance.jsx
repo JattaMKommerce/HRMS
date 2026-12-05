@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Calendar, Download, TrendingUp, TrendingDown, 
   Target, ClipboardList, Clock, AlertTriangle, 
@@ -254,6 +254,87 @@ function ViewReviewModal({ review, onClose }) {
   );
 }
 
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+function StartPipModal({ employees, onSave, onClose }) {
+  const [form, setForm] = useState({ user_id: '', reason: '', expectations: '', review_date: inDays(30) });
+  const [saving, setSaving] = useState(false);
+  const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const lab = { fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' };
+  const submit = async () => {
+    if (!form.user_id || !form.expectations.trim() || !form.review_date) { alert('Choose the employee, say what needs to improve, and pick a review date'); return; }
+    setSaving(true);
+    try { await onSave(form); } finally { setSaving(false); }
+  };
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
+      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'520px', maxHeight:'92vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div>
+            <h3 style={{ margin:0 }}>Start Improvement Plan (PIP)</h3>
+            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>The employee is informed. You are reminded on the review date.</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
+        </div>
+        <div style={{ padding:'20px 24px', display:'grid', gap:'14px' }}>
+          <div><label style={lab}>Employee *</label>
+            <select style={is} value={form.user_id} onChange={e => s('user_id', e.target.value)}>
+              <option value="">Select employee…</option>
+              {employees.map(e => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}{e.employee_code ? ` (${e.employee_code})` : ''}</option>)}</select></div>
+          <div><label style={lab}>Why (what has not been working)</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={2} value={form.reason} onChange={e => s('reason', e.target.value)} placeholder="e.g. Sales targets missed for 3 months" /></div>
+          <div><label style={lab}>What must improve *</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={3} value={form.expectations} onChange={e => s('expectations', e.target.value)} placeholder="Clear, measurable goals, e.g. reach 80% of monthly target; submit daily reports on time" /></div>
+          <div><label style={lab}>Review on *</label>
+            <div style={{ display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap' }}>
+              {[30, 60, 90].map(n => (
+                <button key={n} type="button" onClick={() => s('review_date', inDays(n))}
+                  style={{ padding:'7px 12px', borderRadius:'6px', fontSize:'12px', cursor:'pointer', fontWeight:600,
+                    border: form.review_date === inDays(n) ? '1px solid #2563eb' : '1px solid #d1d5db',
+                    background: form.review_date === inDays(n) ? '#eff6ff' : '#fff', color: form.review_date === inDays(n) ? '#2563eb' : '#334155' }}>{n} days</button>
+              ))}
+              <input type="date" style={{ ...is, width:'auto' }} value={form.review_date} onChange={e => s('review_date', e.target.value)} />
+            </div></div>
+        </div>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+          <button onClick={submit} disabled={saving} style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
+            {saving ? 'Starting…' : 'Start PIP'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SeparateModal({ pip, onSave, onClose }) {
+  const [form, setForm] = useState({ last_working_date: inDays(30), note: '' });
+  const [saving, setSaving] = useState(false);
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
+      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'460px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb' }}>
+          <h3 style={{ margin:0 }}>Start separation: {pip.first_name} {pip.last_name}</h3>
+          <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>Closes the PIP and opens their exit checklist in Separation &amp; Offboarding.</div>
+        </div>
+        <div style={{ padding:'20px 24px', display:'grid', gap:'14px' }}>
+          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Last working day *</label>
+            <input type="date" style={is} value={form.last_working_date} onChange={e => setForm(f => ({ ...f, last_working_date: e.target.value }))} /></div>
+          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Note (for HR records)</label>
+            <textarea style={{ ...is, resize:'vertical' }} rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} /></div>
+        </div>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+          <button disabled={saving || !form.last_working_date} onClick={async () => { setSaving(true); try { await onSave(form); } finally { setSaving(false); } }}
+            style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
+            {saving ? 'Starting…' : 'Start separation'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const Performance = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
@@ -262,7 +343,11 @@ const Performance = () => {
   const [reviews, setReviews] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
+  const [pips, setPips] = useState([]);
+  const [showStartPip, setShowStartPip] = useState(false);
+  const [separating, setSeparating] = useState(null);
   const [toast, setToast] = useState(null);
   const [showCreateCycle, setShowCreateCycle] = useState(false);
   const [showCreateGoal, setShowCreateGoal] = useState(false);
@@ -273,6 +358,7 @@ const Performance = () => {
 
   const fetchData = useCallback(async () => {
     try {
+      performanceApi.getPips().then(r => setPips(r.data?.data || [])).catch(() => {});
       const [statsRes, cyclesRes, goalsRes, reviewsRes, empRes] = await Promise.all([
         performanceApi.getStats(),
         performanceApi.getCycles(),
@@ -323,6 +409,26 @@ const Performance = () => {
     } catch (err) { showToast(err.response?.data?.message || 'Could not send the review', 'error'); }
   };
 
+  const handleStartPip = async (form) => {
+    try {
+      const res = await performanceApi.createPip(form);
+      setShowStartPip(false); setActiveTab('pip');
+      showToast(res.data?.message || 'Improvement plan started');
+      fetchData();
+    } catch (err) { showToast(err.response?.data?.message || 'Could not start the plan', 'error'); }
+  };
+
+  const handleClosePip = async (pip, outcome, extra = {}) => {
+    if (outcome === 'improved' && !window.confirm(`Close ${pip.first_name}'s improvement plan as improved?`)) return;
+    try {
+      const res = await performanceApi.closePip(pip.id, { outcome, ...extra });
+      setSeparating(null);
+      showToast(res.data?.message || 'Done');
+      fetchData();
+      if (outcome === 'separate') setTimeout(() => navigate('/app/offboarding'), 1200);
+    } catch (err) { showToast(err.response?.data?.message || 'Could not update the plan', 'error'); }
+  };
+
   const handleUpdateGoalProgress = async (id, progress) => {
     try {
       await performanceApi.updateGoal(id, { progress, status: progress >= 100 ? 'Completed' : 'Active' });
@@ -346,6 +452,8 @@ const Performance = () => {
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
       {showCreateCycle && <CreateCycleModal onSave={handleCreateCycle} onClose={() => setShowCreateCycle(false)} />}
       {reviewing && <GiveReviewModal employees={employees} cycles={cycles} review={reviewing.id ? reviewing : null} onSave={handleGiveReview} onClose={() => setReviewing(null)} />}
+      {showStartPip && <StartPipModal employees={employees} onSave={handleStartPip} onClose={() => setShowStartPip(false)} />}
+      {separating && <SeparateModal pip={separating} onSave={(f) => handleClosePip(separating, 'separate', f)} onClose={() => setSeparating(null)} />}
       {viewing && <ViewReviewModal review={viewing} onClose={() => setViewing(null)} />}
       {showCreateGoal && <CreateGoalModal employees={employees} cycles={cycles} onSave={handleCreateGoal} onClose={() => setShowCreateGoal(false)} />}
 
@@ -394,12 +502,12 @@ const Performance = () => {
 
           {/* Tabs */}
           <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid #e5e7eb', paddingBottom:'12px', marginTop:'24px' }}>
-            {['overview', 'cycles', 'goals', 'reviews'].map(tab => (
+            {['overview', 'reviews', 'goals', 'pip', 'cycles'].map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 style={{ padding:'8px 18px', border:'none', borderRadius:'6px', cursor:'pointer', fontSize:'13px', fontWeight:600,
                   background: activeTab === tab ? '#2563eb' : 'transparent',
                   color: activeTab === tab ? '#fff' : '#64748b', textTransform:'capitalize' }}>
-                {tab === 'overview' ? '📊 Overview' : tab === 'cycles' ? '🔄 Review Cycles' : tab === 'goals' ? '🎯 Goals' : '⭐ Reviews'}
+                {tab === 'overview' ? 'Overview' : tab === 'cycles' ? 'Review Cycles' : tab === 'goals' ? 'Goals' : tab === 'pip' ? `PIP${pips.filter(p => p.status === 'Active').length ? ` (${pips.filter(p => p.status === 'Active').length})` : ''}` : 'Reviews'}
               </button>
             ))}
           </div>
@@ -530,6 +638,63 @@ const Performance = () => {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {/* PIP Tab */}
+          {activeTab === 'pip' && (
+            <div style={{ display:'grid', gap:'12px' }}>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'12px', flexWrap:'wrap' }}>
+                <div style={{ fontSize:'13px', color:'#64748b' }}>Start a PIP, review it on the date set, then close it as improved or start separation.</div>
+                <button onClick={() => setShowStartPip(true)} style={{ padding:'8px 16px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
+                  <Plus size={14} /> Start PIP
+                </button>
+              </div>
+              <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
+                <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
+                  <thead>
+                    <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
+                      {['Employee', 'What must improve', 'Started', 'Review on', 'Status', ''].map(h => (
+                        <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pips.length === 0 ? (
+                      <tr><td colSpan="6" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No improvement plans. Click "Start PIP" when an employee needs one.</td></tr>
+                    ) : pips.map(p => {
+                      const overdue = p.status === 'Active' && new Date(p.review_date) <= new Date();
+                      return (
+                        <tr key={p.id} style={{ borderBottom:'1px solid #f3f4f6', verticalAlign:'top' }}>
+                          <td style={{ padding:'12px 16px' }}>
+                            <div style={{ fontWeight:600, color:'#0f172a' }}>{p.first_name} {p.last_name}</div>
+                            <div style={{ fontSize:'11px', color:'#94a3b8' }}>{p.employee_code}{p.department_name ? ` · ${p.department_name}` : ''}</div>
+                          </td>
+                          <td style={{ padding:'12px 16px', color:'#334155', maxWidth:'360px', whiteSpace:'pre-wrap' }}>{p.expectations}</td>
+                          <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(p.start_date)}</td>
+                          <td style={{ padding:'12px 16px', color: overdue ? '#dc2626' : '#64748b', fontWeight: overdue ? 700 : 400 }}>{fmtDate(p.review_date)}{overdue ? ' · due' : ''}</td>
+                          <td style={{ padding:'12px 16px' }}>
+                            <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
+                              background: p.status === 'Active' ? '#fef3c7' : p.status === 'Improved' ? '#dcfce7' : '#fee2e2',
+                              color: p.status === 'Active' ? '#b45309' : p.status === 'Improved' ? '#059669' : '#b91c1c' }}>
+                              {p.status === 'Separated' ? 'Moved to separation' : p.status}</span>
+                          </td>
+                          <td style={{ padding:'12px 16px', textAlign:'right', whiteSpace:'nowrap' }}>
+                            {p.status === 'Active' ? (
+                              <div style={{ display:'inline-flex', gap:'6px' }}>
+                                <button onClick={() => handleClosePip(p, 'improved')} style={{ padding:'5px 10px', border:'1px solid #86efac', borderRadius:'6px', background:'#f0fdf4', color:'#047857', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Improved</button>
+                                <button onClick={() => setSeparating(p)} style={{ padding:'5px 10px', border:'1px solid #fca5a5', borderRadius:'6px', background:'#fef2f2', color:'#b91c1c', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Start separation</button>
+                              </div>
+                            ) : p.status === 'Separated' ? (
+                              <button onClick={() => navigate('/app/offboarding')} style={{ padding:'5px 10px', border:'1px solid #d1d5db', borderRadius:'6px', background:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Open offboarding</button>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

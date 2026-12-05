@@ -27,6 +27,8 @@ router.post('/:id/resend-invite', authorizePermission('employee.create'), employ
 router.get('/:id/login-password', authorizeRole('SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN'), employeeController.getLoginPassword);
 router.put('/:id', authorizePermission('employee.update'), employeeController.updateEmployee);
 router.patch('/:id/status', authorizePermission('employee.manage_status'), employeeController.updateEmployeeStatus);
+router.post('/:id/probation/confirm', authorizePermission('employee.manage_status'), employeeController.confirmProbation);
+router.post('/:id/probation/extend', authorizePermission('employee.manage_status'), employeeController.extendProbation);
 router.delete('/:id', authorizePermission('employee.delete'), employeeController.deleteEmployee);
 
 module.exports = router;

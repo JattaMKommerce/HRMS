@@ -107,14 +107,14 @@ function ReviewCard({ review, onAcknowledged }) {
 
 /** The employee's own performance reviews (once HR sends them) and goals. */
 export default function MyPerformance() {
-  const [data, setData] = useState({ reviews: [], goals: [] });
+  const [data, setData] = useState({ reviews: [], goals: [], pips: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     try {
       const res = await performanceApi.getMine();
-      setData(res.data?.data || { reviews: [], goals: [] });
+      setData({ reviews: [], goals: [], pips: [], ...(res.data?.data || {}) });
       setError('');
     } catch {
       setError('Could not load your performance details. Please try again.');
@@ -127,6 +127,18 @@ export default function MyPerformance() {
   return (
     <div style={{ maxWidth: '860px', margin: '0 auto', padding: '20px 16px 40px', display: 'grid', gap: '22px' }}>
       {error && <div style={{ padding: '12px 14px', background: '#fef2f2', color: '#b91c1c', borderRadius: '10px', fontSize: '13px' }}>{error}</div>}
+
+      {data.pips.filter(p => p.status === 'Active').map(p => (
+        <section key={p.id} style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '14px', padding: '18px 20px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>Performance improvement plan</h2>
+          <div style={{ fontSize: '12px', color: '#a16207' }}>Started {fmtDate(p.start_date)} · Review on {fmtDate(p.review_date)}</div>
+          <Section title="Why">{p.reason}</Section>
+          <Section title="What we would like to see">{p.expectations}</Section>
+          <div style={{ fontSize: '13px', color: '#475569', marginTop: '12px' }}>
+            Your manager and HR are here to help. Please reach out if you need support to meet these goals.
+          </div>
+        </section>
+      ))}
 
       <section>
         <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '0 0 12px' }}>My reviews</h2>

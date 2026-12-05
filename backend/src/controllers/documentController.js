@@ -159,3 +159,78 @@ exports.deleteDocument = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// ─── Onboarding documents checklist ────────────────────────────────────────
+// What every employee should hand in when they join; the Documents screen shows what is still missing.
+const REQUIRED_DOCS = [
+  { key: 'photo', label: 'Photo', field: 'profile_image_url' },
+  { key: 'aadhaar', label: 'Aadhaar / ID proof', types: ['id_proof', 'aadhaar', 'aadhaar_card'] },
+  { key: 'pan', label: 'PAN card', types: ['pan', 'pan_card'] },
+  { key: 'resume', label: 'Resume', field: 'resume_url', types: ['resume'] },
+  { key: 'education', label: 'Education certificate', types: ['educational', 'education', 'certificate'] },
+  { key: 'bank', label: 'Bank proof (cheque / passbook)', types: ['bank_proof', 'bank'] },
+  { key: 'experience', label: 'Relieving / experience letter', types: ['experience', 'relieving_letter', 'experience_letter'], onlyIf: e => e.experience_type === 'experienced' }
+];
+exports.REQUIRED_DOCS = REQUIRED_DOCS;
+
+async function checklistRows(organizationId, employeeId = null) {
+  const [emps] = await db.query(
+    `SELECT e.id, e.first_name, e.last_name, e.employee_code, e.joining_date, e.status, e.experience_type,
+       e.profile_image_url, e.resume_url, d.name AS department_name
+     FROM employees e LEFT JOIN departments d ON d.id = e.department_id
+     WHERE e.organization_id = ? AND e.deleted_at IS NULL AND e.status NOT IN ('resigned', 'terminated', 'inactive')
+       ${employeeId ? 'AND e.id = ?' : ''}
+     ORDER BY e.joining_date DESC, e.id DESC`,
+    employeeId ? [organizationId, employeeId] : [organizationId]
+  );
+  if (!emps.length) return [];
+  const [docs] = await db.query(
+    `SELECT id, employee_id, title, LOWER(document_type) AS document_type, file_url, created_at
+     FROM documents WHERE organization_id = ? AND employee_id IN (?) AND (status IS NULL OR status <> 'deleted')
+     ORDER BY created_at DESC`,
+    [organizationId, emps.map(e => e.id)]
+  );
+  return emps.map(e => {
+    const mine = docs.filter(d => d.employee_id === e.id);
+    const items = REQUIRED_DOCS.filter(r => !r.onlyIf || r.onlyIf(e)).map(r => {
+      const doc = mine.find(d => r.types?.includes(d.document_type));
+      const done = Boolean((r.field && e[r.field]) || doc);
+      return { key: r.key, label: r.label, done, file_url: doc?.file_url || (r.field ? e[r.field] : null) || null, document_id: doc?.id || null };
+    });
+    return {
+      employee_id: e.id, name: `${e.first_name} ${e.last_name || ''}`.trim(), employee_code: e.employee_code,
+      department_name: e.department_name, joining_date: e.joining_date, status: e.status,
+      items, pending: items.filter(i => !i.done).length, total: items.length,
+      other_documents: mine.filter(d => !REQUIRED_DOCS.some(r => r.types?.includes(d.document_type)))
+        .map(d => ({ id: d.id, title: d.title, file_url: d.file_url, document_type: d.document_type }))
+    };
+  });
+}
+
+exports.getChecklist = async (req, res, next) => {
+  try {
+    const rows = await checklistRows(req.user.organization_id);
+    res.json({
+      success: true,
+      data: rows,
+      summary: { employees: rows.length, with_pending: rows.filter(r => r.pending).length, pending_items: rows.reduce((n, r) => n + r.pending, 0) }
+    });
+  } catch (err) { next(err); }
+};
+
+/** Politely asks an employee to upload the documents that are still missing. */
+exports.remindPending = async (req, res, next) => {
+  try {
+    const [row] = await checklistRows(req.user.organization_id, req.params.employeeId);
+    if (!row) return res.status(404).json({ success: false, message: 'Employee not found' });
+    const missing = row.items.filter(i => !i.done).map(i => i.label);
+    if (!missing.length) return res.json({ success: true, message: `${row.name} has submitted every document.` });
+    await require('../services/notificationService').notifyEmployee(row.employee_id, {
+      title: 'Documents pending for your employee file',
+      message: `To complete your employee file, please upload the following: ${missing.join(', ')}. You can upload them from My Documents in the app. If you have already shared them with HR, please ignore this message.`,
+      type: 'documents_pending',
+      actionUrl: '/app/employee/documents'
+    });
+    res.json({ success: true, message: `Reminder sent to ${row.name} for ${missing.length} document(s).` });
+  } catch (err) { next(err); }
+};

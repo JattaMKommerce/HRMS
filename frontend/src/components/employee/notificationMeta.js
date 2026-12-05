@@ -196,7 +196,7 @@ export const getNotificationMeta = (item) => {
       textColor: '#c2410c',
       borderColor: '#ffedd5',
       tag: 'Notice',
-      defaultPath: '/app/employee/announcements'
+      defaultPath: '/app/employee/dashboard'
     };
   }
 
@@ -231,7 +231,7 @@ export const notificationTarget = (item) => {
 const SECTION_NAMES = {
   '/app/employee/profile': 'My Profile', '/app/employee/leave': 'My Leave', '/app/employee/attendance': 'My Attendance',
   '/app/employee/payslips': 'Payslips', '/app/employee/documents': 'My Documents', '/app/employee/social': 'JMK Social',
-  '/app/employee/announcements': 'Announcements', '/app/employee/performance': 'My Performance', '/app/employee/roster': 'Roster',
+  '/app/employee/performance': 'My Performance', '/app/employee/roster': 'Roster',
   '/app/employee/calendar': 'Calendar', '/app/employee/chat': 'Team Chat'
 };
 export const sectionName = (url) => SECTION_NAMES[url] || 'related page';

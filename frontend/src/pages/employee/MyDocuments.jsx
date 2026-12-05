@@ -119,7 +119,10 @@ const MyDocuments = () => {
 
   const formatDocType = (type) => {
     const map = {
-      id_proof: 'ID Proof',
+      id_proof: 'Aadhaar / ID Proof',
+      pan: 'PAN Card',
+      bank_proof: 'Bank Proof',
+      experience: 'Relieving / Experience Letter',
       resume: 'Resume / CV',
       contract: 'Employment Contract',
       educational: 'Educational Degree',
@@ -388,9 +391,12 @@ const MyDocuments = () => {
                     color: '#0f172a'
                   }}
                 >
-                  <option value="id_proof">ID Proof / Passport / Aadhar</option>
+                  <option value="id_proof">Aadhaar / ID proof</option>
+                  <option value="pan">PAN card</option>
                   <option value="resume">Resume / Curriculum Vitae</option>
                   <option value="educational">Educational Certificate</option>
+                  <option value="bank_proof">Bank proof (cancelled cheque / passbook)</option>
+                  <option value="experience">Relieving / experience letter</option>
                   <option value="certificate">Professional Certification</option>
                   <option value="contract">Signed Agreement / Offer</option>
                   <option value="other">Other Document</option>

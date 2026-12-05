@@ -28,4 +28,9 @@ router.get('/reviews', performanceController.getReviews);
 router.post('/reviews', performanceController.createReview);
 router.patch('/reviews/:id/submit', performanceController.submitReview);
 
+// Performance improvement plans
+router.get('/pips', performanceController.getPips);
+router.post('/pips', performanceController.createPip);
+router.post('/pips/:id/close', performanceController.closePip);
+
 module.exports = router;
