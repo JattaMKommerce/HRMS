@@ -1,0 +1,26 @@
+.upd-backdrop {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(15, 23, 42, .55);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: upd-fade .2s ease-out;
+}
+.upd-sheet {
+  position: relative; width: 100%; max-width: 480px;
+  background: #fff; color: #0f172a;
+  border-radius: 22px 22px 0 0;
+  padding: 26px 22px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 40px rgba(15, 23, 42, .25);
+  animation: upd-up .25s ease-out;
+}
+[data-theme="dark"] .upd-sheet { background: #111827; color: #f9fafb; }
+.upd-close { position: absolute; top: 14px; right: 14px; border: none; background: none; color: #94a3b8; padding: 6px; cursor: pointer; }
+.upd-icon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; margin-bottom: 12px; }
+.upd-sheet h2 { margin: 0 0 4px; font-size: 20px; font-weight: 750; }
+.upd-sub { margin: 0 0 14px; font-size: 14px; color: #64748b; }
+.upd-notes { margin: 0 0 14px; padding: 12px 14px 12px 30px; background: #f8fafc; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+[data-theme="dark"] .upd-notes { background: #1f2937; }
+.upd-hint { margin: 0 0 16px; font-size: 12.5px; color: #64748b; line-height: 1.5; }
+.upd-go { width: 100%; height: 50px; border: none; border-radius: 14px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.upd-later { width: 100%; height: 42px; margin-top: 6px; border: none; background: none; color: #64748b; font-size: 14px; font-weight: 600; cursor: pointer; }
+@keyframes upd-fade { from { opacity: 0; } }
+@keyframes upd-up { from { transform: translateY(40px); opacity: .5; } }

@@ -162,6 +162,10 @@ const MobileEmployeeLayoutInner = () => {
               <MessageSquare size={16} />
               <span>Messages</span>
             </NavLink>
+            <NavLink to="/app/employee/social" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
+              <Users size={16} />
+              <span>Social</span>
+            </NavLink>
             <NavLink to="/app/employee/leave" className={({ isActive }) => `desktop-emp-nav-link ${isActive ? 'active' : ''}`}>
               <Calendar size={16} />
               <span>My Leave</span>
@@ -377,12 +381,12 @@ const MobileEmployeeLayoutInner = () => {
         <Outlet />
       </main>
 
-      {/* Bottom Navigation: Home, Attendance, Social, Apply Leave, More */}
+      {/* Bottom Navigation: Home, Attendance, Social, Messages, More (Apply Leave is on Home) */}
       <nav className="bottom-nav">
         <BottomNavItem to="/app/employee/dashboard" icon={Home} label="Home" />
         <BottomNavItem to="/app/employee/attendance" icon={Clock} label="Attendance" />
+        <BottomNavItem to="/app/employee/social" icon={Users} label="Social" />
         <BottomNavItem to="/app/employee/messages" icon={MessageSquare} label="Messages" />
-        <BottomNavItem to="/app/employee/leave/apply" icon={Calendar} label="Apply Leave" />
         <BottomNavItem to="/app/employee/more" icon={MoreHorizontal} label="More" />
       </nav>
     </div>

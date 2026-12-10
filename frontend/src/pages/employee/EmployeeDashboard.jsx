@@ -1,6 +1,6 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Calendar, Clock, FileText, Folder, Users, CheckCircle, AlertCircle, LogIn, LogOut, User, QrCode, Activity, TrendingUp } from 'lucide-react';
+import { Calendar, Clock, FileText, Folder, Users, CheckCircle, AlertCircle, LogIn, LogOut, User, QrCode, Activity, TrendingUp, CalendarPlus } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeContext } from '../../context/EmployeeContext';
 import { getActivityLogs } from '../../services/activityLogApi';
@@ -329,12 +329,19 @@ export default function EmployeeDashboard() {
         </div>
       </div>
 
-      {/* Grid Quick Services (Unique Features, No Repetition from Bottom Nav Bar) */}
+      {/* Quick Services (things not already in the bottom bar) */}
       <div style={{ padding: '0 20px', marginBottom: '24px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: '600', color: '#1e293b', margin: '0 0 12px 0' }}>
           Quick Services
         </h3>
         <div className="grid-container">
+          <NavLink to="/app/employee/leave/apply" className="grid-item">
+            <div className="grid-icon-wrapper" style={{ backgroundColor: '#dcfce7', color: '#16a34a' }}>
+              <CalendarPlus size={22} />
+            </div>
+            <span className="grid-item-text">Apply Leave</span>
+          </NavLink>
+
           <NavLink to="/app/employee/payslips" className="grid-item">
             <div className="grid-icon-wrapper" style={{ backgroundColor: '#f3e8ff', color: '#9333ea' }}>
               <FileText size={22} />
@@ -370,12 +377,6 @@ export default function EmployeeDashboard() {
             <span className="grid-item-text">Performance</span>
           </NavLink>
 
-          <NavLink to="/app/employee/profile" className="grid-item">
-            <div className="grid-icon-wrapper" style={{ backgroundColor: '#e0f2fe', color: '#0284c7' }}>
-              <User size={22} />
-            </div>
-            <span className="grid-item-text">My Profile</span>
-          </NavLink>
         </div>
       </div>
 

@@ -9,7 +9,10 @@ class RecruitmentController {
       const { status, department_id } = req.query;
       let query = `
         SELECT jo.*, d.name as department_name,
-          (SELECT COUNT(*) FROM candidates c WHERE c.job_opening_id = jo.id) as candidate_count
+          (SELECT COUNT(*) FROM candidates c WHERE c.job_opening_id = jo.id) as candidate_count,
+          (SELECT COUNT(*) FROM candidates c WHERE c.job_opening_id = jo.id AND c.stage NOT IN ('Hired', 'Rejected')) as active_count,
+          (SELECT COUNT(*) FROM candidates c WHERE c.job_opening_id = jo.id AND c.stage = 'Hired') as hired_count,
+          (SELECT GROUP_CONCAT(p.platform) FROM job_postings p WHERE p.job_opening_id = jo.id) as posted_on
         FROM job_openings jo
         LEFT JOIN departments d ON jo.department_id = d.id
         WHERE jo.organization_id = ?
@@ -29,19 +32,19 @@ class RecruitmentController {
       const {
         title, department_id, location, employment_type, experience_required,
         description, requirements, responsibilities, salary_min, salary_max,
-        openings_count, priority, deadline
+        openings_count, priority, deadline, skills, benefits
       } = req.body;
       if (!title) return res.status(400).json({ success: false, message: 'Job title is required' });
       const [result] = await db.query(`
         INSERT INTO job_openings
           (organization_id, title, department_id, location, employment_type, experience_required,
            description, requirements, responsibilities, salary_min, salary_max,
-           openings_count, priority, deadline, status, created_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?)
+           openings_count, priority, deadline, status, created_by, skills, benefits)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?, ?)
       `, [organizationId, title, department_id || null, location || null, employment_type || 'Full-Time',
           experience_required || null, description || null, requirements || null,
           responsibilities || null, salary_min || null, salary_max || null,
-          openings_count || 1, priority || 'Medium', deadline || null, req.user.id]);
+          openings_count || 1, priority || 'Medium', deadline || null, req.user.id, skills || null, benefits || null]);
       res.status(201).json({ success: true, message: 'Job opening created', data: { id: result.insertId } });
     } catch (err) { next(err); }
   }
@@ -53,7 +56,7 @@ class RecruitmentController {
       const {
         title, department_id, location, employment_type, experience_required,
         description, requirements, responsibilities, salary_min, salary_max,
-        openings_count, priority, deadline, status
+        openings_count, priority, deadline, status, skills, benefits
       } = req.body;
       const [check] = await db.query(`SELECT id FROM job_openings WHERE id = ? AND organization_id = ?`, [id, organizationId]);
       if (!check.length) return res.status(404).json({ success: false, message: 'Job opening not found' });
@@ -65,11 +68,12 @@ class RecruitmentController {
           requirements = COALESCE(?, requirements), responsibilities = COALESCE(?, responsibilities),
           salary_min = COALESCE(?, salary_min), salary_max = COALESCE(?, salary_max),
           openings_count = COALESCE(?, openings_count), priority = COALESCE(?, priority),
-          deadline = COALESCE(?, deadline), status = COALESCE(?, status)
+          deadline = COALESCE(?, deadline), status = COALESCE(?, status),
+          skills = COALESCE(?, skills), benefits = COALESCE(?, benefits)
         WHERE id = ? AND organization_id = ?
       `, [title, department_id, location, employment_type, experience_required, description,
           requirements, responsibilities, salary_min, salary_max, openings_count, priority,
-          deadline, status, id, organizationId]);
+          deadline, status, skills ?? null, benefits ?? null, id, organizationId]);
       res.json({ success: true, message: 'Job opening updated' });
     } catch (err) { next(err); }
   }
@@ -90,7 +94,11 @@ class RecruitmentController {
       const organizationId = req.user.organization_id;
       const { job_opening_id, stage, search } = req.query;
       let query = `
-        SELECT c.*, jo.title as job_title, d.name as department_name
+        SELECT c.*, jo.title as job_title, d.name as department_name,
+          (SELECT ROUND(AVG(h.rating), 1) FROM candidate_status_history h WHERE h.candidate_id = c.id AND h.rating IS NOT NULL) as avg_rating,
+          (SELECT MAX(h.created_at) FROM candidate_status_history h WHERE h.candidate_id = c.id) as stage_since,
+          (SELECT CONCAT_WS('|', h.intimation, h.email_status, h.created_at) FROM candidate_status_history h
+             WHERE h.candidate_id = c.id AND h.decision IS NOT NULL ORDER BY h.id DESC LIMIT 1) as last_intimation
         FROM candidates c
         LEFT JOIN job_openings jo ON c.job_opening_id = jo.id
         LEFT JOIN departments d ON jo.department_id = d.id

@@ -221,6 +221,38 @@ class EmailService {
     return result;
   }
 
+  /**
+   * A recruitment update to a candidate (shortlisted, interview, offer, welcome, regret).
+   * The body is plain text written or approved by HR. Returns what the mail server answered,
+   * which is kept as proof that the candidate was told: { status: 'sent'|'failed'|'not_configured', messageId, accepted, error }.
+   */
+  async sendCandidateUpdate({ to, subject, body, fromName, replyTo }) {
+    const transporter = this.getTransporter();
+    if (!transporter) return { status: 'not_configured', error: 'Email is not configured on the server' };
+    const escape = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
+    const from = process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS
+      ? process.env.SMTP_FROM
+      : `"${String(fromName || 'Careers').replace(/"/g, '')}" <${gmailUser}>`;
+    const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;font-size:15px;line-height:1.6;color:#0f172a">${
+      String(body).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escape(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+    try {
+      const info = await transporter.sendMail({
+        from, to, subject, text: body, html,
+        replyTo: replyTo || process.env.CAREERS_NOTIFY_EMAIL || gmailUser
+      });
+      const accepted = (info.accepted || []).map(String);
+      return {
+        status: accepted.length || !info.rejected?.length ? 'sent' : 'failed',
+        messageId: info.messageId || null,
+        accepted,
+        error: info.rejected?.length ? `Rejected: ${info.rejected.join(', ')}` : null
+      };
+    } catch (err) {
+      return { status: 'failed', error: String(err.message || err).slice(0, 280) };
+    }
+  }
+
   async sendOnboardingEmail({ 
     toEmail, 
     employeeName, 

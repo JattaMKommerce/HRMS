@@ -260,7 +260,33 @@ async function runAutoMigrations() {
     "ALTER TABLE interviews ADD COLUMN interviewer_user_id INT NULL",
     "ALTER TABLE interviews ADD COLUMN notes TEXT NULL",
     "ALTER TABLE interviews ADD COLUMN feedback TEXT NULL",
-    "ALTER TABLE interviews ADD COLUMN rating TINYINT NULL"
+    "ALTER TABLE interviews ADD COLUMN rating TINYINT NULL",
+    // Stage decisions with proof: who moved the candidate, their rating and note, and how the candidate was told.
+    "ALTER TABLE candidate_status_history ADD COLUMN from_stage VARCHAR(30) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN decision VARCHAR(20) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN rating TINYINT NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN intimation VARCHAR(20) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_to VARCHAR(255) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_subject VARCHAR(300) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_body TEXT NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_status VARCHAR(20) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_message_id VARCHAR(300) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_error VARCHAR(300) NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN email_sent_at DATETIME NULL",
+    "ALTER TABLE candidate_status_history ADD COLUMN interview_id INT NULL",
+    "ALTER TABLE job_openings ADD COLUMN skills TEXT NULL",
+    "ALTER TABLE job_openings ADD COLUMN benefits TEXT NULL",
+    `CREATE TABLE IF NOT EXISTS job_postings (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      organization_id INT NOT NULL,
+      job_opening_id INT NOT NULL,
+      platform VARCHAR(30) NOT NULL,
+      post_url VARCHAR(500) NULL,
+      posted_by INT NULL,
+      posted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_job_platform (job_opening_id, platform),
+      INDEX idx_job_postings_org (organization_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
   ]) {
     try { await db.query(ddl); } catch (e) {}
   }

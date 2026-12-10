@@ -47,11 +47,47 @@ async function resolveCareersOrgId() {
   return row ? row.organization_id : null;
 }
 
+// ?src= on a job's apply link says which job board the applicant came from.
+const SOURCES = {
+  linkedin: 'LinkedIn', naukri: 'Naukri', indeed: 'Indeed', apna: 'Apna', foundit: 'Foundit',
+  instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', referral: 'Referral', website: 'Careers website'
+};
+const sourceFrom = (v) => SOURCES[String(v || '').toLowerCase().trim()] || 'Careers website';
+
+const PUBLIC_JOB_COLUMNS = `jo.id, jo.title, jo.location, jo.employment_type, jo.experience_required, jo.salary_min, jo.salary_max,
+  jo.openings_count, jo.deadline, jo.description, jo.responsibilities, jo.requirements, jo.skills, jo.benefits, jo.created_at,
+  d.name AS department, o.name AS company`;
+
 function removeUpload(file) {
   if (file && file.path) fs.unlink(file.path, () => {});
 }
 
 class CareersController {
+  /** Open jobs on the public apply page (only the website's own company). */
+  async listJobs(req, res, next) {
+    try {
+      const orgId = await resolveCareersOrgId();
+      if (!orgId) return res.json({ success: true, data: [] });
+      const [rows] = await db.query(
+        `SELECT ${PUBLIC_JOB_COLUMNS} FROM job_openings jo
+           LEFT JOIN departments d ON d.id = jo.department_id JOIN organizations o ON o.id = jo.organization_id
+          WHERE jo.organization_id = ? AND jo.status IN ('Open', 'published') ORDER BY jo.created_at DESC LIMIT 100`, [orgId]);
+      res.json({ success: true, data: rows });
+    } catch (err) { next(err); }
+  }
+
+  async getJob(req, res, next) {
+    try {
+      const orgId = await resolveCareersOrgId();
+      const [[job]] = orgId ? await db.query(
+        `SELECT ${PUBLIC_JOB_COLUMNS} FROM job_openings jo
+           LEFT JOIN departments d ON d.id = jo.department_id JOIN organizations o ON o.id = jo.organization_id
+          WHERE jo.id = ? AND jo.organization_id = ? AND jo.status IN ('Open', 'published')`, [Number(req.params.id) || 0, orgId]) : [[null]];
+      if (!job) return res.status(404).json({ success: false, message: 'This job is no longer open.' });
+      res.json({ success: true, data: job });
+    } catch (err) { next(err); }
+  }
+
   /** Multer wrapper so upload errors come back as friendly JSON. */
   uploadResume(req, res, next) {
     resumeUpload(req, res, (err) => {
@@ -68,6 +104,7 @@ class CareersController {
       // Honeypot: real people never fill this hidden field.
       if (b.website) { removeUpload(file); return res.status(201).json({ success: true, reference: 'JMK-APP-00000' }); }
 
+      const source = sourceFrom(b.src);
       const data = {
         applied_role: clean(b.role, 200) || 'General Application',
         name: clean(b.full_name, 200),
@@ -99,15 +136,24 @@ class CareersController {
         return res.status(503).json({ success: false, message: 'Applications are temporarily unavailable. Please email hr@jattamkommerce.com.' });
       }
 
+      // A job's own apply page sends job_id: link to that opening and use its exact title.
+      let opening = null;
+      if (Number(b.job_id)) {
+        [[opening]] = await db.query(
+          `SELECT id, title FROM job_openings WHERE id = ? AND organization_id = ? AND status IN ('Open', 'published')`,
+          [Number(b.job_id), orgId]);
+        if (opening) data.applied_role = opening.title;
+      }
+      if (!opening) {
+        [[opening]] = await db.query(
+          `SELECT id, title FROM job_openings WHERE organization_id = ? AND title = ? AND status IN ('Open', 'published') LIMIT 1`,
+          [orgId, data.applied_role]);
+      }
       // Same person applying again for the same role within 30 days: update instead of duplicating.
       const [[dupe]] = await db.query(
         `SELECT id, reference_code FROM candidates WHERE organization_id = ? AND email = ? AND applied_role = ?
            AND created_at > NOW() - INTERVAL 30 DAY ORDER BY id DESC LIMIT 1`,
         [orgId, data.email, data.applied_role]
-      );
-      const [[opening]] = await db.query(
-        `SELECT id FROM job_openings WHERE organization_id = ? AND title = ? AND status IN ('Open', 'published') LIMIT 1`,
-        [orgId, data.applied_role]
       );
       const resumeUrl = file ? `/uploads/documents/resumes/${file.filename}` : null;
       const [first, ...rest] = data.name.split(/\s+/);
@@ -129,8 +175,8 @@ class CareersController {
           `INSERT INTO candidates
              (organization_id, job_opening_id, name, first_name, last_name, email, phone, source, stage, status,
               applied_role, location, portfolio_url, linkedin_url, notice_period, expected_salary, cover_note, notes, resume_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'Careers website', 'Sourced', 'applied', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [orgId, opening ? opening.id : null, data.name, first, rest.join(' ') || null, data.email, data.phone,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Sourced', 'applied', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [orgId, opening ? opening.id : null, data.name, first, rest.join(' ') || null, data.email, data.phone, source,
             data.applied_role, data.location, data.portfolio_url, data.linkedin_url, data.notice_period,
             data.expected_salary, data.cover_note, data.cover_note, resumeUrl]
         );
@@ -139,14 +185,14 @@ class CareersController {
         await db.query('UPDATE candidates SET reference_code = ? WHERE id = ?', [reference, candidateId]);
         await db.query(
           `INSERT INTO candidate_status_history (organization_id, candidate_id, stage, new_status, notes)
-           VALUES (?, ?, 'Sourced', 'applied', 'Applied via careers website')`,
-          [orgId, candidateId]
+           VALUES (?, ?, 'Sourced', 'applied', ?)`,
+          [orgId, candidateId, `Applied via ${source === 'Careers website' ? 'the careers website' : source}`]
         ).catch(() => {});
       }
 
       await notificationService.notifyAdmins(orgId, {
         title: `New job application: ${data.name}`,
-        message: `${data.name} applied for ${data.applied_role}${data.location ? ` from ${data.location}` : ''}. Notice: ${data.notice_period || 'not given'}.${resumeUrl ? ' Resume attached.' : ''}`,
+        message: `${data.name} applied for ${data.applied_role}${data.location ? ` from ${data.location}` : ''}${source !== 'Careers website' ? ` (via ${source})` : ''}. Notice: ${data.notice_period || 'not given'}.${resumeUrl ? ' Resume attached.' : ''}`,
         type: 'job_application',
         actionUrl: `/app/recruitment?candidate=${candidateId}`
       });

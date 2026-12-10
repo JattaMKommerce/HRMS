@@ -28,6 +28,9 @@ const careersLimiter = rateLimit({
   message: { success: false, message: 'Too many applications from this network. Please try again in a few minutes.' }
 });
 router.post('/careers/apply', careersLimiter, careersController.uploadResume, careersController.apply);
+// Open jobs for the public apply page (/jobs/:id), which HR shares on LinkedIn, Naukri, Indeed, Apna…
+router.get('/jobs', careersController.listJobs);
+router.get('/jobs/:id', careersController.getJob);
 
 
 module.exports = router;

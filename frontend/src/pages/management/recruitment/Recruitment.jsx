@@ -1,455 +1,322 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, Plus, Trash2, X, User, Briefcase, Search,
-  Calendar, Mail, Phone, Star, ChevronRight, RefreshCw,
-  MapPin, DollarSign, Clock, Edit2, CheckCircle
+  Plus, Search, Briefcase, Users, CalendarClock, BadgeCheck, ArrowRight, X, MapPin, Clock,
+  Share2, Pencil, Trash2, Mail, Phone, AlertTriangle, RefreshCw, Lock, Unlock
 } from 'lucide-react';
 import { recruitmentApi } from '../../../services/recruitmentApi';
-import { getFileUrl } from '../../../services/api';
+import {
+  STAGES, STAGE_INFO, stageVar, nextStage, Avatar, Stars, StagePill, Modal, Toast,
+  displayName, daysSince, shortDate, money, parseIntimation, BOARD_NAMES
+} from './parts';
+import DecisionModal from './DecisionModal';
+import CandidateDrawer from './CandidateDrawer';
+import JobModal from './JobModal';
+import JobShare from './JobShare';
+import './rc.css';
 
-const STAGES = ['Sourced', 'Screening', 'Interview', 'Offered', 'Hired'];
-const STAGE_COLORS = {
-  Sourced:    { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
-  Screening:  { bg: '#eff6ff', color: '#2563eb', border: '#bfdbfe' },
-  Interview:  { bg: '#fef3c7', color: '#d97706', border: '#fde68a' },
-  Offered:    { bg: '#f0fdf4', color: '#059669', border: '#6ee7b7' },
-  Hired:      { bg: '#dcfce7', color: '#047857', border: '#6ee7b7' },
-};
+const SOURCES = ['Direct', 'Referral', 'LinkedIn', 'Naukri', 'Indeed', 'Apna', 'Foundit', 'Campus', 'Agency', 'Walk-in', 'Other'];
 
-function Toast({ msg, type = 'success', onClose }) {
-  useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
-  const bg = type === 'success' ? '#dcfce7' : '#fee2e2';
-  const color = type === 'success' ? '#059669' : '#ef4444';
+function AddCandidateModal({ jobs, defaultJobId, onClose, onSaved }) {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', current_company: '', current_role: '', experience_years: '', expected_salary: '', source: 'Direct', notes: '', job_opening_id: defaultJobId || '' });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const save = async () => {
+    if (!form.name.trim()) { setError('Candidate name is required.'); return; }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email)) { setError('That email address does not look right.'); return; }
+    setSaving(true);
+    try {
+      await recruitmentApi.createCandidate({ ...form, stage: 'Sourced' });
+      onSaved(`${form.name.trim()} added to Sourced`);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not add the candidate.');
+      setSaving(false);
+    }
+  };
   return (
-    <div style={{ position:'fixed', top:'20px', right:'24px', zIndex:9999, padding:'12px 20px',
-      borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor:bg, color,
-      border:`1px solid ${type === 'success' ? '#6ee7b7' : '#fca5a5'}`, boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
-      display:'flex', alignItems:'center', gap:'8px' }}>
-      <CheckCircle size={16} /> {msg}
-    </div>
+    <Modal onClose={onClose} title="Add a candidate" subtitle="For referrals, walk-ins and profiles found on job boards. Website and job-board applications arrive by themselves."
+      footer={<><span className="rq-note">New candidates start in Sourced. Add an email so you can send them updates.</span>
+        <div style={{ display: 'flex', gap: 8 }}><button className="rq-btn" onClick={onClose}>Cancel</button><button className="rq-btn primary" onClick={save} disabled={saving}>{saving ? 'Adding…' : 'Add candidate'}</button></div></>}>
+      <label className="rq-field">Full name *<input value={form.name} onChange={set('name')} autoFocus /></label>
+      <div className="rq-grid2">
+        <label className="rq-field">Email<input type="email" value={form.email} onChange={set('email')} /></label>
+        <label className="rq-field">Phone<input value={form.phone} onChange={set('phone')} /></label>
+      </div>
+      <div className="rq-grid2">
+        <label className="rq-field">Job
+          <select value={form.job_opening_id} onChange={set('job_opening_id')}>
+            <option value="">Not linked to a job</option>
+            {jobs.filter(j => j.status === 'Open').map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
+          </select>
+        </label>
+        <label className="rq-field">Source<select value={form.source} onChange={set('source')}>{SOURCES.map(s => <option key={s}>{s}</option>)}</select></label>
+      </div>
+      <div className="rq-grid2">
+        <label className="rq-field">Current company<input value={form.current_company} onChange={set('current_company')} /></label>
+        <label className="rq-field">Current role<input value={form.current_role} onChange={set('current_role')} /></label>
+      </div>
+      <div className="rq-grid2">
+        <label className="rq-field">Experience (years)<input type="number" min="0" step="0.5" value={form.experience_years} onChange={set('experience_years')} /></label>
+        <label className="rq-field">Expected pay (₹/year)<input type="number" min="0" value={form.expected_salary} onChange={set('expected_salary')} /></label>
+      </div>
+      <label className="rq-field">Notes<textarea rows={2} value={form.notes} onChange={set('notes')} /></label>
+      {error && <div className="rq-alert bad">{error}</div>}
+    </Modal>
   );
 }
 
-function AddJobModal({ onSave, onClose }) {
-  const [form, setForm] = useState({ title: '', department: '', location: '', employment_type: 'Full-Time', experience_required: '', description: '', salary_min: '', salary_max: '', openings_count: 1, priority: 'Medium', deadline: '' });
-  const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+function CandidateCard({ c, onOpen, onDecide, onDragStart, onDragEnd, dragging }) {
+  const next = nextStage(c.stage);
+  const told = parseIntimation(c.last_intimation);
+  const days = daysSince(c.stage_since || c.created_at);
   return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'560px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-          <h3 style={{ margin:0 }}>Create Job Opening</h3>
-          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
-        </div>
-        <div style={{ padding:'24px', display:'grid', gap:'14px' }}>
-          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Job Title *</label>
-            <input style={is} placeholder="e.g. Senior React Developer" value={form.title} onChange={e => s('title', e.target.value)} /></div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Location</label>
-              <input style={is} placeholder="e.g. Bangalore / Remote" value={form.location} onChange={e => s('location', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Employment Type</label>
-              <select style={is} value={form.employment_type} onChange={e => s('employment_type', e.target.value)}>
-                {['Full-Time','Part-Time','Contract','Internship','Freelance'].map(t => <option key={t}>{t}</option>)}</select></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Experience Required</label>
-              <input style={is} placeholder="e.g. 3+ years" value={form.experience_required} onChange={e => s('experience_required', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>No. of Openings</label>
-              <input type="number" style={is} value={form.openings_count} min={1} onChange={e => s('openings_count', e.target.value)} /></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Min Salary (₹)</label>
-              <input type="number" style={is} placeholder="500000" value={form.salary_min} onChange={e => s('salary_min', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Max Salary (₹)</label>
-              <input type="number" style={is} placeholder="1200000" value={form.salary_max} onChange={e => s('salary_max', e.target.value)} /></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Priority</label>
-              <select style={is} value={form.priority} onChange={e => s('priority', e.target.value)}>
-                {['Low','Medium','High','Urgent'].map(p => <option key={p}>{p}</option>)}</select></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Application Deadline</label>
-              <input type="date" style={is} value={form.deadline} onChange={e => s('deadline', e.target.value)} /></div>
-          </div>
-          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Description</label>
-            <textarea style={{ ...is, resize:'vertical' }} rows={3} placeholder="Job description…" value={form.description} onChange={e => s('description', e.target.value)} /></div>
-        </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
-          <button onClick={() => { if (!form.title.trim()) { alert('Job title required'); return; } onSave(form); }}
-            style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontWeight:600 }}>Create Job</button>
+    <div className={`rq-card${dragging ? ' dragging' : ''}`} draggable={Boolean(next)} onDragStart={e => onDragStart(e, c)} onDragEnd={onDragEnd} onClick={() => onOpen(c)}>
+      <div className="rq-card-top">
+        <Avatar name={displayName(c)} size={32} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="rq-card-name">{displayName(c)}</div>
+          <div className="rq-card-role">{c.job_title || c.applied_role || c.current_role || 'No job linked'}</div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function AddCandidateModal({ jobs, onSave, onClose, defaultJobId }) {
-  const [form, setForm] = useState({ name:'', email:'', phone:'', current_company:'', current_role:'', experience_years:'', expected_salary:'', source:'Direct', notes:'', stage:'Sourced', job_opening_id: defaultJobId || '' });
-  const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
-  return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'520px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-          <h3 style={{ margin:0 }}>Add Candidate</h3>
-          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
-        </div>
-        <div style={{ padding:'24px', display:'grid', gap:'14px' }}>
-          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Full Name *</label>
-            <input style={is} placeholder="Candidate name" value={form.name} onChange={e => s('name', e.target.value)} /></div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Email</label>
-              <input type="email" style={is} value={form.email} onChange={e => s('email', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Phone</label>
-              <input style={is} value={form.phone} onChange={e => s('phone', e.target.value)} /></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Current Company</label>
-              <input style={is} value={form.current_company} onChange={e => s('current_company', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Current Role</label>
-              <input style={is} value={form.current_role} onChange={e => s('current_role', e.target.value)} /></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Experience (years)</label>
-              <input type="number" style={is} value={form.experience_years} onChange={e => s('experience_years', e.target.value)} /></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Expected Salary (₹)</label>
-              <input type="number" style={is} value={form.expected_salary} onChange={e => s('expected_salary', e.target.value)} /></div>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px' }}>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Source</label>
-              <select style={is} value={form.source} onChange={e => s('source', e.target.value)}>
-                {['Direct','LinkedIn','Naukri','Indeed','Referral','Campus','Agency','Other'].map(src => <option key={src}>{src}</option>)}</select></div>
-            <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Stage</label>
-              <select style={is} value={form.stage} onChange={e => s('stage', e.target.value)}>
-                {STAGES.map(st => <option key={st}>{st}</option>)}</select></div>
-          </div>
-          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Job Opening</label>
-            <select style={is} value={form.job_opening_id} onChange={e => s('job_opening_id', e.target.value)}>
-              <option value="">— Not linked to a job —</option>
-              {jobs.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}</select></div>
-          <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Notes</label>
-            <textarea style={{ ...is, resize:'vertical' }} rows={2} value={form.notes} onChange={e => s('notes', e.target.value)} /></div>
-        </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
-          <button onClick={() => { if (!form.name.trim()) { alert('Candidate name required'); return; } onSave(form); }}
-            style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontWeight:600 }}>Add Candidate</button>
-        </div>
+      <div className="rq-card-meta">
+        {Number(c.avg_rating) > 0 && <span className="rq-chip"><Stars value={c.avg_rating} size={10} /></span>}
+        {c.source && <span className="rq-chip">{c.source}</span>}
+        {c.experience_years && <span className="rq-chip">{Number(c.experience_years)}y exp</span>}
+        {told && (told.ok
+          ? <span className="rq-chip good" title="The candidate was told about the last decision">{told.how === 'email' ? <Mail size={10} /> : <Phone size={10} />} Informed</span>
+          : <span className="rq-chip bad"><AlertTriangle size={10} /> Not informed</span>)}
+        {!told && c.stage === 'Sourced' && days !== null && days <= 2 && <span className="rq-chip accent">New</span>}
+        {days !== null && days >= 5 && c.stage !== 'Hired' && <span className="rq-chip warn" title="Days in this stage"><Clock size={10} /> {days}d</span>}
       </div>
+      {next && (
+        <div className="rq-card-foot" onClick={e => e.stopPropagation()}>
+          <button className="rq-move" onClick={() => onDecide(c, 'advance')} title={STAGE_INFO[c.stage].action}>{STAGE_INFO[c.stage].short} <ArrowRight size={12} /></button>
+          <button className="rq-reject" onClick={() => onDecide(c, 'reject')} title="Reject" aria-label={`Reject ${displayName(c)}`}><X size={14} /></button>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function Recruitment() {
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [jobs, setJobs] = useState([]);
   const [candidates, setCandidates] = useState([]);
-  const [stats, setStats] = useState({ stages: [], jobs: [] });
+  const [interviews, setInterviews] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('pipeline');
-  const [search, setSearch] = useState('');
-  const [activeJob, setActiveJob] = useState(null);
-  const [draggedId, setDraggedId] = useState(null);
-  const [showAddJob, setShowAddJob] = useState(false);
-  const [showAddCandidate, setShowAddCandidate] = useState(false);
-  const [toast, setToast] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState(params.get('tab') || 'pipeline');
+  const [search, setSearch] = useState('');
+  const [jobFilter, setJobFilter] = useState('');
+  const [stageFilter, setStageFilter] = useState('active');
+  const [toast, setToast] = useState(null);
+  const [decision, setDecision] = useState(null);
+  const [openId, setOpenId] = useState(Number(params.get('candidate')) || null);
+  const [jobModal, setJobModal] = useState(null);
+  const [shareJob, setShareJob] = useState(null);
+  const [addCandidate, setAddCandidate] = useState(null);
+  const [dragged, setDragged] = useState(null);
+  const [dropOn, setDropOn] = useState(null);
 
-  const showToast = (msg, type = 'success') => setToast({ msg, type });
+  const notify = useCallback((msg, type = 'ok') => setToast({ msg, type, at: Date.now() }), []);
 
-  const fetchData = useCallback(async () => {
+  const load = useCallback(async (quiet) => {
+    if (!quiet) setRefreshing(true);
     try {
-      setRefreshing(true);
-      const [jobsRes, candidatesRes, statsRes] = await Promise.all([
-        recruitmentApi.getJobs(),
-        recruitmentApi.getCandidates(activeJob ? { job_opening_id: activeJob } : {}),
-        recruitmentApi.getStats(),
+      const [j, c, i] = await Promise.all([
+        recruitmentApi.getJobs(), recruitmentApi.getCandidates(), recruitmentApi.getInterviews().catch(() => ({ data: { data: [] } }))
       ]);
-      if (jobsRes.data.success) setJobs(jobsRes.data.data || []);
-      if (candidatesRes.data.success) setCandidates(candidatesRes.data.data || []);
-      if (statsRes.data.success) setStats(statsRes.data.data || { stages: [], jobs: [] });
-    } catch (err) {
-      console.error('Recruitment fetch error:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [activeJob]);
+      setJobs(j.data.data || []);
+      setCandidates(c.data.data || []);
+      setInterviews(i.data.data || []);
+    } catch {
+      notify('Could not load recruitment data', 'err');
+    } finally { setLoading(false); setRefreshing(false); }
+  }, [notify]);
+  useEffect(() => { load(true); }, [load]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  const handleAddJob = async (form) => {
-    try {
-      await recruitmentApi.createJob(form);
-      setShowAddJob(false);
-      showToast('Job opening created!');
-      fetchData();
-    } catch (err) { showToast(err.response?.data?.message || 'Error creating job', 'error'); }
+  const switchTab = (t) => {
+    setTab(t);
+    const p = new URLSearchParams(params);
+    if (t === 'pipeline') p.delete('tab'); else p.set('tab', t);
+    setParams(p, { replace: true });
+  };
+  const openCandidate = (c) => {
+    setOpenId(c ? c.id : null);
+    const p = new URLSearchParams(params);
+    if (c) p.set('candidate', c.id); else p.delete('candidate');
+    setParams(p, { replace: true });
   };
 
-  const handleAddCandidate = async (form) => {
-    try {
-      await recruitmentApi.createCandidate(form);
-      setShowAddCandidate(false);
-      showToast('Candidate added!');
-      fetchData();
-    } catch (err) { showToast(err.response?.data?.message || 'Error adding candidate', 'error'); }
+  const q = search.trim().toLowerCase();
+  const matches = useCallback((c) => {
+    if (jobFilter && String(c.job_opening_id) !== String(jobFilter)) return false;
+    if (!q) return true;
+    return [displayName(c), c.email, c.phone, c.current_role, c.applied_role, c.job_title, c.source].some(v => String(v || '').toLowerCase().includes(q));
+  }, [q, jobFilter]);
+  const visible = useMemo(() => candidates.filter(matches), [candidates, matches]);
+  const rejectedCount = visible.filter(c => c.stage === 'Rejected').length;
+  const opened = candidates.find(c => c.id === openId) || null;
+
+  const kpis = useMemo(() => {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    return {
+      openJobs: jobs.filter(j => j.status === 'Open').length,
+      active: candidates.filter(c => !['Hired', 'Rejected'].includes(c.stage)).length,
+      upcoming: interviews.filter(i => i.interview_date && new Date(i.interview_date) >= now && i.status !== 'Cancelled').length,
+      hired: candidates.filter(c => c.stage === 'Hired' && new Date(c.stage_since || c.updated_at || c.created_at) >= monthStart).length
+    };
+  }, [jobs, candidates, interviews]);
+
+  const startDecision = (c, kind = 'advance', toStage) => setDecision({ candidate: c, kind, toStage });
+  const decided = (res, how) => {
+    const c = decision.candidate;
+    setDecision(null);
+    const what = res.to_stage === 'Rejected' ? 'rejected' : `moved to ${res.to_stage}`;
+    notify(`${displayName(c)} ${what}${how === 'email' ? ' · email sent' : ' · recorded'}`);
+    load(true);
   };
 
-  const handleStageChange = async (candidateId, newStage) => {
-    try {
-      await recruitmentApi.updateStage(candidateId, newStage);
-      setCandidates(prev => prev.map(c => c.id === candidateId ? { ...c, stage: newStage } : c));
-    } catch (err) { showToast('Failed to update stage', 'error'); }
-  };
-
-  const handleDeleteCandidate = async (id) => {
-    if (!window.confirm('Delete this candidate?')) return;
-    try {
-      await recruitmentApi.deleteCandidate(id);
-      setCandidates(prev => prev.filter(c => c.id !== id));
-      showToast('Candidate deleted');
-    } catch (err) { showToast('Failed to delete', 'error'); }
-  };
-
-  const handleDeleteJob = async (id) => {
-    if (!window.confirm('Delete this job opening?')) return;
-    try {
-      await recruitmentApi.deleteJob(id);
-      setJobs(prev => prev.filter(j => j.id !== id));
-      showToast('Job opening deleted');
-    } catch (err) { showToast('Failed to delete', 'error'); }
-  };
-
-  // Drag & Drop
-  const handleDragStart = (e, id) => { setDraggedId(id); e.dataTransfer.effectAllowed = 'move'; };
-  const handleDrop = async (e, stage) => {
+  const onDragStart = (e, c) => { setDragged(c); e.dataTransfer.effectAllowed = 'move'; };
+  const onDrop = (e, stage) => {
     e.preventDefault();
-    if (!draggedId || candidates.find(c => c.id === draggedId)?.stage === stage) { setDraggedId(null); return; }
-    await handleStageChange(draggedId, stage);
-    setDraggedId(null);
+    setDropOn(null);
+    const c = dragged;
+    setDragged(null);
+    if (!c || c.stage === stage) return;
+    if (STAGES.indexOf(stage) < STAGES.indexOf(c.stage)) { notify('Candidates only move forward. Use Reject if they are not a fit.', 'err'); return; }
+    startDecision(c, 'advance', stage);
   };
 
-  const filtered = candidates.filter(c => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.current_role?.toLowerCase().includes(q);
-  });
+  const deleteCandidate = async (c) => {
+    if (!window.confirm(`Delete ${displayName(c)} and their history? This cannot be undone.`)) return;
+    try {
+      await recruitmentApi.deleteCandidate(c.id);
+      openCandidate(null);
+      notify('Candidate deleted');
+      load(true);
+    } catch { notify('Could not delete', 'err'); }
+  };
+  const toggleJob = async (j) => {
+    await recruitmentApi.updateJob(j.id, { status: j.status === 'Open' ? 'Closed' : 'Open' });
+    notify(j.status === 'Open' ? `“${j.title}” closed. Its apply page now says the job is filled.` : `“${j.title}” reopened`);
+    load(true);
+  };
+  const deleteJob = async (j) => {
+    if (!window.confirm(`Delete the job “${j.title}”? Candidates stay in the pipeline.`)) return;
+    await recruitmentApi.deleteJob(j.id);
+    notify('Job deleted');
+    load(true);
+  };
 
-
-  const fmtSalary = (n) => !n ? '—' : (Number.isFinite(Number(n)) ? `₹${Number(n).toLocaleString('en-IN')}` : n);
+  const listRows = visible.filter(c => stageFilter === 'all' ? true : stageFilter === 'active' ? !['Hired', 'Rejected'].includes(c.stage) : c.stage === stageFilter);
 
   return (
-    <div style={{ padding:'24px', fontFamily:'"Inter",sans-serif', background:'#f8fafc', minHeight:'100vh' }}>
-      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
-      {showAddJob && <AddJobModal onSave={handleAddJob} onClose={() => setShowAddJob(false)} />}
-      {showAddCandidate && <AddCandidateModal jobs={jobs} onSave={handleAddCandidate} onClose={() => setShowAddCandidate(false)} defaultJobId={activeJob} />}
+    <div className="rc">
+      <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'24px', flexWrap:'wrap', gap:'16px' }}>
-        <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
-          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'7px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:500 }}>
-            <ArrowLeft size={14} /> Back
-          </button>
-          <div>
-            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'#0f172a', display:'flex', alignItems:'center', gap:'10px' }}>
-              <Briefcase size={24} color="#2563eb" /> Recruitment
-            </h1>
-            <p style={{ margin:0, color:'#64748b', fontSize:'14px' }}>Manage job openings and track your entire hiring pipeline.</p>
+      <div className="rq-head">
+        <div>
+          <h1>Recruitment</h1>
+          <p>Post jobs, review applicants, and move each candidate forward with a rating and an email they actually receive.</p>
+        </div>
+        <div className="rq-actions">
+          <button className="rq-btn ghost" onClick={() => load()} title="Refresh"><RefreshCw size={15} className={refreshing ? 'rq-spin' : ''} /></button>
+          <button className="rq-btn" onClick={() => setAddCandidate({ jobId: jobFilter })}><Plus size={15} /> Add candidate</button>
+          <button className="rq-btn primary" onClick={() => setJobModal({})}><Plus size={15} /> New job</button>
+        </div>
+      </div>
+
+      <div className="rq-kpis">
+        <div className="rq-kpi"><span className="rq-kpi-icon"><Briefcase size={18} /></span><div><b>{kpis.openJobs}</b><span>Open jobs</span></div></div>
+        <div className="rq-kpi"><span className="rq-kpi-icon"><Users size={18} /></span><div><b>{kpis.active}</b><span>Candidates in progress</span></div></div>
+        <div className="rq-kpi"><span className="rq-kpi-icon"><CalendarClock size={18} /></span><div><b>{kpis.upcoming}</b><span>Upcoming interviews</span></div></div>
+        <div className="rq-kpi"><span className="rq-kpi-icon"><BadgeCheck size={18} /></span><div><b>{kpis.hired}</b><span>Hired this month</span></div></div>
+      </div>
+
+      <div className="rq-bar">
+        <div className="rq-tabs" role="tablist">
+          <button className={`rq-tab${tab === 'pipeline' ? ' on' : ''}`} onClick={() => switchTab('pipeline')}>Pipeline</button>
+          <button className={`rq-tab${tab === 'candidates' ? ' on' : ''}`} onClick={() => switchTab('candidates')}>Candidates <em>{candidates.length}</em></button>
+          <button className={`rq-tab${tab === 'jobs' ? ' on' : ''}`} onClick={() => switchTab('jobs')}>Jobs <em>{kpis.openJobs} open</em></button>
+        </div>
+        {tab !== 'jobs' && (
+          <div className="rq-tools">
+            <label className="rq-search"><Search size={15} /><input placeholder="Search name, email, role, source" value={search} onChange={e => setSearch(e.target.value)} /></label>
+            <select className="rq-select" value={jobFilter} onChange={e => setJobFilter(e.target.value)}>
+              <option value="">All jobs</option>
+              {jobs.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
+            </select>
+            {tab === 'candidates' && (
+              <select className="rq-select" value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
+                <option value="active">In progress</option>
+                <option value="all">Everyone</option>
+                {[...STAGES, 'Rejected'].map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            )}
           </div>
-        </div>
-        <div style={{ display:'flex', gap:'8px' }}>
-          <button onClick={fetchData} style={{ padding:'9px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', fontSize:'13px' }}>
-            <RefreshCw size={14} className={refreshing ? 'spinning' : ''} /> Refresh
-          </button>
-          <button onClick={() => setShowAddJob(true)} style={{ padding:'9px 16px', border:'none', borderRadius:'8px', background:'#f1f5f9', color:'#374151', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
-            <Plus size={14} /> Job Opening
-          </button>
-          <button onClick={() => setShowAddCandidate(true)} style={{ padding:'9px 16px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
-            <Plus size={14} /> Add Candidate
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Tabs */}
-      <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid #e5e7eb', paddingBottom:'12px' }}>
-        {['pipeline', 'jobs', 'candidates'].map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)}
-            style={{ padding:'8px 18px', border:'none', borderRadius:'6px', cursor:'pointer', fontSize:'13px', fontWeight:600,
-              background: activeTab === tab ? '#2563eb' : 'transparent',
-              color: activeTab === tab ? '#fff' : '#64748b' }}>
-            {tab === 'pipeline' ? 'Pipeline' : tab === 'jobs' ? `Job Openings (${jobs.filter(j => j.status === 'Open').length} open)` : `All Candidates (${candidates.length})`}
-          </button>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div style={{ position:'relative', marginBottom:'20px', maxWidth:'380px' }}>
-        <Search size={15} style={{ position:'absolute', left:'12px', top:'50%', transform:'translateY(-50%)', color:'#9ca3af' }} />
-        <input type="text" placeholder="Search candidates…" value={search} onChange={e => setSearch(e.target.value)}
-          style={{ width:'100%', boxSizing:'border-box', padding:'9px 12px 9px 36px', border:'1px solid #d1d5db', borderRadius:'8px', fontSize:'13px', outline:'none' }} />
-      </div>
-
-      {/* PIPELINE TAB — Kanban */}
-      {activeTab === 'pipeline' && (
-        <div style={{ display:'grid', gridTemplateColumns:`repeat(${STAGES.length},1fr)`, gap:'12px', overflowX:'auto' }}>
-          {STAGES.map(stage => {
-            const sc = STAGE_COLORS[stage];
-            const stageCandidates = filtered.filter(c => c.stage === stage);
-            return (
-              <div key={stage}
-                onDragOver={e => e.preventDefault()}
-                onDrop={e => handleDrop(e, stage)}
-                style={{ background:'#f8fafc', borderRadius:'10px', border:`1px solid ${sc.border}`, minHeight:'400px', display:'flex', flexDirection:'column' }}>
-                <div style={{ padding:'12px 14px', borderBottom:`2px solid ${sc.border}`, background:sc.bg, borderRadius:'10px 10px 0 0' }}>
-                  <div style={{ fontSize:'13px', fontWeight:700, color:sc.color }}>{stage}</div>
-                  <div style={{ fontSize:'11px', color:'#94a3b8', marginTop:'2px' }}>{stageCandidates.length} candidate{stageCandidates.length !== 1 ? 's' : ''}</div>
-                </div>
-                <div style={{ flex:1, padding:'8px', display:'flex', flexDirection:'column', gap:'8px' }}>
-                  {loading ? (
-                    <div style={{ textAlign:'center', padding:'32px 0', color:'#94a3b8', fontSize:'13px' }}>Loading…</div>
-                  ) : stageCandidates.length === 0 ? (
-                    <div style={{ textAlign:'center', padding:'32px 0', color:'#cbd5e1', fontSize:'12px' }}>Drop here</div>
-                  ) : stageCandidates.map(c => (
-                    <div key={c.id} draggable
-                      onDragStart={e => handleDragStart(e, c.id)}
-                      style={{ background:'#fff', borderRadius:'8px', padding:'12px', border:'1px solid #e5e7eb', cursor:'grab', boxShadow:'0 1px 3px rgba(0,0,0,0.05)' }}>
-                      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'6px' }}>
-                        <div style={{ fontWeight:700, fontSize:'13px', color:'#0f172a' }}>{c.name}</div>
-                        <button onClick={() => handleDeleteCandidate(c.id)} style={{ background:'none', border:'none', cursor:'pointer', color:'#ef4444', padding:'2px' }}>
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                      {(c.current_role || c.applied_role) && <div style={{ fontSize:'12px', color:'#64748b', marginBottom:'4px' }}>{c.current_role || `Applied: ${c.applied_role}`}</div>}
-                      {c.current_company && <div style={{ fontSize:'11px', color:'#94a3b8' }}>{c.current_company}</div>}
-                      {(c.location || c.notice_period) && (
-                        <div style={{ fontSize:'11px', color:'#94a3b8' }}>{[c.location, c.notice_period && `Notice: ${c.notice_period}`].filter(Boolean).join(' · ')}</div>
-                      )}
-                      {(c.resume_url || c.phone) && (
-                        <div style={{ display:'flex', gap:'10px', marginTop:'6px', fontSize:'11px' }}>
-                          {c.resume_url && <a href={getFileUrl(c.resume_url)} target="_blank" rel="noreferrer" style={{ color:'#2563eb', fontWeight:600 }}>Resume</a>}
-                          {c.phone && <a href={`tel:${c.phone}`} style={{ color:'#64748b' }}>{c.phone}</a>}
+      {tab === 'pipeline' && (
+        <>
+          <div className="rq-board">
+            {STAGES.map(stage => {
+              const list = visible.filter(c => c.stage === stage);
+              return (
+                <section key={stage} className={`rq-col${dropOn === stage ? ' drop' : ''}`} style={{ '--stage': stageVar(stage) }}
+                  onDragOver={e => { if (dragged) { e.preventDefault(); setDropOn(stage); } }}
+                  onDragLeave={() => setDropOn(d => (d === stage ? null : d))}
+                  onDrop={e => onDrop(e, stage)}>
+                  <div className="rq-col-head">
+                    <div className="rq-col-title"><strong>{stage}</strong><span className="rq-count">{list.length}</span></div>
+                    <div className="rq-col-hint">{STAGE_INFO[stage].hint}</div>
+                  </div>
+                  <div className="rq-col-body">
+                    {loading ? <div className="rq-col-empty">Loading…</div>
+                      : list.length === 0 ? (
+                        <div className="rq-col-empty">
+                          {stage === 'Sourced' ? <>No new applicants.<br />Post a job to start getting them.</> : `Nobody in ${stage.toLowerCase()} yet`}
                         </div>
-                      )}
-                      <div style={{ display:'flex', gap:'6px', marginTop:'8px', flexWrap:'wrap' }}>
-                        {c.experience_years && (
-                          <span style={{ fontSize:'10px', padding:'2px 6px', background:'#f1f5f9', borderRadius:'4px', color:'#64748b' }}>
-                            {c.experience_years}y exp
-                          </span>
-                        )}
-                        {c.source && (
-                          <span style={{ fontSize:'10px', padding:'2px 6px', background:'#f0fdf4', borderRadius:'4px', color:'#059669' }}>
-                            {c.source}
-                          </span>
-                        )}
-                      </div>
-                      {/* Quick stage advance */}
-                      {stage !== 'Hired' && stage !== 'Rejected' && (
-                        <div style={{ marginTop:'8px', display:'flex', gap:'4px' }}>
-                          <button onClick={() => handleStageChange(c.id, STAGES[STAGES.indexOf(stage) + 1])}
-                            style={{ flex:1, padding:'5px', border:'none', borderRadius:'5px', background:'#eff6ff', color:'#2563eb', fontSize:'11px', cursor:'pointer', fontWeight:600 }}>
-                            Move to {STAGES[STAGES.indexOf(stage) + 1]} →
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                      ) : list.map(c => (
+                        <CandidateCard key={c.id} c={c} onOpen={openCandidate} onDecide={startDecision}
+                          onDragStart={onDragStart} onDragEnd={() => { setDragged(null); setDropOn(null); }} dragging={dragged?.id === c.id} />
+                      ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          {rejectedCount > 0 && (
+            <div className="rq-rejected-note">{rejectedCount} rejected candidate{rejectedCount > 1 ? 's are' : ' is'} hidden from the board. <button onClick={() => { setStageFilter('Rejected'); switchTab('candidates'); }}>View them</button></div>
+          )}
+        </>
       )}
 
-      {/* JOBS TAB */}
-      {activeTab === 'jobs' && (
-        <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
-          <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
-            <thead>
-              <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
-                {['Job Title', 'Location', 'Type', 'Experience', 'Salary Range', 'Openings', 'Candidates', 'Status', 'Actions'].map(h => (
-                  <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
+      {tab === 'candidates' && (
+        <div className="rq-panel">
+          <table className="rq-table">
+            <thead><tr><th>Candidate</th><th>Stage</th><th>Job</th><th>Rating</th><th>Source</th><th>Last update</th><th /></tr></thead>
             <tbody>
-              {jobs.length === 0 ? (
-                <tr><td colSpan="9" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No job openings yet. Click "Job Opening" to create one.</td></tr>
-              ) : jobs.map(j => (
-                <tr key={j.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
-                  <td style={{ padding:'12px 16px', fontWeight:600, color:'#0f172a' }}>{j.title}</td>
-                  <td style={{ padding:'12px 16px', color:'#64748b' }}>{j.location || '—'}</td>
-                  <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'#f1f5f9', borderRadius:'4px', fontSize:'12px' }}>{j.employment_type || '—'}</span></td>
-                  <td style={{ padding:'12px 16px', color:'#64748b' }}>{j.experience_required || '—'}</td>
-                  <td style={{ padding:'12px 16px', color:'#64748b' }}>
-                    {j.salary_min || j.salary_max ? `${fmtSalary(j.salary_min)} – ${fmtSalary(j.salary_max)}` : '—'}
-                  </td>
-                  <td style={{ padding:'12px 16px', textAlign:'center' }}>{j.openings_count || 1}</td>
-                  <td style={{ padding:'12px 16px', textAlign:'center' }}>{j.candidate_count || 0}</td>
-                  <td style={{ padding:'12px 16px' }}>
-                    <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
-                      background: j.status === 'Open' ? '#dcfce7' : '#f1f5f9',
-                      color: j.status === 'Open' ? '#059669' : '#6b7280' }}>{j.status}</span>
-                  </td>
-                  <td style={{ padding:'12px 16px' }}>
-                    <div style={{ display:'flex', gap:'6px' }}>
-                      <button onClick={() => { setActiveJob(j.id); setShowAddCandidate(true); }}
-                        style={{ padding:'5px 10px', border:'1px solid #e5e7eb', borderRadius:'6px', background:'#fff', cursor:'pointer', fontSize:'12px' }}>+ Candidate</button>
-                      <button onClick={() => handleDeleteJob(j.id)}
-                        style={{ padding:'5px 8px', border:'1px solid #fca5a5', borderRadius:'6px', background:'#fff', cursor:'pointer', color:'#ef4444' }}><Trash2 size={13} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* ALL CANDIDATES TAB */}
-      {activeTab === 'candidates' && (
-        <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
-          <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
-            <thead>
-              <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
-                {['Candidate', 'Current Role', 'Experience', 'Expected CTC', 'Source', 'Job Role', 'Stage', 'Actions'].map(h => (
-                  <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan="8" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No candidates found.</td></tr>
-              ) : filtered.map(c => {
-                const sc = STAGE_COLORS[c.stage] || STAGE_COLORS.Sourced;
+              {listRows.length === 0 ? (
+                <tr><td colSpan={7}><div className="rq-empty">No candidates match.</div></td></tr>
+              ) : listRows.map(c => {
+                const told = parseIntimation(c.last_intimation);
                 return (
-                  <tr key={c.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
-                    <td style={{ padding:'12px 16px' }}>
-                      <div style={{ display:'flex', alignItems:'center', gap:'10px' }}>
-                        <div style={{ width:'34px', height:'34px', borderRadius:'50%', background:'#eff6ff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, color:'#2563eb', fontSize:'14px', flexShrink:0 }}>
-                          {c.name?.charAt(0) || '?'}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight:600, color:'#0f172a' }}>{c.name}</div>
-                          <div style={{ fontSize:'11px', color:'#94a3b8' }}>{c.email || '—'}</div>
-                        </div>
-                      </div>
+                  <tr key={c.id} onClick={() => openCandidate(c)}>
+                    <td><div className="rq-person"><Avatar name={displayName(c)} size={32} /><div style={{ minWidth: 0 }}><b>{displayName(c)}</b><small>{c.email || c.phone || 'No contact'}</small></div></div></td>
+                    <td><StagePill stage={c.stage} /></td>
+                    <td>{c.job_title || c.applied_role || '—'}</td>
+                    <td>{Number(c.avg_rating) > 0 ? <Stars value={c.avg_rating} /> : <span style={{ color: 'var(--rq-ink-3)' }}>—</span>}</td>
+                    <td>{c.source || '—'}</td>
+                    <td>
+                      <div>{shortDate(c.stage_since || c.created_at)}</div>
+                      {told && <small style={{ color: told.ok ? 'var(--rq-good)' : 'var(--rq-bad)', fontSize: 12 }}>{told.ok ? 'Informed' : 'Not informed'}</small>}
                     </td>
-                    <td style={{ padding:'12px 16px', color:'#64748b' }}>{c.current_role || '—'}{c.current_company ? ` @ ${c.current_company}` : ''}{c.resume_url && <div><a href={getFileUrl(c.resume_url)} target="_blank" rel="noreferrer" style={{ color:'#2563eb', fontSize:'12px', fontWeight:600 }}>Resume</a></div>}</td>
-                    <td style={{ padding:'12px 16px', color:'#64748b' }}>{c.experience_years ? `${c.experience_years}y` : '—'}</td>
-                    <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtSalary(c.expected_salary)}</td>
-                    <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'#f0fdf4', borderRadius:'4px', fontSize:'12px', color:'#059669' }}>{c.source || '—'}</span></td>
-                    <td style={{ padding:'12px 16px', color:'#64748b' }}>{c.job_title || c.applied_role || '—'}</td>
-                    <td style={{ padding:'12px 16px' }}>
-                      <select value={c.stage} onChange={e => handleStageChange(c.id, e.target.value)}
-                        style={{ padding:'4px 8px', border:`1px solid ${sc.border}`, borderRadius:'6px', background:sc.bg, color:sc.color, fontSize:'12px', cursor:'pointer', fontWeight:600 }}>
-                        {[...STAGES, 'Rejected'].map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </td>
-                    <td style={{ padding:'12px 16px' }}>
-                      <button onClick={() => handleDeleteCandidate(c.id)}
-                        style={{ padding:'5px 8px', border:'1px solid #fca5a5', borderRadius:'6px', background:'#fff', cursor:'pointer', color:'#ef4444' }}><Trash2 size={13} /></button>
+                    <td onClick={e => e.stopPropagation()} style={{ textAlign: 'right' }}>
+                      {nextStage(c.stage) && <button className="rq-btn sm" onClick={() => startDecision(c, 'advance')}>{STAGE_INFO[c.stage].action} <ArrowRight size={12} /></button>}
                     </td>
                   </tr>
                 );
@@ -458,6 +325,61 @@ export default function Recruitment() {
           </table>
         </div>
       )}
+
+      {tab === 'jobs' && (
+        jobs.length === 0 ? (
+          <div className="rq-panel"><div className="rq-empty">No job openings yet.<br /><button className="rq-btn primary" style={{ marginTop: 12 }} onClick={() => setJobModal({})}><Plus size={15} /> Create your first job</button></div></div>
+        ) : (
+          <div className="rq-jobs">
+            {jobs.map(j => {
+              const postedOn = String(j.posted_on || '').split(',').filter(Boolean);
+              const isOpen = j.status === 'Open';
+              return (
+                <article key={j.id} className={`rq-job${isOpen ? '' : ' closed'}`}>
+                  <div className="rq-job-top">
+                    <div style={{ minWidth: 0 }}>
+                      <h3>{j.title}</h3>
+                      <div className="rq-job-sub">
+                        {j.location && <span><MapPin size={12} />{j.location}</span>}
+                        {j.employment_type && <span><Briefcase size={12} />{j.employment_type}</span>}
+                        {(j.salary_min || j.salary_max) && <span>{[money(j.salary_min), money(j.salary_max)].filter(Boolean).join(' – ')}</span>}
+                      </div>
+                    </div>
+                    <span className={`rq-chip ${isOpen ? 'good' : ''}`}>{isOpen ? 'Open' : j.status}</span>
+                  </div>
+                  <div className="rq-job-stats">
+                    <div><b>{j.candidate_count || 0}</b><span>Applicants</span></div>
+                    <div><b>{j.active_count || 0}</b><span>In progress</span></div>
+                    <div><b>{j.hired_count || 0}/{j.openings_count || 1}</b><span>Hired</span></div>
+                  </div>
+                  <div className="rq-job-posted">
+                    {postedOn.length ? <>Posted on {postedOn.map(p => <span key={p} className="rq-chip accent">{BOARD_NAMES[p] || p}</span>)}</> : <span className="rq-chip warn">Not posted on any job board yet</span>}
+                  </div>
+                  <div className="rq-job-actions">
+                    {isOpen && <button className="rq-btn sm primary" onClick={() => setShareJob(j)}><Share2 size={13} /> Post on job boards</button>}
+                    <button className="rq-btn sm" onClick={() => { setJobFilter(String(j.id)); switchTab('pipeline'); }}>View pipeline</button>
+                    <button className="rq-btn sm ghost" onClick={() => setJobModal({ job: j })} title="Edit"><Pencil size={13} /></button>
+                    <button className="rq-btn sm ghost" onClick={() => toggleJob(j)} title={isOpen ? 'Close job' : 'Reopen job'}>{isOpen ? <Lock size={13} /> : <Unlock size={13} />}</button>
+                    <button className="rq-btn sm ghost danger" onClick={() => deleteJob(j)} title="Delete"><Trash2 size={13} /></button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {opened && !decision && (
+        <CandidateDrawer candidate={opened} onClose={() => openCandidate(null)} onDecide={startDecision} onDelete={deleteCandidate}
+          onChanged={(c) => setCandidates(list => list.map(x => (x.id === c.id ? { ...x, ...c } : x)))} />
+      )}
+      {decision && (
+        <DecisionModal candidate={decision.candidate} initialDecision={decision.kind} initialStage={decision.toStage}
+          onClose={() => setDecision(null)} onDone={decided} />
+      )}
+      {jobModal && <JobModal job={jobModal.job} onClose={() => setJobModal(null)} onSaved={(msg) => { setJobModal(null); notify(msg); load(true); if (!jobModal.job) switchTab('jobs'); }} />}
+      {shareJob && <JobShare job={shareJob} onClose={() => setShareJob(null)} onChanged={() => load(true)} notify={notify} />}
+      {addCandidate && <AddCandidateModal jobs={jobs} defaultJobId={addCandidate.jobId} onClose={() => setAddCandidate(null)} onSaved={(msg) => { setAddCandidate(null); notify(msg); load(true); }} />}
     </div>
   );
 }

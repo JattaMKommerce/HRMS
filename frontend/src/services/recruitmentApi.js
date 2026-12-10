@@ -20,6 +20,17 @@ export const recruitmentApi = {
   scheduleInterview: (data) => api.post('/recruitment/interviews', data),
   updateInterview: (id, data) => api.patch(`/recruitment/interviews/${id}`, data),
 
+  // Decisions (rating + reason + how the candidate was told)
+  previewDecision: (id, data) => api.post(`/recruitment/candidates/${id}/decision/preview`, data),
+  decide: (id, data) => api.post(`/recruitment/candidates/${id}/decision`, data),
+  timeline: (id) => api.get(`/recruitment/candidates/${id}/timeline`),
+
+  // Job posts
+  draftJob: (data) => api.post('/recruitment/jobs/ai-draft', data),
+  postings: (jobId) => api.get(`/recruitment/jobs/${jobId}/postings`),
+  markPosted: (jobId, data) => api.post(`/recruitment/jobs/${jobId}/postings`, data),
+  unmarkPosted: (jobId, platform) => api.delete(`/recruitment/jobs/${jobId}/postings/${platform}`),
+
   // Stats
   getStats: () => api.get('/recruitment/stats'),
 };

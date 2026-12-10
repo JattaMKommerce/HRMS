@@ -254,17 +254,21 @@ const cleanTestDataHandler = async (req, res) => {
 app.get('/clean-test-data', cleanTestDataHandler);
 app.get('/api/clean-test-data', cleanTestDataHandler);
 
-// App Version & Update Info Endpoint for mobile & web update prompts
-// Latest Android app. Bump APP_LATEST_VERSION_CODE (and the app's versionCode) with every APK release.
+// Latest Android app (config/appRelease.js). Installed apps compare their versionCode with this
+// and offer a one-tap update; the APK is signed with the same key, so it installs over the old one.
+const appRelease = require('./config/appRelease');
 const appVersionHandler = (req, res) => {
+  const notes = process.env.APP_RELEASE_NOTES ? [process.env.APP_RELEASE_NOTES] : appRelease.notes;
+  res.set('Cache-Control', 'no-store');
   return res.status(200).json({
     success: true,
-    latestVersion: process.env.APP_LATEST_VERSION || '1.1.0',
-    latestVersionCode: parseInt(process.env.APP_LATEST_VERSION_CODE || '4', 10),
+    latestVersion: process.env.APP_LATEST_VERSION || appRelease.versionName,
+    latestVersionCode: parseInt(process.env.APP_LATEST_VERSION_CODE || String(appRelease.versionCode), 10),
     apkUrl: process.env.APP_APK_URL || 'https://hrms.jattamkommerce.com/jmk-hrms.apk',
     downloadUrl: 'https://hrms.jattamkommerce.com/download',
     forceUpdate: process.env.APP_FORCE_UPDATE === 'true',
-    releaseNotes: process.env.APP_RELEASE_NOTES || 'Sign in with a one-time code on your phone, selfie + location punch-in, field team location sharing, and downloads in Excel, PDF and JPG.'
+    releaseNotes: notes.join('. '),
+    notes
   });
 };
 

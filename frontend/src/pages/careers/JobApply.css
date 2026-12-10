@@ -1,0 +1,53 @@
+.ja-shell { min-height: 100vh; background: #f6f7fb; color: #0f172a; font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.ja-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.ja-center { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 24px; }
+.ja-closed h1 { font-size: 24px; margin: 0; }
+.ja-closed p { color: #64748b; margin: 0 0 8px; }
+.ja-closed a { color: #2563eb; font-weight: 600; }
+.ja-spin { animation: ja-spin 1s linear infinite; }
+@keyframes ja-spin { to { transform: rotate(360deg); } }
+
+.ja-hero { background: radial-gradient(1200px 400px at 10% -10%, #3b82f6 0%, transparent 60%), linear-gradient(135deg, #0f172a, #1e1b4b); color: #fff; padding: 56px 0 72px; }
+.ja-company { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #c7d2fe; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); padding: 4px 12px; border-radius: 999px; }
+.ja-hero h1 { font-size: clamp(28px, 4.5vw, 44px); line-height: 1.1; margin: 14px 0 16px; font-weight: 800; letter-spacing: -.02em; }
+.ja-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ja-chips span { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; color: #e2e8f0; background: rgba(255,255,255,.08); padding: 6px 12px; border-radius: 10px; }
+
+.ja-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; margin-top: -40px; padding-bottom: 48px; align-items: start; }
+.ja-body { background: #fff; border: 1px solid #e6e8ef; border-radius: 18px; padding: 28px 30px; }
+.ja-body section + section { margin-top: 26px; }
+.ja-body h2 { font-size: 17px; margin: 0 0 10px; font-weight: 700; }
+.ja-body p { margin: 0; font-size: 15px; line-height: 1.7; color: #334155; }
+.ja-body ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.75; color: #334155; }
+.ja-skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ja-skills span { font-size: 13px; font-weight: 600; color: #3730a3; background: #eef2ff; padding: 5px 12px; border-radius: 999px; }
+
+.ja-apply { position: sticky; top: 20px; background: #fff; border: 1px solid #e6e8ef; border-radius: 18px; padding: 24px; box-shadow: 0 12px 40px rgba(15, 23, 42, .08); }
+.ja-apply h2 { margin: 0; font-size: 19px; font-weight: 750; }
+.ja-muted { margin: 2px 0 16px; font-size: 13px; color: #64748b; }
+.ja-apply form { display: flex; flex-direction: column; gap: 12px; }
+.ja-apply label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: #334155; }
+.ja-apply input, .ja-apply select, .ja-apply textarea { font: inherit; font-size: 14px; font-weight: 400; padding: 10px 12px; border: 1px solid #d8dce5; border-radius: 10px; outline: none; background: #fbfcfe; color: #0f172a; resize: vertical; }
+.ja-apply input:focus, .ja-apply select:focus, .ja-apply textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); background: #fff; }
+.ja-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ja-row label { min-width: 0; }
+.ja-apply input, .ja-apply select, .ja-apply textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.ja-file { flex-direction: row !important; align-items: center; gap: 10px !important; padding: 12px; border: 1.5px dashed #c7cedb; border-radius: 10px; cursor: pointer; color: #2563eb !important; background: #f8faff; }
+.ja-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ja-file input { display: none; }
+.ja-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ja-error { font-size: 13px; font-weight: 600; color: #b91c1c; background: #fef2f2; border-radius: 8px; padding: 8px 10px; }
+.ja-apply button { height: 48px; border: none; border-radius: 12px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+.ja-apply button:hover { background: #1d4ed8; }
+.ja-apply button:disabled { opacity: .7; cursor: default; }
+.ja-done { text-align: center; padding: 12px 4px; color: #15803d; }
+.ja-done h2 { color: #0f172a; margin: 10px 0 6px; }
+.ja-done p { color: #475569; font-size: 14px; line-height: 1.6; margin: 0; }
+.ja-foot { text-align: center; font-size: 12px; color: #94a3b8; padding: 0 0 28px; }
+
+@media (max-width: 880px) {
+  .ja-grid { grid-template-columns: minmax(0, 1fr); margin-top: -32px; }
+  .ja-apply { position: static; }
+  .ja-body { padding: 22px 20px; }
+  .ja-hero { padding: 40px 0 60px; }
+}

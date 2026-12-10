@@ -8,6 +8,7 @@ import Login from './pages/auth/Login';
 import ActivateAccount from './pages/auth/ActivateAccount';
 import Website from './pages/website/Website';
 import AppDownload from './pages/download/AppDownload';
+import JobApply from './pages/careers/JobApply';
 import AppShell from './components/layout/AppShell';
 import MobileEmployeeLayout from './components/layout/MobileEmployeeLayout';
 
@@ -204,6 +205,7 @@ const AppRoutes = () => {
       <Route path="/auth" element={<Login />} />
       <Route path="/activate" element={<ActivateAccount />} />
       <Route path="/download" element={<AppDownload />} />
+      <Route path="/jobs/:id" element={<JobApply />} />
       <Route path="/install" element={<AppDownload />} />
       <Route path="/qr/attendance" element={<QrPunchLandingPage />} />
       <Route path="/qr" element={<QrPunchLandingPage />} />
@@ -300,6 +302,7 @@ const AppRoutes = () => {
 
 import WhoAreYouCard from './components/presence/WhoAreYouCard';
 import CreatePasswordGate from './components/auth/CreatePasswordGate';
+import AppUpdatePrompt from './components/app/AppUpdatePrompt';
 
 const App = () => {
   return (
@@ -307,6 +310,7 @@ const App = () => {
       <Router>
         <CreatePasswordGate />
         <WhoAreYouCard />
+        <AppUpdatePrompt />
         <AppRoutes />
       </Router>
     </AuthProvider>
