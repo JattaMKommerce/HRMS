@@ -217,7 +217,7 @@ export const getNotificationMeta = (item) => {
     bgColor: '#f1f5f9',
     textColor: '#475569',
     borderColor: '#e2e8f0',
-    tag: 'Notification',
+    tag: 'General',
     defaultPath: '/app/employee/dashboard'
   };
 };

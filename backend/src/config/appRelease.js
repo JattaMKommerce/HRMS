@@ -5,11 +5,12 @@
  * (APP_LATEST_VERSION / APP_LATEST_VERSION_CODE / APP_RELEASE_NOTES env vars still override.)
  */
 module.exports = {
-  versionCode: 7,
-  versionName: '1.4.0',
+  versionCode: 8,
+  versionName: '1.5.0',
   notes: [
-    'JMK Social is back in the bottom bar, next to Messages',
-    'Apply Leave is now on the Home screen',
-    'The app tells you when a new version is ready and updates in one tap'
+    'Tap the bell to open your Inbox: filter, search, mark read or unread, and delete notifications',
+    'Tapping a phone notification opens that exact message',
+    'JMK Social is back in the bottom bar, and Apply Leave is on the Home screen',
+    'The app now tells you when a new version is ready and updates in one tap'
   ]
 };

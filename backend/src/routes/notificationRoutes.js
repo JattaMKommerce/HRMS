@@ -8,6 +8,11 @@ router.use(authenticate);
 router.get('/', employeePortalController.getMyNotifications);
 router.patch('/:id/read', employeePortalController.markNotificationRead);
 router.patch('/read-all', employeePortalController.markAllNotificationsRead);
+const notificationInbox = require('../controllers/notificationInboxController');
+router.patch('/:id/unread', notificationInbox.markUnread);
+router.post('/bulk', notificationInbox.bulk);
+router.delete('/read', notificationInbox.clearRead);
+router.delete('/:id', notificationInbox.remove);
 
 // Send notification to employee or user (Admin actions)
 router.post('/send', authorizeRole('SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'MANAGER'), async (req, res, next) => {

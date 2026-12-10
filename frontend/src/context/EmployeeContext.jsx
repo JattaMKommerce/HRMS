@@ -79,14 +79,14 @@ export const EmployeeProvider = ({ children }) => {
             setNewToast({
               title: newest.title || 'New Notification',
               desc: newest.message || 'You have received an update.',
-              path: newest.action_url || '/app/employee/leave'
+              path: `/app/employee/inbox?id=${newest.id}`
             });
             setTimeout(() => setNewToast(null), 7000);
             // Also surface it in the phone's notification tray (or the desktop browser when hidden).
             unreadNew.slice(0, 3).forEach(n => showDeviceNotification({
               title: n.title || 'New notification',
               body: n.message || '',
-              url: n.action_url || '/app/employee/dashboard'
+              url: `/app/employee/inbox?id=${n.id}`
             }));
           }
         }

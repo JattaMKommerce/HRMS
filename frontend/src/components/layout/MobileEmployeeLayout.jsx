@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeProvider, EmployeeContext } from '../../context/EmployeeContext';
-import EmployeeNotificationDrawer from '../employee/EmployeeNotificationDrawer';
 import '../../styles/employee-mobile.css';
 import { onDeviceNotificationTap } from '../../utils/deviceNotify';
 import LocationConsent from '../field/LocationConsent';
@@ -36,7 +35,6 @@ const MobileEmployeeLayoutInner = () => {
   const empCtx = useContext(EmployeeContext);
   const location = useLocation();
   const navigate = useNavigate();
-  const [showNotifications, setShowNotifications] = useState(false);
 
   // Tapping a tray notification in the app opens the screen it points to.
   useEffect(() => onDeviceNotificationTap(navigate), [navigate]);
@@ -61,19 +59,6 @@ const MobileEmployeeLayoutInner = () => {
   return (
     <div className="mobile-app-container">
       <LocationConsent />
-      {/* Interactive Employee Notification Drawer / Center */}
-      <EmployeeNotificationDrawer
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
-        notifications={empCtx?.notifications || []}
-        unreadCount={unreadCount}
-        onMarkRead={empCtx?.markRead}
-        onMarkAllRead={empCtx?.markAllRead}
-        soundActive={empCtx?.soundActive}
-        onToggleSound={empCtx?.toggleSound}
-        onTestChime={empCtx?.testChime}
-      />
-
       {/* Floating Notification Toast */}
       {empCtx?.newToast && (
         <div 
@@ -136,7 +121,7 @@ const MobileEmployeeLayoutInner = () => {
             </div>
             <div>
               <div style={{ fontSize: '15px', fontWeight: '800', color: '#0f172a', lineHeight: 1.1 }}>
-                Attendance HQ
+                JMK HRMS
               </div>
               <div style={{ fontSize: '11px', color: '#2563eb', fontWeight: '700' }}>
                 Employee Portal
@@ -213,7 +198,7 @@ const MobileEmployeeLayoutInner = () => {
           {/* DEDICATED NOTIFICATION BUTTON */}
           <button 
             type="button"
-            onClick={() => setShowNotifications(true)}
+            onClick={() => navigate('/app/employee/inbox')}
             title={`Notifications (${unreadCount} unread) — Click to view`}
             style={{
               position: 'relative',
@@ -299,9 +284,10 @@ const MobileEmployeeLayoutInner = () => {
             {/* Notification Button */}
             <button 
               type="button"
-              onClick={() => setShowNotifications(true)}
+              onClick={() => navigate('/app/employee/inbox')}
               style={{ position: 'relative', background: 'none', border: 'none', color: '#1e293b', display: 'flex', cursor: 'pointer', padding: 0 }}
               title="Notifications"
+              aria-label="Open notifications"
             >
               <Bell size={22} />
               {unreadCount > 0 && (
@@ -354,9 +340,10 @@ const MobileEmployeeLayoutInner = () => {
             </button>
             <button 
               type="button"
-              onClick={() => setShowNotifications(true)}
+              onClick={() => navigate('/app/employee/inbox')}
               style={{ position: 'relative', background: 'none', border: 'none', color: '#1e293b', display: 'flex', cursor: 'pointer', padding: 0 }}
               title="Notifications"
+              aria-label="Open notifications"
             >
               <Bell size={20} />
               {unreadCount > 0 && (

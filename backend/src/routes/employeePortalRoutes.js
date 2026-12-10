@@ -53,6 +53,12 @@ router.get('/announcements', employeePortalController.getAnnouncements);
 router.get('/notifications', employeePortalController.getMyNotifications);
 router.patch('/notifications/:id/read', employeePortalController.markNotificationRead);
 router.patch('/notifications/read-all', employeePortalController.markAllNotificationsRead);
+// Inbox actions on your own notifications
+const notificationInbox = require('../controllers/notificationInboxController');
+router.patch('/notifications/:id/unread', notificationInbox.markUnread);
+router.post('/notifications/bulk', notificationInbox.bulk);
+router.delete('/notifications/read', notificationInbox.clearRead);
+router.delete('/notifications/:id', notificationInbox.remove);
 
 // Directory
 router.get('/directory', employeePortalController.getDirectory);

@@ -1,10 +1,15 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { CheckCheck, Search, Inbox as InboxIcon } from 'lucide-react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import {
+  ArrowLeft, CheckCheck, Check, ChevronRight, Inbox as InboxIcon, MailOpen, Mail, MoreVertical,
+  Search, SquareCheck, Trash2, X, BellOff
+} from 'lucide-react';
+import { AuthContext } from '../../context/AuthContext';
 import { EmployeeContext } from '../../context/EmployeeContext';
 import { employeePortalApi } from '../../services/employeePortalApi';
-import { formatTimeAgo, getNotificationMeta } from '../../components/employee/notificationMeta';
-import NotificationMessage from '../../components/employee/NotificationMessage';
+import { formatFullDate, formatTimeAgo, getNotificationMeta, notificationTarget, sectionName } from '../../components/employee/notificationMeta';
+import './Inbox.css';
 
 const useWide = () => {
   const [wide, setWide] = useState(() => window.innerWidth >= 900);
@@ -16,150 +21,276 @@ const useWide = () => {
   return wide;
 };
 
-/** Every notification the employee has received, read like messages in an inbox. */
+const URL_RE = /(https?:\/\/[^\s]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|in|co|org|net|app)\/[^\s]*)/gi;
+/** Links in a message open in the phone's browser (inside the app) or a new tab (on the web). */
+function openExternal(href) {
+  const url = /^https?:\/\//i.test(href) ? href : `https://${href}`;
+  if (Capacitor.isNativePlatform()) window.location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}
+function Linkified({ text }) {
+  const parts = String(text || '').split(URL_RE);
+  return parts.map((part, i) => (i % 2 === 1
+    ? <a key={i} href={part} onClick={e => { e.preventDefault(); openExternal(part.replace(/[.,)]+$/, '')); }}>{part}</a>
+    : <React.Fragment key={i}>{part}</React.Fragment>));
+}
+
+function dayGroup(d) {
+  const date = new Date(d);
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = (start - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000;
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return 'This week';
+  if (diff < 31) return 'This month';
+  return 'Older';
+}
+
+/** Every notification the employee has received, read like an inbox: filter, search, select, mark read/unread, delete. */
 export default function Inbox() {
   const ctx = useContext(EmployeeContext);
+  const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const wide = useWide();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
+  const [show, setShow] = useState('all');
   const [query, setQuery] = useState('');
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState(null);
+  const [toast, setToast] = useState('');
   const openId = Number(params.get('id')) || null;
+  const toastTimer = useRef(null);
 
-  // Full history (the bell keeps only the latest 50); refreshed whenever a new notification arrives.
+  const flash = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 2500);
+  };
+
+  const load = useCallback(() => employeePortalApi.getMyNotifications({ limit: 200 })
+    .then(res => setItems(res.data?.data || []))
+    .catch(() => {})
+    .finally(() => setLoading(false)), []);
+
+  // Full history (the badge keeps only the latest 50); refreshed whenever a new notification arrives.
   const latestId = ctx?.notifications?.[0]?.id;
-  useEffect(() => {
-    let alive = true;
-    employeePortalApi.getMyNotifications({ limit: 200 })
-      .then(res => { if (alive) setItems(res.data?.data || []); })
-      .catch(() => {})
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [latestId]);
+  useEffect(() => { load(); }, [load, latestId]);
+  const syncBadge = () => ctx?.refreshNotifications?.();
 
-  const unread = items.filter(n => !n.is_read).length;
+  const withMeta = useMemo(() => items.map(n => ({ ...n, meta: getNotificationMeta(n) })), [items]);
+  const unread = withMeta.filter(n => !n.is_read).length;
+  const tags = useMemo(() => {
+    const m = new Map();
+    withMeta.forEach(n => m.set(n.meta.tag, (m.get(n.meta.tag) || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [withMeta]);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter(n => (filter === 'unread' ? !n.is_read : true)
-      && (!q || `${n.title} ${n.message}`.toLowerCase().includes(q)));
-  }, [items, filter, query]);
-  const openItem = openId ? items.find(n => n.id === openId) : null;
+    return withMeta.filter(n => (show === 'all' ? true : show === 'unread' ? !n.is_read : n.meta.tag === show)
+      && (!q || `${n.title} ${n.message} ${n.meta.tag}`.toLowerCase().includes(q)));
+  }, [withMeta, show, query]);
+  const groups = useMemo(() => {
+    const out = [];
+    shown.forEach(n => {
+      const g = dayGroup(n.created_at);
+      if (!out.length || out[out.length - 1].name !== g) out.push({ name: g, items: [] });
+      out[out.length - 1].items.push(n);
+    });
+    return out;
+  }, [shown]);
+  const openItem = openId ? withMeta.find(n => n.id === openId) : null;
 
-  const open = (item) => {
-    if (!item.is_read) {
-      setItems(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: 1 } : n)));
-      ctx?.markRead?.(item.id);
-    }
-    setParams({ id: String(item.id) });
+  // ── actions ──
+  const setRead = (ids, read) => setItems(prev => prev.map(n => (ids.includes(n.id) ? { ...n, is_read: read ? 1 : 0 } : n)));
+  const bulk = async (ids, action) => {
+    if (!ids.length) return;
+    if (action === 'delete') setItems(prev => prev.filter(n => !ids.includes(n.id)));
+    else setRead(ids, action === 'read');
+    try { await employeePortalApi.bulkNotifications(ids, action); } catch { load(); }
+    syncBadge();
+  };
+  const open = (n) => {
+    if (selecting) { togglePick(n.id); return; }
+    if (!n.is_read) { setRead([n.id], true); ctx?.markRead?.(n.id); }
+    setParams({ id: String(n.id) });
   };
   const back = () => setParams({});
-  const markAll = () => {
+  const markAll = async () => {
     setItems(prev => prev.map(n => ({ ...n, is_read: 1 })));
-    ctx?.markAllRead?.();
+    setMenu(false);
+    await ctx?.markAllRead?.();
+    flash('All marked as read');
+  };
+  const togglePick = (id) => setPicked(prev => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
+  const stopSelecting = () => { setSelecting(false); setPicked(new Set()); setConfirm(null); };
+  const pickedIds = [...picked];
+  const allShownPicked = shown.length > 0 && shown.every(n => picked.has(n.id));
+
+  const doConfirm = async () => {
+    const c = confirm;
+    setConfirm(null);
+    if (c.kind === 'picked') {
+      await bulk(c.ids, 'delete');
+      stopSelecting();
+      flash(`${c.ids.length} deleted`);
+    } else if (c.kind === 'one') {
+      await bulk([c.id], 'delete');
+      back();
+      flash('Deleted');
+    } else if (c.kind === 'read') {
+      setItems(prev => prev.filter(n => !n.is_read));
+      try { await employeePortalApi.clearReadNotifications(); } catch { load(); }
+      syncBadge();
+      flash('Read notifications deleted');
+    }
   };
 
-  // Opening a link to one message marks it read too.
+  // A link straight to one notification marks it read.
   useEffect(() => {
-    if (openItem && !openItem.is_read) open(openItem);
+    if (openItem && !openItem.is_read) { setRead([openItem.id], true); ctx?.markRead?.(openItem.id); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openItem?.id]);
 
-  const list = (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' }}>
-      <div style={{ padding: '14px 16px 10px', borderBottom: '1px solid #f1f5f9', display: 'grid', gap: '10px' }}>
-        <div style={{ position: 'relative' }}>
-          <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }} />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search messages"
-            style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px 9px 32px', border: '1px solid #e2e8f0',
-              borderRadius: '8px', fontSize: '13px', outline: 'none', background: '#f8fafc' }} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
-            {[['all', `All (${items.length})`], ['unread', `Unread (${unread})`]].map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setFilter(key)}
-                style={{ border: 'none', borderRadius: '6px', padding: '5px 12px', fontSize: '12px', cursor: 'pointer',
-                  background: filter === key ? '#fff' : 'transparent', color: filter === key ? '#0f172a' : '#64748b',
-                  fontWeight: filter === key ? 700 : 500, boxShadow: filter === key ? '0 1px 3px rgba(0,0,0,0.08)' : 'none' }}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {unread > 0 && (
-            <button type="button" onClick={markAll}
-              style={{ border: 'none', background: 'none', color: '#2563eb', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <CheckCheck size={14} /> Mark all read
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>Loading messages…</div>
-        ) : shown.length === 0 ? (
-          <div style={{ padding: '56px 24px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-            <InboxIcon size={30} color="#cbd5e1" style={{ marginBottom: '10px' }} />
-            <div style={{ fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
-              {query ? 'No messages match your search' : filter === 'unread' ? 'No unread messages' : 'Your inbox is empty'}
-            </div>
-            Messages from HR about your leave, attendance, payslips and reviews will appear here.
-          </div>
-        ) : shown.map(n => {
-          const meta = getNotificationMeta(n);
-          const Icon = meta.icon;
-          const active = n.id === openId;
-          return (
-            <button key={n.id} type="button" onClick={() => open(n)}
-              style={{ width: '100%', textAlign: 'left', display: 'flex', gap: '12px', padding: '13px 16px', cursor: 'pointer',
-                border: 'none', borderBottom: '1px solid #f1f5f9', borderLeft: `3px solid ${active ? '#2563eb' : 'transparent'}`,
-                background: active ? '#eff6ff' : n.is_read ? '#fff' : '#f8fafc' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: meta.bgColor, color: meta.textColor,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Icon size={17} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: n.is_read ? 600 : 800, color: '#0f172a', overflow: 'hidden',
-                    textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title}</span>
-                  <span style={{ fontSize: '11px', color: '#94a3b8', whiteSpace: 'nowrap' }}>{formatTimeAgo(n.created_at)}</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap' }}>{n.message}</div>
-              </div>
-              {!n.is_read && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#2563eb', alignSelf: 'center', flexShrink: 0 }} />}
-            </button>
-          );
-        })}
+  const confirmBox = confirm && (
+    <div className="ibx-confirm" role="alertdialog">
+      <p>{confirm.kind === 'read' ? `Delete all ${withMeta.length - unread} read notifications?` : confirm.kind === 'picked' ? `Delete ${confirm.ids.length} notification${confirm.ids.length > 1 ? 's' : ''}?` : 'Delete this notification?'} This cannot be undone.</p>
+      <div>
+        <button className="ibx-act" onClick={() => setConfirm(null)}>Cancel</button>
+        <button className="ibx-act bad solid" onClick={doConfirm}><Trash2 size={15} /> Delete</button>
       </div>
     </div>
   );
 
-  const card = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden' };
-
-  if (!wide) {
-    return (
-      <div style={{ padding: '12px', height: 'calc(100vh - 150px)', boxSizing: 'border-box' }}>
-        <div style={{ ...card, height: '100%' }}>
-          {openItem ? <NotificationMessage item={openItem} compact onBack={back} /> : list}
+  const list = (
+    <div className="ibx-pane">
+      <div className="ibx-head">
+        <div className="ibx-title">
+          <div>
+            <h2>Inbox</h2>
+            <small>{unread ? `${unread} unread of ${withMeta.length}` : withMeta.length ? 'All caught up' : ' '}</small>
+          </div>
+          <div className="ibx-tools">
+            {unread > 0 && !selecting && <button className="ibx-tool" onClick={markAll}><CheckCheck size={15} /> Read all</button>}
+            {withMeta.length > 0 && (
+              <button className={`ibx-tool${selecting ? ' on' : ''}`} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                {selecting ? <><X size={15} /> Done</> : <><SquareCheck size={15} /> Select</>}
+              </button>
+            )}
+            <div className="ibx-menu-wrap">
+              <button className="ibx-tool icon" onClick={() => setMenu(m => !m)} aria-label="More actions"><MoreVertical size={16} /></button>
+              {menu && (
+                <div className="ibx-menu" onMouseLeave={() => setMenu(false)}>
+                  <button onClick={markAll} disabled={!unread}><CheckCheck size={15} /> Mark all as read</button>
+                  <button onClick={() => { setMenu(false); setSelecting(true); }} disabled={!withMeta.length}><SquareCheck size={15} /> Select messages</button>
+                  <button className="bad" onClick={() => { setMenu(false); setConfirm({ kind: 'read' }); }} disabled={withMeta.length - unread === 0}><Trash2 size={15} /> Delete all read</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <label className="ibx-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search notifications" />{query && <X size={15} style={{ cursor: 'pointer' }} onClick={() => setQuery('')} />}</label>
+        <div className="ibx-chips" role="tablist">
+          <button className={`ibx-chip${show === 'all' ? ' on' : ''}`} onClick={() => setShow('all')}>All <em>{withMeta.length}</em></button>
+          <button className={`ibx-chip${show === 'unread' ? ' on' : ''}`} onClick={() => setShow('unread')}>Unread <em>{unread}</em></button>
+          {tags.map(([tag, count]) => (
+            <button key={tag} className={`ibx-chip${show === tag ? ' on' : ''}`} onClick={() => setShow(tag)}>{tag} <em>{count}</em></button>
+          ))}
         </div>
       </div>
+
+      <div className="ibx-list">
+        {loading ? <div className="ibx-empty">Loading…</div>
+          : shown.length === 0 ? (
+            <div className="ibx-empty">
+              <span className="ibx-empty-ico">{withMeta.length ? <BellOff size={26} /> : <InboxIcon size={26} />}</span>
+              <b>{query ? 'Nothing matches your search' : show === 'unread' ? 'No unread notifications' : withMeta.length ? 'Nothing here' : 'Your inbox is empty'}</b>
+              <span>Updates from HR about leave, attendance, payslips, reviews and messages appear here.</span>
+            </div>
+          ) : groups.map(g => (
+            <React.Fragment key={g.name}>
+              <div className="ibx-group">{g.name}</div>
+              {g.items.map(n => {
+                const Icon = n.meta.icon;
+                const isPicked = picked.has(n.id);
+                return (
+                  <button key={n.id} type="button" onClick={() => open(n)}
+                    className={`ibx-row${n.is_read ? '' : ' unread'}${n.id === openId ? ' active' : ''}${isPicked ? ' picked' : ''}`}>
+                    {selecting && <span className={`ibx-check${isPicked ? ' on' : ''}`}>{isPicked && <Check size={14} strokeWidth={3} />}</span>}
+                    <span className="ibx-ico" style={{ background: n.meta.bgColor, color: n.meta.textColor }}><Icon size={18} /></span>
+                    <span className="ibx-row-main">
+                      <span className="ibx-row-top"><span className="ibx-tag" style={{ color: n.meta.textColor }}>{n.meta.tag}</span><span className="ibx-time">{formatTimeAgo(n.created_at)}</span></span>
+                      <span className="ibx-row-title" style={{ display: 'block' }}>{n.title}</span>
+                      <span className="ibx-row-text">{n.message}</span>
+                    </span>
+                    {!n.is_read && !selecting && <span className="ibx-dot" aria-label="Unread" />}
+                  </button>
+                );
+              })}
+            </React.Fragment>
+          ))}
+      </div>
+
+      {selecting && (
+        <div className="ibx-bar">
+          <div className="ibx-bar-count">
+            {picked.size} selected
+            <button onClick={() => setPicked(allShownPicked ? new Set() : new Set(shown.map(n => n.id)))}>{allShownPicked ? 'Clear' : 'Select all'}</button>
+          </div>
+          <button className="ibx-act" disabled={!picked.size} onClick={async () => { await bulk(pickedIds, 'read'); flash('Marked as read'); stopSelecting(); }} title="Mark read"><MailOpen size={15} /></button>
+          <button className="ibx-act" disabled={!picked.size} onClick={async () => { await bulk(pickedIds, 'unread'); flash('Marked as unread'); stopSelecting(); }} title="Mark unread"><Mail size={15} /></button>
+          <button className="ibx-act bad" disabled={!picked.size} onClick={() => setConfirm({ kind: 'picked', ids: pickedIds })}><Trash2 size={15} /> Delete</button>
+        </div>
+      )}
+      {!openItem || wide ? confirmBox : null}
+      {toast && <div className="ibx-toast">{toast}</div>}
+    </div>
+  );
+
+  const reader = openItem ? (() => {
+    const Icon = openItem.meta.icon;
+    const target = notificationTarget(openItem);
+    const fromHr = openItem.meta.tag !== 'Social Feed' && openItem.meta.tag !== 'Message';
+    const first = user?.first_name || (user?.name ? user.name.split(' ')[0] : '');
+    return (
+      <div className="ibx-pane">
+        <div className="ibx-read-bar">
+          {!wide ? <button className="ibx-back" onClick={back}><ArrowLeft size={17} /> Inbox</button> : <span />}
+          <div className="ibx-tools">
+            <button className="ibx-tool" onClick={async () => { await bulk([openItem.id], 'unread'); back(); flash('Marked as unread'); }}><Mail size={15} /> Unread</button>
+            <button className="ibx-tool" style={{ color: 'var(--ibx-bad)' }} onClick={() => setConfirm({ kind: 'one', id: openItem.id })}><Trash2 size={15} /> Delete</button>
+          </div>
+        </div>
+        <div className="ibx-read">
+          <div className="ibx-read-meta">
+            <span className="ibx-ico" style={{ background: openItem.meta.bgColor, color: openItem.meta.textColor }}><Icon size={19} /></span>
+            <div><span className="ibx-tag" style={{ color: openItem.meta.textColor }}>{openItem.meta.tag}</span><small>{fromHr ? 'From HR · ' : ''}{formatFullDate(openItem.created_at)}</small></div>
+          </div>
+          <h1>{openItem.title}</h1>
+          <div className="ibx-read-body">
+            {fromHr && <p>Dear {first || 'colleague'},</p>}
+            <p><Linkified text={openItem.message} /></p>
+            {fromHr && <p>Regards,<br />HR Team</p>}
+          </div>
+          {target && <button className="ibx-open" onClick={() => navigate(target)}>Open {sectionName(target)} <ChevronRight size={16} /></button>}
+        </div>
+        {confirmBox}
+        {toast && <div className="ibx-toast">{toast}</div>}
+      </div>
     );
-  }
+  })() : (
+    <div className="ibx-pane"><div className="ibx-placeholder"><InboxIcon size={30} /> Select a notification to read it</div></div>
+  );
 
   return (
-    <div style={{ maxWidth: '1180px', margin: '0 auto', padding: '20px 16px' }}>
-      <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a', margin: '0 0 14px' }}>Inbox</h2>
-      <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '16px', height: 'calc(100vh - 170px)', minHeight: '420px' }}>
-        <div style={card}>{list}</div>
-        <div style={card}>
-          {openItem ? <NotificationMessage item={openItem} /> : (
-            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '14px' }}>
-              Select a message to read it
-            </div>
-          )}
-        </div>
+    <div className={`ibx${wide ? ' wide' : ''}`} onClick={() => menu && setMenu(false)}>
+      <div className="ibx-layout">
+        {wide ? <>{list}{reader}</> : openItem ? reader : list}
       </div>
     </div>
   );

@@ -59,6 +59,9 @@ export const employeePortalApi = {
   getMyNotifications: (params) => api.get('/employee/notifications', { params }),
   markNotificationRead: (id) => api.patch(`/employee/notifications/${id}/read`),
   markAllNotificationsRead: () => api.patch('/employee/notifications/read-all'),
+  bulkNotifications: (ids, action) => api.post('/employee/notifications/bulk', { ids, action }),
+  deleteNotification: (id) => api.delete(`/employee/notifications/${id}`),
+  clearReadNotifications: () => api.delete('/employee/notifications/read'),
 
   // ─── DIRECTORY ─────────────────────────────────────────────────────────────
   getDirectory: (params) => api.get('/employee/directory', { params }),
