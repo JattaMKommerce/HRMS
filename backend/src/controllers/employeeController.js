@@ -509,109 +509,84 @@ class EmployeeController {
     try {
       const organizationId = req.user.organization_id;
       const employeeId = req.params.id;
-      
       const employee = await employeeService.getEmployeeById(organizationId, employeeId);
-      
-      // Create a PDF document (Portrait ID Card - 250x400)
-      const doc = new PDFDocument({ size: [250, 400], margin: 0 });
-      
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="IDCard_${employee.employee_code}.pdf"`);
-      
-      // Handle PDF errors
-      doc.on('error', (err) => {
-        console.error('PDF generation error:', err);
-        if (!res.headersSent) {
-          res.status(500).json({ success: false, message: 'Error generating PDF' });
+      const { uploadPathFromUrl } = require('../config/paths');
+
+      const first = String(employee.first_name || '').trim();
+      const last = String(employee.last_name || '').trim();
+      const fullName = `${first} ${last}`.trim() || 'Employee';
+      const initials = ((first[0] || '') + (last[0] || '')).toUpperCase() || '?';
+      const jd = employee.joining_date;
+      const joined = jd ? (jd instanceof Date ? jd.toISOString() : String(jd)).slice(0, 10) : 'N/A';
+      const photoPath = employee.profile_image_url ? uploadPathFromUrl(employee.profile_image_url) : null;
+
+      // Draw the whole card into memory first, then send it: an error half-way can never leave a
+      // half-written response behind (which used to crash the server).
+      const pdf = await new Promise((resolve, reject) => {
+        const doc = new PDFDocument({ size: [250, 400], margin: 0 });
+        const chunks = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+        try {
+          doc.rect(0, 0, 250, 400).fill('#ffffff');
+          doc.rect(0, 0, 250, 50).fill('#4f46e5');
+          doc.fillColor('#ffffff').fontSize(14).font('Helvetica-Bold')
+             .text('EMPLOYEE ID CARD', 0, 18, { align: 'center', width: 250 });
+
+          const photoW = 100, photoH = 125, photoX = (250 - photoW) / 2, photoY = 70;
+          doc.rect(photoX - 2, photoY - 2, photoW + 4, photoH + 4).fill('#e5e7eb');
+          doc.rect(photoX, photoY, photoW, photoH).fill('#ffffff');
+
+          let drewPhoto = false;
+          if (photoPath && fs.existsSync(photoPath)) {
+            try {
+              doc.image(photoPath, photoX, photoY, { fit: [photoW, photoH], align: 'center', valign: 'center' });
+              drewPhoto = true;
+            } catch (imgError) {
+              console.warn('ID card: could not draw photo:', imgError.message); // e.g. HEIC/WEBP
+            }
+          }
+          if (!drewPhoto) {
+            doc.fillColor('#9ca3af').fontSize(28).font('Helvetica-Bold')
+               .text(initials, photoX, photoY + 40, { width: photoW, align: 'center' });
+          }
+
+          doc.fillColor('#1f2937').fontSize(16).font('Helvetica-Bold')
+             .text(fullName, 0, 210, { align: 'center', width: 250 });
+          doc.fillColor('#6b7280').fontSize(11).font('Helvetica')
+             .text(`${employee.designation_name || 'Employee'}`, 0, 230, { align: 'center', width: 250 });
+          doc.moveTo(40, 260).lineTo(210, 260).strokeColor('#e5e7eb').lineWidth(1).stroke();
+
+          const startX = 40, valX = 110;
+          doc.fontSize(10).fillColor('#4b5563');
+          doc.font('Helvetica').text('ID No:', startX, 280, { lineBreak: false });
+          doc.font('Helvetica-Bold').fillColor('#1f2937').text(`${employee.employee_code || ''}`, valX, 280, { lineBreak: false });
+          doc.font('Helvetica').fillColor('#4b5563').text('Department:', startX, 305, { lineBreak: false });
+          doc.font('Helvetica-Bold').fillColor('#1f2937').text(`${employee.department_name || 'N/A'}`, valX, 305, { lineBreak: false });
+          doc.font('Helvetica').fillColor('#4b5563').text('Joined:', startX, 330, { lineBreak: false });
+          doc.font('Helvetica-Bold').fillColor('#1f2937').text(joined, valX, 330, { lineBreak: false });
+
+          doc.rect(0, 380, 250, 20).fill('#4f46e5');
+          doc.fillColor('#ffffff').fontSize(10).font('Helvetica-Bold')
+             .text(employee.organization_name ? employee.organization_name.toUpperCase() : 'COMPANY', 0, 386, { align: 'center', width: 250 });
+          doc.end();
+        } catch (drawError) {
+          reject(drawError);
         }
       });
-      
-      doc.pipe(res);
-      
-      // Background
-      doc.rect(0, 0, 250, 400).fill('#ffffff');
-      
-      // Top Banner
-      doc.rect(0, 0, 250, 50).fill('#4f46e5');
-      doc.fillColor('#ffffff').fontSize(14).font('Helvetica-Bold')
-         .text('EMPLOYEE ID CARD', 0, 18, { align: 'center', width: 250 });
-      
-      // Center Photo
-      let photoW = 100;
-      let photoH = 125;
-      let photoX = (250 - photoW) / 2;
-      let photoY = 70;
-      
-      // Photo border/background
-      doc.rect(photoX - 2, photoY - 2, photoW + 4, photoH + 4).fill('#e5e7eb');
-      doc.rect(photoX, photoY, photoW, photoH).fill('#ffffff');
-      
-      // Try to add profile image with error handling
-      if (employee.profile_image_url) {
-        try {
-          const imagePath = path.join(__dirname, '../../', employee.profile_image_url);
-          if (fs.existsSync(imagePath)) {
-            doc.image(imagePath, photoX, photoY, { width: photoW, height: photoH, fit: [photoW, photoH], align: 'center', valign: 'center' });
-          } else {
-            console.warn(`Profile image not found: ${imagePath}`);
-            // Add placeholder text if image doesn't exist
-            doc.fillColor('#9ca3af').fontSize(12).font('Helvetica')
-               .text('No Photo', photoX, photoY + 50, { width: photoW, align: 'center' });
-          }
-        } catch (imgError) {
-          console.error('Error loading profile image:', imgError);
-          // Add placeholder text if image fails to load
-          doc.fillColor('#9ca3af').fontSize(12).font('Helvetica')
-             .text('No Photo', photoX, photoY + 50, { width: photoW, align: 'center' });
-        }
-      } else {
-        // Add initials if no profile image
-        doc.fillColor('#9ca3af').fontSize(28).font('Helvetica-Bold')
-           .text(`${employee.first_name[0]}${employee.last_name[0]}`, photoX, photoY + 40, { width: photoW, align: 'center' });
-      }
-      
-      // Centered Name and Designation
-      doc.fillColor('#1f2937').fontSize(16).font('Helvetica-Bold')
-         .text(`${employee.first_name} ${employee.last_name}`, 0, 210, { align: 'center', width: 250 });
-         
-      doc.fillColor('#6b7280').fontSize(11).font('Helvetica')
-         .text(`${employee.designation_name || 'Employee'}`, 0, 230, { align: 'center', width: 250 });
-         
-      // Line separator
-      doc.moveTo(40, 260).lineTo(210, 260).strokeColor('#e5e7eb').lineWidth(1).stroke();
-      
-      // Details Grid
-      let startX = 40;
-      let valX = 110;
-      
-      doc.fontSize(10).fillColor('#4b5563');
-      
-      // ID No
-      doc.font('Helvetica').text(`ID No:`, startX, 280, { lineBreak: false });
-      doc.font('Helvetica-Bold').fillColor('#1f2937').text(`${employee.employee_code}`, valX, 280, { lineBreak: false });
-      
-      // Department
-      doc.font('Helvetica').fillColor('#4b5563').text(`Department:`, startX, 305, { lineBreak: false });
-      doc.font('Helvetica-Bold').fillColor('#1f2937').text(`${employee.department_name || 'N/A'}`, valX, 305, { lineBreak: false });
-      
-      // Joined
-      doc.font('Helvetica').fillColor('#4b5563').text(`Joined:`, startX, 330, { lineBreak: false });
-      doc.font('Helvetica-Bold').fillColor('#1f2937').text(`${employee.joining_date ? employee.joining_date.toISOString().split('T')[0] : 'N/A'}`, valX, 330, { lineBreak: false });
-      
-      // Bottom Bar
-      doc.rect(0, 380, 250, 20).fill('#4f46e5');
-      doc.fillColor('#ffffff').fontSize(10).font('Helvetica-Bold')
-         .text(employee.organization_name ? employee.organization_name.toUpperCase() : 'COMPANY', 0, 386, { align: 'center', width: 250 });
-         
-      doc.end();
-      
+
+      const safeCode = String(employee.employee_code || employeeId).replace(/[^\w.-]/g, '_');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="IDCard_${safeCode}.pdf"`);
+      return res.send(pdf);
     } catch (error) {
       console.error('ID Card generation error:', error);
       if (error.message === 'Employee not found') {
         return res.status(404).json({ success: false, message: error.message });
       }
       if (!res.headersSent) {
-        return res.status(500).json({ success: false, message: 'Failed to generate ID card', error: error.message });
+        return res.status(500).json({ success: false, message: 'Failed to generate ID card' });
       }
       next(error);
     }

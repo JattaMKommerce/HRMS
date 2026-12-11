@@ -27,7 +27,7 @@ export default function FinalSettlement() {
   const [formData, setFormData] = useState({
     department: '',
     employeeId: '',
-    lastWorkingDay: new Date().toISOString().split('T')[0],
+    lastWorkingDay: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     salary: 0,
     leaveEncashment: 0,
     bonus: 0,
@@ -58,7 +58,7 @@ export default function FinalSettlement() {
     setFormData({
       department: '',
       employeeId: '',
-      lastWorkingDay: new Date().toISOString().split('T')[0],
+      lastWorkingDay: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
       salary: 0,
       leaveEncashment: 0,
       bonus: 0,

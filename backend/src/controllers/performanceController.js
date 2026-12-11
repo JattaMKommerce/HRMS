@@ -378,7 +378,7 @@ class PerformanceController {
         try {
           started = await startOffboarding(organizationId, pip.employee_id, {
             type: 'Termination', reason: 'Performance improvement plan not met', last_working_date,
-            notice_date: new Date().toISOString().slice(0, 10), notes: note || null
+            notice_date: require('../utils/istTime').istDateOf(), notes: note || null
           }, req.user.id);
         } catch (err) {
           if (err.status) return res.status(err.status).json({ success: false, message: err.message });

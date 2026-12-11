@@ -48,7 +48,7 @@ function conditionColor(c) {
 
 const emptyForm = {
   assetType: 'Laptop', assetName: '', serialNo: '', employeeName: '',
-  employeeId: '', department: '', dateIssued: new Date().toISOString().split('T')[0],
+  employeeId: '', department: '', dateIssued: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
   dateReturned: '', condition: 'Good', status: 'Assigned', notes: ''
 };
 
@@ -291,7 +291,7 @@ export default function Assets() {
 
   const handleReturn = async (id) => {
     try {
-      await assetApi.returnAsset(id, { return_date: new Date().toISOString().split('T')[0] });
+      await assetApi.returnAsset(id, { return_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) });
       showToast('Asset marked as returned.');
       fetchAssets();
     } catch (err) {

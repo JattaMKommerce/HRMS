@@ -161,7 +161,7 @@ const AttendanceRecords = () => {
   const handleSaveEdit = async () => {
     if (!editModal) return;
     try {
-      const recDate = editModal.date ? new Date(editModal.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+      const recDate = editModal.date ? new Date(editModal.date).toISOString().split('T')[0] : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       let duration = 0;
       if (editForm.checkInTime && editForm.checkOutTime) {
         const [inH, inM] = editForm.checkInTime.split(':').map(Number);
@@ -257,7 +257,7 @@ const AttendanceRecords = () => {
         <button type="button" onClick={handleReset} style={{ padding: '8px 16px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Clear Filters</button>
         <ExportMenu
           title="Attendance records"
-          fileName={`attendance_records_${new Date().toISOString().slice(0, 10)}`}
+          fileName={`attendance_records_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}`}
           columns={exportColumns}
           rows={sortedRecords}
           style={{ marginLeft: 'auto' }}

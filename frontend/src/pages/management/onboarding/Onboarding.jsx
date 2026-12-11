@@ -57,7 +57,7 @@ export default function Onboarding() {
     temporary_password: '',
     designation_name: '',
     department_name: '',
-    joining_date: new Date().toISOString().split('T')[0],
+    joining_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     emergency_contact_name: '',
     emergency_contact_phone: '',
     emergency_contact_relationship: 'Parent',
@@ -357,7 +357,7 @@ export default function Onboarding() {
           temporary_password: '',
           designation_name: '',
           department_name: '',
-          joining_date: new Date().toISOString().split('T')[0],
+          joining_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
           emergency_contact_name: '',
           emergency_contact_phone: '',
           emergency_contact_relationship: 'Parent',
@@ -477,7 +477,7 @@ export default function Onboarding() {
         <div style={{ display: 'flex', gap: '10px' }}>
           <ExportMenu
             title="Onboarding"
-            fileName={`onboarding_employees_${new Date().toISOString().slice(0, 10)}`}
+            fileName={`onboarding_employees_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}`}
             columns={exportColumns}
             rows={filteredHires}
           />

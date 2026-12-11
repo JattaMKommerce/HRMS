@@ -114,7 +114,7 @@ export default function PayrollRuns() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `payroll_runs_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `payroll_runs_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

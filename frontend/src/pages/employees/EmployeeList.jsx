@@ -291,7 +291,7 @@ const EmployeeList = () => {
 
           <ExportMenu
             title="Employees"
-            fileName={`employees_${new Date().toISOString().slice(0, 10)}`}
+            fileName={`employees_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}`}
             columns={exportColumns}
             rows={sortedEmployees}
             style={{ marginLeft: 'auto' }}

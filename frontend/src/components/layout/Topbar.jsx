@@ -121,7 +121,7 @@ const Topbar = ({ toggleMobileSidebar }) => {
   // Fetch actionable notifications from backend (Leaves, Late punches, In-App DB notifications)
   useEffect(() => {
     let isMounted = true;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
     const loadActionItems = async () => {
       try {

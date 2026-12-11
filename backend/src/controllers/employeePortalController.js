@@ -60,7 +60,37 @@ const formatTime = (d) => new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour:
  * the day is the IST calendar day, and the selfie/GPS proof is checked against the organisation policy
  * before anything is written.
  */
+// One punch at a time per employee: a double tap (or two devices) must not open two sessions or
+// hit the one-record-per-day key. MySQL/MariaDB named locks serialise them across all app workers.
 async function punch(req, res, next, type) {
+  let conn = null;
+  let lockName = null;
+  try {
+    const empId = await resolveEmployeeId(req);
+    if (empId) {
+      conn = await db.getConnection();
+      lockName = `jmk_punch_${empId}`;
+      const [[lock]] = await conn.query("SELECT GET_LOCK(?, 8) AS got", [lockName]);
+      if (!lock || !lock.got) {
+        conn.release();
+        return res.status(429).json({ success: false, message: "Your last punch is still being saved. Please try again in a moment." });
+      }
+    }
+  } catch (error) {
+    if (conn) conn.release();
+    return next(error);
+  }
+  try {
+    return await punchNow(req, res, next, type);
+  } finally {
+    if (conn) {
+      try { await conn.query("SELECT RELEASE_LOCK(?)", [lockName]); } catch (e) { /* lock ends with the session anyway */ }
+      conn.release();
+    }
+  }
+}
+
+async function punchNow(req, res, next, type) {
   try {
     const organizationId = req.user.organization_id;
     const empId = await resolveEmployeeId(req);

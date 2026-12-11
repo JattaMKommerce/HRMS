@@ -175,84 +175,6 @@ const healthCheckHandler = async (req, res) => {
 app.get('/health', healthCheckHandler);
 app.get('/api/health', healthCheckHandler);
 
-// Clean test data endpoint — DEVELOPMENT/TEST only, requires SUPER_ADMIN authentication
-const cleanTestDataHandler = async (req, res) => {
-  // Strictly disallow in production
-  const env = (process.env.NODE_ENV || 'development').toLowerCase();
-  if (env === 'production') {
-    return res.status(403).json({ success: false, message: 'This endpoint is disabled in production.' });
-  }
-
-  // Require Authorization header
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ success: false, message: 'Authentication required to run test data cleanup.' });
-  }
-
-  // Verify token and require SUPER_ADMIN role
-  try {
-    const { verifyAccessToken } = require('./utils/tokenUtils');
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyAccessToken(token);
-    if (!decoded) {
-      return res.status(401).json({ success: false, message: 'Invalid or expired token.' });
-    }
-    const [roles] = await db.execute(
-      'SELECT r.name FROM roles r JOIN user_roles ur ON r.id = ur.role_id WHERE ur.user_id = ?',
-      [decoded.id]
-    );
-    const roleNames = roles.map(r => r.name);
-    if (!roleNames.includes('SUPER_ADMIN')) {
-      return res.status(403).json({ success: false, message: 'SUPER_ADMIN role required for this operation.' });
-    }
-  } catch (authErr) {
-    return res.status(401).json({ success: false, message: 'Token verification failed.' });
-  }
-
-  try {
-    await db.query('SET FOREIGN_KEY_CHECKS = 0');
-    await db.query('DELETE FROM employee_experiences');
-    await db.query('DELETE FROM employee_education');
-    await db.query('DELETE FROM employee_onboarding_tasks');
-    await db.query('DELETE FROM employee_onboarding');
-    await db.query('DELETE FROM employee_status_history');
-    await db.query('DELETE FROM employee_salaries');
-    await db.query('DELETE FROM employee_managers');
-    await db.query('DELETE FROM employee_incentives');
-    await db.query('DELETE FROM work_schedules');
-    await db.query('DELETE FROM rosters');
-    await db.query('DELETE FROM asset_assignments');
-    await db.query('DELETE FROM expense_approval_history');
-    await db.query('DELETE FROM expenses');
-    await db.query('DELETE FROM task_assignments');
-    await db.query('DELETE FROM document_access');
-    await db.query('DELETE FROM documents');
-    await db.query('DELETE FROM account_activations');
-    await db.query('DELETE FROM attendance_records');
-    await db.query('DELETE FROM attendance_logs');
-    await db.query('DELETE FROM attendance_regularization');
-    await db.query('DELETE FROM leave_requests');
-    await db.query('DELETE FROM leave_balances');
-    await db.query('DELETE FROM leave_approval_history');
-    await db.query('DELETE FROM payslips');
-    await db.query('DELETE FROM payroll_records');
-    await db.query('DELETE FROM employees');
-    await db.query('ALTER TABLE employees AUTO_INCREMENT = 1');
-    await db.query('ALTER TABLE account_activations AUTO_INCREMENT = 1');
-    await db.query('SET FOREIGN_KEY_CHECKS = 1');
-
-    return res.status(200).json({
-      success: true,
-      message: 'All test employees and records have been completely erased. Employee count is now 0.'
-    });
-  } catch (err) {
-    try { await db.query('SET FOREIGN_KEY_CHECKS = 1'); } catch (e) {}
-    return res.status(500).json({ success: false, error: err.message });
-  }
-};
-
-app.get('/clean-test-data', cleanTestDataHandler);
-app.get('/api/clean-test-data', cleanTestDataHandler);
 
 // Latest Android app (config/appRelease.js). Installed apps compare their versionCode with this
 // and offer a one-tap update; the APK is signed with the same key, so it installs over the old one.
@@ -389,7 +311,6 @@ if (distPath) {
       req.path.startsWith('/leaves') ||
       req.path.startsWith('/payroll') ||
       req.path.startsWith('/employee') ||
-      req.path.startsWith('/clean-test-data') ||
       req.path.startsWith('/app-version')
     ) {
       return next();

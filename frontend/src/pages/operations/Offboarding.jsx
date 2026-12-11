@@ -74,7 +74,7 @@ function AddOffboardingModal({ onSave, onClose }) {
   const [form, setForm] = useState({
     employeeName: '', employeeId: '', department: '', designation: '',
     type: 'Resignation', reason: 'Personal reasons',
-    lastWorkingDate: '', noticeDate: new Date().toISOString().split('T')[0],
+    lastWorkingDate: '', noticeDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     notes: ''
   });
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));

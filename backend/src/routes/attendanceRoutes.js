@@ -6,13 +6,17 @@ const router = express.Router();
 
 router.use(authenticate);
 
+// Everyone-in-the-company views are for managers and HR only; employees see their own attendance
+// under /employee/attendance (their own regularizations and punches are filtered below).
+const managers = authorizeRole("SUPER_ADMIN", "ORG_ADMIN", "HR_ADMIN", "MANAGER", "ADMIN", "HR");
+
 // Overview
-router.get('/overview', authorizePermission('attendance.view'), attendanceController.getOverview);
+router.get('/overview', managers, authorizePermission('attendance.view'), attendanceController.getOverview);
 
 // Records
-router.get('/records', authorizePermission('attendance.view'), attendanceController.getRecords);
+router.get('/records', managers, authorizePermission('attendance.view'), attendanceController.getRecords);
 router.post('/records/manual', authorizePermission('attendance.manage'), attendanceController.addManualRecord);
-router.get('/employee/:id/history', authorizePermission('attendance.view'), attendanceController.getEmployeeHistory);
+router.get('/employee/:id/history', managers, authorizePermission('attendance.view'), attendanceController.getEmployeeHistory);
 
 // Regularization
 router.get('/regularization', authorizePermission('attendance.view'), attendanceController.getRegularizationRequests);

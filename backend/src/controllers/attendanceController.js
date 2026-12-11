@@ -37,7 +37,9 @@ class AttendanceController {
   async getEmployeeHistory(req, res, next) {
     try {
       const { id } = req.params;
-      const { year, month } = req.query;
+      const today = istDateOf();
+      const year = parseInt(req.query.year, 10) || Number(today.slice(0, 4));
+      const month = parseInt(req.query.month, 10) || Number(today.slice(5, 7));
       const result = await attendanceService.getEmployeeAttendanceHistory(req.user.organization_id, id, year, month);
       res.json({ success: true, data: result });
     } catch (error) {

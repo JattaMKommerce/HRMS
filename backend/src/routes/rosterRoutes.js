@@ -1,10 +1,12 @@
 const express = require('express');
 const rosterController = require('../controllers/rosterController');
-const { authenticate, authorizePermission } = require('../middleware/authMiddleware');
+const { authenticate, authorizePermission, authorizeRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.use(authenticate);
+// The company roster is for managers and HR; employees see their own shift under /employee/shift.
+router.use(authorizeRole("SUPER_ADMIN", "ORG_ADMIN", "HR_ADMIN", "MANAGER", "ADMIN", "HR"));
 
 // We use 'attendance.manage_shifts' as the permission for roster management
 router.get('/', authorizePermission('attendance.view'), rosterController.getRoster);

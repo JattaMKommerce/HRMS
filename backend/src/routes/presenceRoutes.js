@@ -65,8 +65,8 @@ router.post('/heartbeat', async (req, res, next) => {
 // DELETE /presence/:sessionId: the tab signed out or closed
 router.delete('/:sessionId', async (req, res, next) => {
   try {
-    await db.query('DELETE FROM presence_sessions WHERE session_id = ? AND organization_id = ?',
-      [req.params.sessionId, req.user.organization_id]);
+    await db.query('DELETE FROM presence_sessions WHERE session_id = ? AND organization_id = ? AND user_id = ?',
+      [req.params.sessionId, req.user.organization_id, req.user.id]);
     res.json({ success: true });
   } catch (error) {
     next(error);

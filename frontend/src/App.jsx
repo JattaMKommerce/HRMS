@@ -27,7 +27,6 @@ import EmployeeProfile from './pages/employees/EmployeeProfile';
 import IdCardStandaloneView from './pages/employees/IdCardStandaloneView';
 
 import Attendance from './pages/attendance/Attendance';
-import Roster from './pages/attendance/Roster';
 import Leave from './pages/leave/Leave';
 import QrPunchLandingPage from './pages/attendance/QrPunchLandingPage';
 
@@ -265,7 +264,7 @@ const AppRoutes = () => {
             <Route path="employee/social" element={<SocialFeed />} />
             <Route path="employee/profile" element={<MyProfile />} />
             <Route path="employee/attendance" element={<MyAttendance />} />
-            <Route path="employee/roster" element={<Roster />} />
+            <Route path="employee/roster" element={<Navigate to="/app/employee/attendance" replace />} />
             <Route path="employee/leave" element={<MyLeave />} />
             <Route path="employee/leave/apply" element={<ApplyLeave />} />
             <Route path="employee/calendar" element={<EmployeeCalendar />} />

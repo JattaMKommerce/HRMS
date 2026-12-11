@@ -19,6 +19,11 @@ class SettingsController {
       if (org[0].settings_data) {
         try { settingsData = JSON.parse(org[0].settings_data); } catch (e) {}
       }
+      // Mail server details are for the people who manage settings only.
+      const isAdmin = (req.user.roles || []).some(r => ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN'].includes(r));
+      if (!isAdmin) {
+        for (const k of Object.keys(settingsData)) if (/^smtp_/i.test(k)) delete settingsData[k];
+      }
 
       const isPfEnabled = org[0].is_pf_enabled !== null && org[0].is_pf_enabled !== undefined
         ? (Boolean(org[0].is_pf_enabled) && org[0].is_pf_enabled !== 0 ? 1 : 0)

@@ -38,79 +38,42 @@ const storage = multer.diskStorage({
     cb(null, targetDir);
   },
   filename: function (req, file, cb) {
-    // Generate secure unique filename with resilient extension fallback
-    let ext = path.extname(file.originalname || '').toLowerCase();
-    if (!ext) {
-      const mime = (file.mimetype || '').toLowerCase();
-      if (mime.includes('jpeg') || mime.includes('jpg')) ext = '.jpg';
-      else if (mime.includes('png')) ext = '.png';
-      else if (mime.includes('webp')) ext = '.webp';
-      else if (mime.includes('gif')) ext = '.gif';
-      else if (mime.includes('heic')) ext = '.heic';
-      else if (mime.includes('heif')) ext = '.heif';
-      else if (mime.includes('pdf')) ext = '.pdf';
-      else ext = '.jpg'; // safe default for mobile camera captures
-    }
-    const uniqueName = uuidv4() + ext;
-    cb(null, uniqueName);
+    cb(null, uuidv4() + safeExt(file));
   }
 });
 
-const fileFilter = (req, file, cb) => {
-  const ext = path.extname(file.originalname || '').toLowerCase();
-  const mime = (file.mimetype || '').toLowerCase();
+// Only these extensions are ever written to disk. Files are served from the app's own origin, so
+// anything that a browser could run (.html, .svg, .js …) must never get through, whatever MIME the
+// client claims.
+const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.heic', '.heif', '.jfif', '.avif'];
+const DOC_EXTS = [...IMAGE_EXTS, '.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.xls', '.xlsx'];
+const ALLOWED_EXTS = { photo: IMAGE_EXTS, media: IMAGE_EXTS, document: DOC_EXTS, resume: DOC_EXTS };
 
-  const allowedImageExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.heic', '.heif', '.jfif', '.avif'];
-  const isImageMime = (mime.startsWith('image/') && mime !== 'image/svg+xml') || mime === 'application/octet-stream';
-  const isImageExt = allowedImageExts.includes(ext);
-
-  const allowedDocExts = [
-    '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.jfif', 
-    '.bmp', '.doc', '.docx', '.odt', '.rtf', '.txt', '.xls', '.xlsx'
-  ];
-  const allowedDocMimes = [
-    'application/pdf', 
-    'application/x-pdf',
-    'application/acrobat',
-    'applications/pdf',
-    'text/pdf',
-    'text/plain',
-    'image/jpeg', 
-    'image/pjpeg',
-    'image/png', 
-    'image/webp',
-    'image/heic',
-    'image/heif',
-    'image/bmp',
-    'application/msword', 
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/octet-stream'
-  ];
-
-  if (file.fieldname === 'photo') {
-    if (allowedImageExts.includes(ext) || mime.startsWith('image/') || isImageMime) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid photo format. Only JPG, PNG, WEBP allowed.'), false);
-    }
-  } else if (file.fieldname === 'document' || file.fieldname === 'resume') {
-    if (allowedDocExts.includes(ext) || allowedDocMimes.includes(mime) || mime.startsWith('image/') || isImageExt || !ext) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid document format. Supported formats: PDF, JPG, PNG, WEBP, DOC, DOCX.'), false);
-    }
-  } else if (file.fieldname === 'media') {
-    if (isImageMime || isImageExt || !ext) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid media format. Only image files (JPG, PNG, WEBP, GIF, HEIC, etc.) are allowed.'), false);
-    }
-  } else {
-    // Permissive fallback so legitimate uploads are not rejected
-    cb(null, true);
+// Extension the file will be saved with (camera captures often have none: derive it from the MIME).
+function safeExt(file) {
+  let ext = path.extname(file.originalname || '').toLowerCase();
+  if (!ext) {
+    const mime = (file.mimetype || '').toLowerCase();
+    if (mime.includes('jpeg') || mime.includes('jpg')) ext = '.jpg';
+    else if (mime.includes('png')) ext = '.png';
+    else if (mime.includes('webp')) ext = '.webp';
+    else if (mime.includes('gif')) ext = '.gif';
+    else if (mime.includes('heic')) ext = '.heic';
+    else if (mime.includes('heif')) ext = '.heif';
+    else if (mime.includes('pdf')) ext = '.pdf';
+    else if (mime.startsWith('image/') || mime === 'application/octet-stream' || !mime) ext = '.jpg';
   }
+  return ext;
+}
+
+const fileFilter = (req, file, cb) => {
+  const allowed = ALLOWED_EXTS[file.fieldname];
+  if (!allowed) return cb(new Error('Unexpected upload field.'), false);
+  if (allowed.includes(safeExt(file))) return cb(null, true);
+  const msg = allowed === IMAGE_EXTS
+    ? 'Invalid image format. Use JPG, PNG, WEBP, GIF or HEIC.'
+    : 'Invalid document format. Supported formats: PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT.';
+  cb(new Error(msg), false);
 };
 
 const upload = multer({ 

@@ -16,7 +16,7 @@ import ExportMenu from '../../components/common/ExportMenu';
 const AttendanceOverview = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewEmployeeId, setViewEmployeeId] = useState(null);

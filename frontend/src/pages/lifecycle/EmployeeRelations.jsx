@@ -29,7 +29,7 @@ export default function EmployeeRelations() {
     employeeId: '',
     caseType: 'Policy Violation',
     reason: '',
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     assignedTo: 'Anita Patel (HR Manager)',
     description: ''
   });
@@ -56,7 +56,7 @@ export default function EmployeeRelations() {
       employeeId: '',
       caseType: 'Policy Violation',
       reason: 'Repeated non-adherence to office policy',
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
       assignedTo: 'Anita Patel (HR Manager)',
       description: 'Documented infraction requiring formal grievance or disciplinary review.'
     });

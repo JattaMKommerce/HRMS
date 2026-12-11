@@ -22,7 +22,12 @@ exports.submitLeaveRequest = async ({ organizationId, employeeId, userId, actorN
   const bad = (message) => Object.assign(new Error(message), { status: 400 });
   if (!employeeId) throw bad('Employee profile not linked');
   if (!leaveTypeId || !startDate || !endDate || !reason) throw bad('Leave type, dates and reason are required');
-  if (new Date(endDate) < new Date(startDate)) throw bad('End date cannot be earlier than start date');
+  startDate = String(startDate).slice(0, 10);
+  endDate = String(endDate).slice(0, 10);
+  const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime());
+  if (!isDay(startDate) || !isDay(endDate)) throw bad('Please pick valid leave dates');
+  if (endDate < startDate) throw bad('End date cannot be earlier than start date');
+  if (String(reason).trim().length < 3) throw bad('Please write a short reason for the leave');
 
   const [[type]] = await db.query('SELECT id, name FROM leave_types WHERE id = ? AND organization_id = ?', [leaveTypeId, organizationId]);
   if (!type) throw bad('That leave type does not exist');
@@ -33,8 +38,13 @@ exports.submitLeaveRequest = async ({ organizationId, employeeId, userId, actorN
   );
   if (overlaps.length) throw bad('You already have a pending or approved leave request for these dates');
 
-  let days = parseFloat(totalDays);
-  if (!days || Number.isNaN(days)) days = durationType && durationType !== 'full_day' ? 0.5 : workingDaysBetween(startDate, endDate);
+  // The server counts the days itself (the balance is charged with this number), the same way the
+  // app does: working days (Mon-Fri) in the range, or 0.5 for a half day when that is a single day.
+  const workDays = workingDaysBetween(startDate, endDate);
+  const days = durationType && durationType !== 'full_day' && workDays === 1 ? 0.5 : workDays;
+  if (totalDays !== undefined && totalDays !== null && totalDays !== '' && Math.abs(parseFloat(totalDays) - days) > 0.01) {
+    console.warn(`[LeaveService] Client sent ${totalDays} day(s) for ${startDate}..${endDate}; using ${days}.`);
+  }
 
   const [result] = await db.query(
     `INSERT INTO leave_requests (organization_id, employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment_url, status)

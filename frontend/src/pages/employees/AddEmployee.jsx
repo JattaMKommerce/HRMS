@@ -69,7 +69,7 @@ const AddEmployee = () => {
   const defaultFormData = {
     first_name: '', last_name: '', email: '', phone: '',
     temporary_password: '',
-    employee_code: '', joining_date: new Date().toISOString().split('T')[0],
+    employee_code: '', joining_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
     gender: '', marital_status: '', blood_group: '', employment_type: 'full_time', date_of_birth: '',
     department_id: '', designation_id: '', manager_id: '',
     current_address: '', permanent_address: '',

@@ -57,7 +57,7 @@ export default function EmployeeActions() {
       type: 'Promotion',
       current: '',
       proposed: '',
-      effective: new Date().toISOString().split('T')[0],
+      effective: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
       reason: 'Recognized for outstanding delivery and leadership qualities.'
     });
     setShowModal(true);
