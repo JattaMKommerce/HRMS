@@ -72,7 +72,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide }) {
 export function Toast({ toast, onClose }) {
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(onClose, toast.type === 'err' ? 6000 : 3500);
+    const t = setTimeout(onClose, toast.type === 'err' || toast.msg.length > 70 ? 6500 : 3500);
     return () => clearTimeout(t);
   }, [toast, onClose]);
   if (!toast) return null;

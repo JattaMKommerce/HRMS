@@ -21,6 +21,7 @@ export const recruitmentApi = {
   updateInterview: (id, data) => api.patch(`/recruitment/interviews/${id}`, data),
 
   // Decisions (rating + reason + how the candidate was told)
+  mailStatus: (fresh) => api.get('/recruitment/mail-status', { params: fresh ? { fresh: 1 } : {} }),
   previewDecision: (id, data) => api.post(`/recruitment/candidates/${id}/decision/preview`, data),
   decide: (id, data) => api.post(`/recruitment/candidates/${id}/decision`, data),
   timeline: (id) => api.get(`/recruitment/candidates/${id}/timeline`),

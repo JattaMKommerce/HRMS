@@ -186,7 +186,29 @@ class RecruitmentWorkflow {
       'SELECT ROUND(AVG(rating)) AS r FROM candidate_status_history WHERE candidate_id = ? AND rating IS NOT NULL', [candidate.id]);
     await db.query('UPDATE candidates SET rating = ? WHERE id = ?', [avg?.r || rating, candidate.id]);
 
-    return { id: h.insertId, from_stage: candidate.stage, to_stage: toStage, email_status: email.status, interview_id: interviewId };
+    // HR sees it in the notification bell, like onboarding emails: who was told, how, and by whom.
+    const fromEmail = intimation === "email" ? ((email.from || "").match(/<([^>]+)>/) || [])[1] || email.from || null : null;
+    try {
+      const notificationService = require("./notificationService");
+      const who = candidate.display_name || "Candidate";
+      const moved = toStage === "Rejected" ? "was rejected" : `moved to ${toStage}`;
+      const how = intimation === "email"
+        ? `Email "${subject}" sent to ${candidate.email} from ${fromEmail || "the HR Gmail"}`
+        : intimation === "phone" ? "Told by phone call" : intimation === "in_person" ? "Told in person" : "Not told yet";
+      await notificationService.notifyAdmins(orgId, {
+        title: intimation === "email" ? `Email sent to ${who}` : `${who} ${moved}`,
+        message: `${who} ${moved} by ${hr.name}. ${how}.`,
+        type: "recruitment",
+        actionUrl: `/app/recruitment?candidate=${candidate.id}`
+      });
+    } catch (err) {
+      console.warn("[Recruitment] Could not notify HR:", err.message);
+    }
+
+    return {
+      id: h.insertId, from_stage: candidate.stage, to_stage: toStage, email_status: email.status, interview_id: interviewId,
+      intimation, email_to: intimation === "email" ? candidate.email : null, email_from: fromEmail
+    };
   }
 
   /** Everything that happened to a candidate, newest first: the proof trail. */

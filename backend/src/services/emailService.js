@@ -221,6 +221,44 @@ class EmailService {
     return result;
   }
 
+  /** The address candidate emails go out from (shown to HR before sending). */
+  candidateFromAddress(fromName) {
+    const gmailUser = process.env.GMAIL_USER || "hr.jattamkommerce@gmail.com";
+    return process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS
+      ? process.env.SMTP_FROM
+      : `"${String(fromName || "Careers").replace(/"/g, "")}" <${gmailUser}>`;
+  }
+
+  /**
+   * Is outgoing mail really working? Logs in to the mail server (Gmail) and caches the answer for
+   * 10 minutes. { connected, provider, from_email, error }
+   */
+  async mailStatus({ fresh = false } = {}) {
+    const now = Date.now();
+    if (!fresh && this._mailStatus && now - this._mailStatus.at < 10 * 60 * 1000) return this._mailStatus.value;
+    const transporter = this.getTransporter();
+    const opts = (transporter && transporter.options) || {};
+    const provider = !transporter ? null : opts.service === "gmail" ? "Gmail" : opts.sendmail ? "Server mail" : "SMTP";
+    const fromEmail = (this.candidateFromAddress("x").match(/<([^>]+)>/) || [])[1] || process.env.SMTP_FROM || null;
+    let value;
+    if (!transporter) {
+      value = { connected: false, provider: null, from_email: null, error: "No mail account is set up on the server." };
+    } else if (opts.sendmail) {
+      value = { connected: true, provider, from_email: fromEmail, error: null };
+    } else {
+      try {
+        await Promise.race([transporter.verify(), new Promise((_, rej) => setTimeout(() => rej(new Error("The mail server did not answer in time.")), 12000))]);
+        value = { connected: true, provider, from_email: fromEmail, error: null };
+      } catch (err) {
+        const msg = String(err.message || err);
+        value = { connected: false, provider, from_email: fromEmail,
+          error: /Invalid login|Username and Password not accepted|535/i.test(msg) ? "Gmail refused the login: the app password is wrong or was revoked." : msg.slice(0, 200) };
+      }
+    }
+    this._mailStatus = { at: now, value };
+    return value;
+  }
+
   /**
    * A recruitment update to a candidate (shortlisted, interview, offer, welcome, regret).
    * The body is plain text written or approved by HR. Returns what the mail server answered,
@@ -231,9 +269,7 @@ class EmailService {
     if (!transporter) return { status: 'not_configured', error: 'Email is not configured on the server' };
     const escape = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
-    const from = process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS
-      ? process.env.SMTP_FROM
-      : `"${String(fromName || 'Careers').replace(/"/g, '')}" <${gmailUser}>`;
+    const from = this.candidateFromAddress(fromName);
     const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;font-size:15px;line-height:1.6;color:#0f172a">${
       String(body).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escape(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
     try {
@@ -243,13 +279,15 @@ class EmailService {
       });
       const accepted = (info.accepted || []).map(String);
       return {
+        from,
         status: accepted.length || !info.rejected?.length ? 'sent' : 'failed',
         messageId: info.messageId || null,
         accepted,
         error: info.rejected?.length ? `Rejected: ${info.rejected.join(', ')}` : null
       };
     } catch (err) {
-      return { status: 'failed', error: String(err.message || err).slice(0, 280) };
+      this._mailStatus = null; // re-check the connection next time
+      return { from, status: 'failed', error: String(err.message || err).slice(0, 280) };
     }
   }
 

@@ -35,6 +35,8 @@ router.patch('/candidates/:id/stage', recruitmentController.updateCandidateStage
 router.delete('/candidates/:id', recruitmentController.deleteCandidate);
 router.get('/candidates/:id/history', recruitmentController.getCandidateHistory);
 // Moving a candidate is a decision: rating + reason + how they were told (email receipt kept as proof).
+// Is the Gmail account that sends candidate emails connected right now? (?fresh=1 re-checks)
+router.get('/mail-status', handle((org, me, req) => require('../services/emailService').mailStatus({ fresh: req.query.fresh === '1' })));
 router.post('/candidates/:id/decision/preview', handle((org, me, req) => workflow.preview(org, me, idParam(req), req.body || {})));
 router.post('/candidates/:id/decision', handle((org, me, req) => workflow.decide(org, me, idParam(req), req.body || {})));
 router.get('/candidates/:id/timeline', handle((org, me, req) => workflow.timeline(org, idParam(req))));

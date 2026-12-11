@@ -175,7 +175,9 @@ export default function Recruitment() {
     const c = decision.candidate;
     setDecision(null);
     const what = res.to_stage === 'Rejected' ? 'rejected' : `moved to ${res.to_stage}`;
-    notify(`${displayName(c)} ${what}${how === 'email' ? ' · email sent' : ' · recorded'}`);
+    notify(how === 'email'
+      ? `${displayName(c)} ${what}. Email sent to ${res.email_to || c.email}${res.email_from ? ` from ${res.email_from}` : ''} via Gmail.`
+      : `${displayName(c)} ${what} · recorded`);
     load(true);
   };
 

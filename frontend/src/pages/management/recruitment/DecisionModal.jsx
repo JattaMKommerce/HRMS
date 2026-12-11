@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Ban, Mail, Phone, Users, Star, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Ban, Mail, Phone, Users, Star, Loader2, RotateCcw, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { recruitmentApi } from '../../../services/recruitmentApi';
 import { Modal, Avatar, StagePill, STAGES, RATING_LABELS, displayName, firstName, nextStage } from './parts';
 
@@ -24,6 +24,19 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const reqId = useRef(0);
+  // Whether the Gmail account that sends candidate emails is connected (null while checking).
+  const [mailState, setMailState] = useState(null);
+  const checkMail = async (fresh = false) => {
+    setMailState(null);
+    try {
+      const res = await recruitmentApi.mailStatus(fresh);
+      setMailState(res.data.data);
+    } catch {
+      setMailState({ connected: false, error: "Could not check the mail connection." });
+    }
+  };
+  useEffect(() => { checkMail(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const mailBlocked = intimation === "email" && mailState && mailState.connected === false;
 
   const target = decision === 'reject' ? 'Rejected' : toStage;
   const forwardStages = STAGES.slice(STAGES.indexOf(from) + 1);
@@ -95,7 +108,7 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
         <span className="rq-note"><ShieldCheck size={13} style={{ verticalAlign: '-2px' }} /> Your rating, reason{intimation === 'email' ? ', the exact email and the mail server receipt' : ' and how they were told'} are saved to {first}'s timeline as proof.</span>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="rq-btn" onClick={onClose} disabled={saving}>Cancel</button>
-          <button className={`rq-btn ${decision === 'reject' ? 'danger solid' : 'primary'}`} onClick={submit} disabled={saving}>
+          <button className={`rq-btn ${decision === 'reject' ? 'danger solid' : 'primary'}`} onClick={submit} disabled={saving || mailBlocked}>
             {saving ? <><Loader2 size={15} className="rq-spin" /> {intimation === 'email' ? 'Sending…' : 'Saving…'}</> : cta}
           </button>
         </div>
@@ -163,10 +176,24 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
         {!candidate.email && <small>No email address on file, so pick how you told them. Add their email from the candidate panel to send emails.</small>}
       </div>
 
+      {intimation === 'email' && (
+        mailState === null ? (
+          <div className="rq-mailstat"><Loader2 size={13} className="rq-spin" /> Checking the Gmail connection…</div>
+        ) : mailState.connected ? (
+          <div className="rq-mailstat ok"><CheckCircle2 size={14} /> {mailState.provider || "Gmail"} connected · sends from <b>{mailState.from_email}</b></div>
+        ) : (
+          <div className="rq-alert bad">
+            <AlertTriangle size={14} style={{ verticalAlign: "-2px" }} /> Gmail is not connected{mailState.error ? `: ${mailState.error}` : "."} The email cannot be sent right now.
+            Choose Phone call or In person, or ask the admin to update the Gmail app password.{" "}
+            <button className="rq-link" onClick={() => checkMail(true)}>Check again</button>
+          </div>
+        )
+      )}
+
       {intimation === 'email' ? (
         <div className="rq-mail">
           <div className="rq-mail-head">
-            <span>To: <b>{candidate.email}</b></span>
+            <span>{mailState?.from_email && <>From: <b>{mailState.from_email}</b> · </>}To: <b>{candidate.email}</b></span>
             {edited ? <button className="rq-link" onClick={() => setEdited(false)}><RotateCcw size={12} style={{ verticalAlign: '-1px' }} /> Use template</button>
               : loadingMail ? <span><Loader2 size={12} className="rq-spin" style={{ verticalAlign: '-1px' }} /> Preparing…</span> : <span>Edit anything before sending</span>}
           </div>
