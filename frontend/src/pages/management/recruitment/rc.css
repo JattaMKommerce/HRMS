@@ -211,6 +211,10 @@
 .rq-mailstat { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--rq-ink-2); padding: 2px 2px 0; }
 .rq-mailstat.ok { color: var(--rq-good); font-weight: 600; }
 .rq-mailstat.ok b { color: var(--rq-ink); font-weight: 650; }
+.rq-foot-error { flex: 1; min-width: 0; font-size: 13px; font-weight: 650; color: var(--rq-bad); background: var(--rq-bad-soft); padding: 8px 12px; border-radius: 10px; line-height: 1.4; }
+.rq-field.rq-missing > span, .rq-field.rq-missing { color: var(--rq-bad); }
+.rq-field.rq-missing .rq-rate { outline: 2px solid var(--rq-bad); outline-offset: 4px; border-radius: 10px; }
+.rq-field.rq-missing textarea, .rq-mail.rq-missing { border-color: var(--rq-bad) !important; box-shadow: 0 0 0 3px var(--rq-bad-soft); }
 .rq-alert.good { background: var(--rq-good-soft); color: var(--rq-good); }
 
 /* drawer content */

@@ -24,6 +24,10 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const reqId = useRef(0);
+  const rateRef = useRef(null);
+  const reasonRef = useRef(null);
+  const mailRef = useRef(null);
+  const [missing, setMissing] = useState('');
   // Whether the Gmail account that sends candidate emails is connected (null while checking).
   const [mailState, setMailState] = useState(null);
   const checkMail = async (fresh = false) => {
@@ -76,9 +80,14 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
   const submit = async () => {
     setError('');
     if (problems.length) {
-      setError(problems.includes('rating') ? 'Give a star rating first.' : problems.includes('reason') ? 'Write a short reason (at least a few words).' : 'The email needs a subject and a message.');
+      const which = problems.includes('rating') ? 'rating' : problems.includes('reason') ? 'reason' : 'mail';
+      setError(which === 'rating' ? 'Give a star rating first.' : which === 'reason' ? 'Write a short reason (at least a few words).' : 'The email needs a subject and a message.');
+      setMissing(which);
+      const el = { rating: rateRef, reason: reasonRef, mail: mailRef }[which].current;
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (which === 'reason') el.querySelector('textarea')?.focus(); }
       return;
     }
+    setMissing('');
     setSaving(true);
     try {
       const res = await recruitmentApi.decide(candidate.id, {
@@ -105,7 +114,7 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
       title={decision === 'reject' ? `Reject ${first}?` : `Move ${first} forward`}
       subtitle={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><StagePill stage={from} /> <ArrowRight size={14} /> <StagePill stage={target} /></span>}
       footer={<>
-        <span className="rq-note"><ShieldCheck size={13} style={{ verticalAlign: '-2px' }} /> Your rating, reason{intimation === 'email' ? ', the exact email and the mail server receipt' : ' and how they were told'} are saved to {first}'s timeline as proof.</span>
+        {error || mailBlocked ? <span className="rq-foot-error" role="alert">{error || 'Gmail is not connected, so the email cannot be sent. Choose Phone call or In person.'}</span> : <span className="rq-note"><ShieldCheck size={13} style={{ verticalAlign: '-2px' }} /> Your rating, reason{intimation === 'email' ? ', the exact email and the mail server receipt' : ' and how they were told'} are saved to {first}'s timeline as proof.</span>}
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="rq-btn" onClick={onClose} disabled={saving}>Cancel</button>
           <button className={`rq-btn ${decision === 'reject' ? 'danger solid' : 'primary'}`} onClick={submit} disabled={saving || mailBlocked}>
@@ -135,11 +144,11 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
         </label>
       )}
 
-      <div className="rq-field">
+      <div className={`rq-field${missing === 'rating' && !rating ? ' rq-missing' : ''}`} ref={rateRef}>
         <span>How did {first} do in {rateFor}? *</span>
         <div className="rq-rate" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map(i => (
-            <button key={i} type="button" className={i <= shown ? 'on' : ''} onMouseEnter={() => setHover(i)} onClick={() => { setRating(i); setError(''); }} aria-label={`${i} star${i > 1 ? 's' : ''}`}>
+            <button key={i} type="button" className={i <= shown ? 'on' : ''} onMouseEnter={() => setHover(i)} onClick={() => { setRating(i); setError(''); setMissing(''); }} aria-label={`${i} star${i > 1 ? 's' : ''}`}>
               <Star size={26} fill="currentColor" strokeWidth={0} />
             </button>
           ))}
@@ -147,8 +156,8 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
         </div>
       </div>
 
-      <label className="rq-field">{decision === 'reject' ? 'Why not moving forward? *' : 'Why move forward? *'}
-        <textarea rows={3} value={feedback} onChange={e => { setFeedback(e.target.value); setError(''); }}
+      <label className={`rq-field${missing === 'reason' && feedback.trim().length < 5 ? ' rq-missing' : ''}`} ref={reasonRef}>{decision === 'reject' ? 'Why not moving forward? *' : 'Why move forward? *'}
+        <textarea rows={3} value={feedback} onChange={e => { setFeedback(e.target.value); setError(''); setMissing(''); }}
           placeholder={decision === 'reject' ? 'e.g. Strong communication but not enough experience with B2B sales.' : 'e.g. Good answers on customer handling, confident, 2 years in a similar role.'} />
         <small>Only your team sees this. It stays on the candidate's timeline.</small>
       </label>
@@ -191,7 +200,7 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
       )}
 
       {intimation === 'email' ? (
-        <div className="rq-mail">
+        <div className={`rq-mail${missing === 'mail' ? ' rq-missing' : ''}`} ref={mailRef}>
           <div className="rq-mail-head">
             <span>{mailState?.from_email && <>From: <b>{mailState.from_email}</b> · </>}To: <b>{candidate.email}</b></span>
             {edited ? <button className="rq-link" onClick={() => setEdited(false)}><RotateCcw size={12} style={{ verticalAlign: '-1px' }} /> Use template</button>
@@ -204,7 +213,6 @@ export default function DecisionModal({ candidate, initialDecision = 'advance', 
         <div className="rq-alert">You confirm that {first} was told by {intimation === 'phone' ? 'phone' : 'meeting them in person'}. This is recorded with your name and the time.</div>
       )}
 
-      {error && <div className="rq-alert bad">{error}</div>}
     </Modal>
   );
 }
