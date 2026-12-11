@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { X, Mail, Phone, FileText, Link2, ArrowRight, Ban, CheckCircle2, AlertTriangle, Users, CalendarClock, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { recruitmentApi } from '../../../services/recruitmentApi';
 import { getFileUrl } from '../../../services/api';
-import { Avatar, Stars, StagePill, STAGE_INFO, stageVar, nextStage, displayName, firstName, dateTime, money } from './parts';
+import { Avatar, Stars, StagePill, STAGE_INFO, stageVar, nextStage, displayName, firstName, dateTime, money, copyText } from './parts';
 
 function Proof({ row }) {
   const [open, setOpen] = useState(false);
@@ -39,6 +39,7 @@ function Proof({ row }) {
 export default function CandidateDrawer({ candidate, onClose, onDecide, onChanged, onDelete }) {
   const [timeline, setTimeline] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [form, setForm] = useState({ email: candidate.email || '', phone: candidate.phone || '' });
   const [saving, setSaving] = useState(false);
   const name = displayName(candidate);
@@ -121,7 +122,7 @@ export default function CandidateDrawer({ candidate, onClose, onDecide, onChange
               </div>
             ) : (
               <div className="rq-contact">
-                {candidate.email ? <a className="rq-btn sm" href={`mailto:${candidate.email}`}><Mail size={13} /> {candidate.email}</a> : <span className="rq-chip warn">No email: add one to send updates</span>}
+                {candidate.email ? <button className="rq-btn sm" title="Copy email address (emails to candidates are sent from the HR Gmail with Move forward / Reject)" onClick={async () => { await copyText(candidate.email); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Mail size={13} /> {copied ? 'Copied' : candidate.email}</button> : <span className="rq-chip warn">No email: add one to send updates</span>}
                 {candidate.phone && <a className="rq-btn sm" href={`tel:${candidate.phone}`}><Phone size={13} /> {candidate.phone}</a>}
                 {candidate.resume_url && <a className="rq-btn sm" href={getFileUrl(candidate.resume_url)} target="_blank" rel="noreferrer"><FileText size={13} /> Resume</a>}
                 {candidate.linkedin_url && <a className="rq-btn sm" href={candidate.linkedin_url} target="_blank" rel="noreferrer"><Link2 size={13} /> LinkedIn</a>}

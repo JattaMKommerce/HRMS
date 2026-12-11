@@ -196,7 +196,7 @@ const EmployeeProfile = () => {
           type: res.data.email_status === 'SENT' ? 'success' : 'warning',
           text: res.data.email_status === 'SENT' 
             ? `Onboarding invitation email with credentials sent to ${employee.email} from hr.jattamkommerce@gmail.com!`
-            : 'New activation link & token generated. Direct Gmail link ready below.',
+            : 'New activation link generated. The email could not be sent from hr.jattamkommerce@gmail.com. Please try again in a moment.',
           data: res.data
         });
         if (res.data.gmail_compose_url) {

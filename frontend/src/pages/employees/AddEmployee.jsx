@@ -412,7 +412,7 @@ const AddEmployee = () => {
           type: res.data.email_status === 'SENT' ? 'success' : 'warning',
           text: res.data.email_status === 'SENT' 
             ? 'Onboarding invitation email with login credentials & app download link sent successfully!'
-            : 'New activation link and token generated. Direct Gmail link ready below.'
+            : 'New activation link generated. The email could not be sent from hr.jattamkommerce@gmail.com. Please try again in a moment.'
         });
       }
     } catch (err) {
@@ -497,7 +497,7 @@ const AddEmployee = () => {
           </h2>
           <p style={{ fontSize: '15px', color: '#64748b', margin: '0 0 28px', maxWidth: '560px', marginLeft: 'auto', marginRight: 'auto' }}>
             {createdSuccess.email_status === 'SAVED_NO_EMAIL'
-              ? 'The employee profile and official user account have been created and saved. You can dispatch onboarding login credentials now or open directly in Gmail.'
+              ? 'The employee profile and official user account have been created and saved. You can send the onboarding login details now; they go from hr.jattamkommerce@gmail.com.'
               : 'The employee record has been saved, an official user account has been provisioned, and onboarding credentials have been processed.'}
           </p>
 
@@ -584,7 +584,7 @@ const AddEmployee = () => {
                     <span>Saved in System (No automated email sent yet)</span>
                   </div>
                   <p style={{ margin: 0, fontSize: '13px', color: '#1e40af', lineHeight: 1.5 }}>
-                    The employee record and credentials are fully saved. Click <strong>Send Onboarding Email Now</strong> or <strong>Open in Gmail</strong> below to dispatch credentials.
+                    The employee record and credentials are fully saved. Click <strong>Send Onboarding Email Now</strong> below to send the login details from hr.jattamkommerce@gmail.com.
                   </p>
                 </div>
               ) : (
@@ -597,7 +597,7 @@ const AddEmployee = () => {
                     {createdSuccess.email_error || 'SMTP/Gmail credentials not active in environment. The account is safely created.'}
                   </p>
                   <p style={{ margin: 0, fontSize: '12px', color: '#92400e' }}>
-                    💡 You can click <strong>Open in Gmail</strong> below to send the login credentials directly from your Gmail account!
+                    💡 Click <strong>Send Onboarding Email</strong> again in a moment; it is always sent from hr.jattamkommerce@gmail.com.
                   </p>
                 </div>
               )}

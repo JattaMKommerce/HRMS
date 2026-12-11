@@ -106,7 +106,7 @@ const EmployeeList = () => {
           type: isSent ? 'success' : 'warning',
           text: isSent 
             ? `Onboarding email sent successfully to ${emp.email} from hr.jattamkommerce@gmail.com!`
-            : `Credentials generated for ${emp.first_name}. Email dispatch pending — Gmail link ready below.`,
+            : `Credentials generated for ${emp.first_name}. The email could not be sent from hr.jattamkommerce@gmail.com. Please try again in a moment.`,
           data: res.data,
           emp
         });

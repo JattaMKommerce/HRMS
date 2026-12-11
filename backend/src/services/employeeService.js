@@ -765,7 +765,9 @@ class EmployeeService {
       email_error: emailResult?.error || null,
       activation_link: activationLink,
       app_download_url: appDownloadUrl,
-      gmail_compose_url: gmailComposeUrl,
+      // Emails go only from the HR Gmail account on the server, never from whoever is signed in to
+      // Gmail in this browser, so no "open in Gmail" link is offered.
+      gmail_compose_url: null,
       requires_activation: false,
       is_updated: isExistingUpdate
     };
@@ -869,7 +871,7 @@ class EmployeeService {
       email_error: emailResult.error || null,
       activation_link: activationLink,
       app_download_url: appDownloadUrl,
-      gmail_compose_url: emailResult.gmailComposeUrl
+      gmail_compose_url: null // sent from the HR Gmail on the server only
     };
   }
 
