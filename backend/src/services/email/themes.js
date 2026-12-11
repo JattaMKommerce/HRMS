@@ -1,79 +1,96 @@
 /**
- * Event "reactions" for emails: the mini poster at the top of each email (emoji, confetti row,
- * kicker, headline, colours). Every email picks the theme that matches what actually happened,
- * so an approval celebrates, a rejection stays calm and kind, and a farewell says thank you.
+ * Email themes: what the top of each email looks like for the event that happened.
  *
- * bg is a solid fallback colour (Outlook ignores gradients); grad is used where supported.
- * ink is the poster text colour; accent colours the button and details card edge.
+ * Every email shares one layout (layout.js); the theme picks the colour family, the hero
+ * illustration (a PNG in /email/hero/<key>.png, made by scripts/build-email-assets.js),
+ * the headline and the closing banner. An approval celebrates, a declined request stays calm
+ * and kind, a farewell says thank you.
  */
 
 const BRAND_BLUE = '#0A8FF5';
 
-const celebrate = { ink: '#FFFFFF', sub: 'rgba(255,255,255,.92)' };
-const calm = { ink: '#0B1736', sub: '#475569' };
-
-const THEMES = {
-  // People joining
-  welcome: { ...celebrate, kicker: 'Welcome aboard', emoji: '🎉', confetti: '🎊 ✨ 🥳 ✨ 🎊', bg: BRAND_BLUE, grad: 'linear-gradient(135deg,#0A8FF5 0%,#6D5DF6 55%,#EC4899 100%)', accent: BRAND_BLUE, headline: 'Yay! Welcome to the Team!' },
-  probation_confirmed: { ...celebrate, kicker: 'Confirmation', emoji: '🏅', confetti: '🎉 ✨ 👏 ✨ 🎉', bg: '#0EA5E9', grad: 'linear-gradient(135deg,#0EA5E9 0%,#6366F1 100%)', accent: '#4F46E5', headline: 'Congratulations, you are confirmed!' },
-  probation_extended: { ...calm, kicker: 'Probation update', emoji: '⏳', confetti: '', bg: '#FEF3C7', grad: 'linear-gradient(135deg,#FEF3C7 0%,#FDE68A 100%)', accent: '#B45309', headline: 'Your probation has been extended' },
-  anniversary: { ...celebrate, kicker: 'Work anniversary', emoji: '🏆', confetti: '🎉 🎂 ✨ 🎈 ✨ 🎂 🎉', bg: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED 0%,#DB2777 55%,#F59E0B 100%)', accent: '#7C3AED', headline: 'Happy Work Anniversary!' },
-
-  // People leaving
-  exit_started: { ...calm, kicker: 'Exit process', emoji: '🤝', confetti: '', bg: '#FFEDD5', grad: 'linear-gradient(135deg,#FFEDD5 0%,#FED7AA 100%)', accent: '#C2410C', headline: 'Your exit process has started' },
-  farewell: { ...celebrate, kicker: 'Farewell', emoji: '👋', confetti: '💐 🌟 🙏 🌟 💐', bg: '#F97316', grad: 'linear-gradient(135deg,#F59E0B 0%,#F97316 50%,#EC4899 100%)', accent: '#EA580C', headline: 'Thank you for everything!' },
-
-  // Leave
-  leave_approved: { ...celebrate, kicker: 'Leave approved', emoji: '🌴', confetti: '✅ ☀️ 🏖️ ☀️ ✅', bg: '#10B981', grad: 'linear-gradient(135deg,#10B981 0%,#059669 60%,#0EA5E9 100%)', accent: '#059669', headline: 'Approved! Enjoy your time off' },
-  leave_rejected: { ...calm, kicker: 'Leave request', emoji: '🗓️', confetti: '', bg: '#F1F5F9', grad: 'linear-gradient(135deg,#F8FAFC 0%,#E2E8F0 100%)', accent: '#475569', headline: 'An update on your leave request' },
-  leave_balance: { ...calm, kicker: 'Leave balance', emoji: '🧮', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'Your leave balance was updated' },
-
-  // Attendance
-  attendance_updated: { ...calm, kicker: 'Attendance', emoji: '🕘', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'Your attendance was updated' },
-  attendance_ok: { ...celebrate, kicker: 'Attendance correction', emoji: '✅', confetti: '🕘 ✨ 🕘', bg: '#14B8A6', grad: 'linear-gradient(135deg,#14B8A6 0%,#0EA5E9 100%)', accent: '#0D9488', headline: 'Correction approved' },
-  attendance_rejected: { ...calm, kicker: 'Attendance correction', emoji: '📋', confetti: '', bg: '#F1F5F9', grad: 'linear-gradient(135deg,#F8FAFC 0%,#E2E8F0 100%)', accent: '#475569', headline: 'About your attendance correction' },
-  attendance_late: { ...calm, kicker: 'Attendance', emoji: '⏰', confetti: '', bg: '#FEF3C7', grad: 'linear-gradient(135deg,#FEF9C3 0%,#FDE68A 100%)', accent: '#B45309', headline: 'You were marked late today' },
-
-  // Pay
-  payslip: { ...celebrate, kicker: 'Payroll', emoji: '💰', confetti: '💸 ✨ 🪙 ✨ 💸', bg: '#059669', grad: 'linear-gradient(135deg,#059669 0%,#10B981 50%,#0EA5E9 100%)', accent: '#059669', headline: 'Your payslip is ready!' },
-  salary_update: { ...celebrate, kicker: 'Payroll', emoji: '📈', confetti: '', bg: '#4F46E5', grad: 'linear-gradient(135deg,#4F46E5 0%,#0A8FF5 100%)', accent: '#4F46E5', headline: 'Your salary details were updated' },
-
-  // Expenses
-  expense_approved: { ...celebrate, kicker: 'Expense claim', emoji: '🧾', confetti: '✅ ✨ ✅', bg: '#10B981', grad: 'linear-gradient(135deg,#10B981 0%,#0EA5E9 100%)', accent: '#059669', headline: 'Your expense claim is approved' },
-  expense_update: { ...calm, kicker: 'Expense claim', emoji: '🧾', confetti: '', bg: '#F1F5F9', grad: 'linear-gradient(135deg,#F8FAFC 0%,#E2E8F0 100%)', accent: '#475569', headline: 'An update on your expense claim' },
-
-  // Documents and assets
-  documents_pending: { ...calm, kicker: 'Documents', emoji: '📄', confetti: '', bg: '#FFF7ED', grad: 'linear-gradient(135deg,#FFF7ED 0%,#FFEDD5 100%)', accent: '#C2410C', headline: 'A few documents are pending' },
-  document_verified: { ...celebrate, kicker: 'Documents', emoji: '✅', confetti: '📄 ✨ 📄', bg: '#10B981', grad: 'linear-gradient(135deg,#10B981 0%,#0EA5E9 100%)', accent: '#059669', headline: 'Your documents are verified' },
-  asset_assigned: { ...celebrate, kicker: 'Company asset', emoji: '💻', confetti: '', bg: '#0EA5E9', grad: 'linear-gradient(135deg,#0EA5E9 0%,#6366F1 100%)', accent: '#0284C7', headline: 'An asset is assigned to you' },
-  asset_returned: { ...calm, kicker: 'Company asset', emoji: '📦', confetti: '', bg: '#ECFDF5', grad: 'linear-gradient(135deg,#ECFDF5 0%,#D1FAE5 100%)', accent: '#059669', headline: 'Asset return recorded, thank you' },
-
-  // Performance and tasks
-  goal_assigned: { ...celebrate, kicker: 'New assignment', emoji: '🎯', confetti: '', bg: '#4F46E5', grad: 'linear-gradient(135deg,#4F46E5 0%,#0A8FF5 100%)', accent: '#4F46E5', headline: 'A new goal is assigned to you' },
-  review: { ...celebrate, kicker: 'Performance', emoji: '⭐', confetti: '✨ ⭐ ✨', bg: '#6366F1', grad: 'linear-gradient(135deg,#6366F1 0%,#8B5CF6 100%)', accent: '#6366F1', headline: 'Your performance review is ready' },
-  pip_started: { ...calm, kicker: 'Performance', emoji: '🧭', confetti: '', bg: '#F1F5F9', grad: 'linear-gradient(135deg,#F8FAFC 0%,#E2E8F0 100%)', accent: '#475569', headline: 'Your improvement plan' },
-  pip_closed: { ...celebrate, kicker: 'Performance', emoji: '🌟', confetti: '🎉 ✨ 👏 ✨ 🎉', bg: '#10B981', grad: 'linear-gradient(135deg,#10B981 0%,#0EA5E9 100%)', accent: '#059669', headline: 'Plan complete. Well done!' },
-  status_update: { ...calm, kicker: 'Employment record', emoji: '📋', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'Your employment record was updated' },
-
-  // Recruitment (to candidates)
-  recruit_screening: { ...celebrate, kicker: 'Application update', emoji: '⭐', confetti: '✨ 🎉 ✨', bg: BRAND_BLUE, grad: 'linear-gradient(135deg,#0A8FF5 0%,#22D3EE 100%)', accent: BRAND_BLUE, headline: "Great news, you're shortlisted!" },
-  recruit_interview: { ...celebrate, kicker: 'Interview invitation', emoji: '📅', confetti: '✨ 🤝 ✨', bg: '#6366F1', grad: 'linear-gradient(135deg,#6366F1 0%,#0A8FF5 100%)', accent: '#6366F1', headline: "You're invited to an interview" },
-  recruit_offer: { ...celebrate, kicker: 'Job offer', emoji: '🎁', confetti: '🎉 ✨ 🥳 ✨ 🎉', bg: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED 0%,#EC4899 60%,#F59E0B 100%)', accent: '#7C3AED', headline: "Congratulations, we'd love to have you!" },
-  recruit_hired: { ...celebrate, kicker: 'Welcome aboard', emoji: '🎉', confetti: '🎊 ✨ 🥳 ✨ 🎊', bg: BRAND_BLUE, grad: 'linear-gradient(135deg,#0A8FF5 0%,#6D5DF6 55%,#EC4899 100%)', accent: BRAND_BLUE, headline: 'Yay! Welcome to the Team!' },
-  recruit_rejected: { ...calm, kicker: 'Application update', emoji: '🤝', confetti: '', bg: '#F1F5F9', grad: 'linear-gradient(135deg,#F8FAFC 0%,#E2E8F0 100%)', accent: '#475569', headline: 'Thank you for your interest' },
-  recruit_update: { ...calm, kicker: 'Application update', emoji: '📬', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'An update on your application' },
-  application_received: { ...celebrate, kicker: 'Application received', emoji: '📨', confetti: '✨ 🙌 ✨', bg: BRAND_BLUE, grad: 'linear-gradient(135deg,#0A8FF5 0%,#6366F1 100%)', accent: BRAND_BLUE, headline: "We've got your application!" },
-
-  // Internal (to HR / sales)
-  hr_new_application: { ...calm, kicker: 'New applicant', emoji: '📥', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#EDE9FE 100%)', accent: BRAND_BLUE, headline: 'A new job application arrived' },
-  sales_new_lead: { ...calm, kicker: 'New demo request', emoji: '🔔', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#EDE9FE 100%)', accent: BRAND_BLUE, headline: 'A new demo request came in' },
-  demo_received: { ...celebrate, kicker: 'Demo request', emoji: '🚀', confetti: '✨ 🙌 ✨', bg: BRAND_BLUE, grad: 'linear-gradient(135deg,#0A8FF5 0%,#6366F1 100%)', accent: BRAND_BLUE, headline: 'Your demo request is in!' },
-
-  // Account
-  login_code: { ...calm, kicker: 'Sign-in', emoji: '🔐', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'Your sign-in code' },
-  general: { ...calm, kicker: 'Notification', emoji: '🔔', confetti: '', bg: '#E0F2FE', grad: 'linear-gradient(135deg,#E0F2FE 0%,#DBEAFE 100%)', accent: BRAND_BLUE, headline: 'You have an update' }
+/**
+ * Colour families. accent: buttons, kicker, rules (white text on it passes contrast).
+ * tint/grad: hero background. soft: icon chips and banner. line: tile borders.
+ * blob: the two colours of the illustration's background shape.
+ */
+const FAMILIES = {
+  brand:  { accent: '#0B6FCF', ink: '#0B1736', tint: '#EEF5FF', grad: 'linear-gradient(135deg,#F4F8FF 0%,#E6F0FF 55%,#EEF0FF 100%)', soft: '#EAF2FE', line: '#DCE6F5', blob: ['#CFE3FF', '#E4DCFF'], confetti: ['#0A8FF5', '#7C6CF2', '#F5B544', '#34C38F'] },
+  violet: { accent: '#5B45B0', ink: '#1E1640', tint: '#F4F1FF', grad: 'linear-gradient(135deg,#FAF8FF 0%,#EEE9FF 55%,#F7EEFF 100%)', soft: '#EFEBFD', line: '#E3DDF6', blob: ['#DDD3FF', '#F6D9F0'], confetti: ['#7C5CE6', '#EC6FB0', '#F5B544', '#0A8FF5'] },
+  green:  { accent: '#0B7A55', ink: '#0C2A20', tint: '#EDFAF3', grad: 'linear-gradient(135deg,#F5FDF9 0%,#E3F7EC 55%,#E8F6FB 100%)', soft: '#E3F5EC', line: '#D3EBDF', blob: ['#C9EEDB', '#D4ECFA'], confetti: ['#22B07D', '#0A8FF5', '#F5B544', '#7C6CF2'] },
+  amber:  { accent: '#A2520A', ink: '#2B1A06', tint: '#FFF7E8', grad: 'linear-gradient(135deg,#FFFCF5 0%,#FFF2D9 60%,#FFF6EA 100%)', soft: '#FDF0D9', line: '#F2E3C6', blob: ['#FFE3B0', '#FFEFD6'], confetti: ['#F5A524', '#F97316', '#0A8FF5', '#22B07D'] },
+  slate:  { accent: '#3F4C63', ink: '#101828', tint: '#F2F5F9', grad: 'linear-gradient(135deg,#FAFBFD 0%,#EEF2F7 60%,#F3F4F8 100%)', soft: '#EBEFF5', line: '#DFE5EE', blob: ['#DCE3EE', '#E8E6F1'], confetti: ['#94A3B8', '#A5B4FC', '#CBD5E1', '#93C5FD'] },
+  rose:   { accent: '#B4402A', ink: '#2E120B', tint: '#FFF2EC', grad: 'linear-gradient(135deg,#FFF9F6 0%,#FFEBDF 55%,#FFEFF3 100%)', soft: '#FCEAE1', line: '#F3DDD2', blob: ['#FFD5C2', '#FFD8E4'], confetti: ['#F97316', '#EC4899', '#F5B544', '#7C6CF2'] },
+  teal:   { accent: '#0B6F6A', ink: '#0B2524', tint: '#ECF9F7', grad: 'linear-gradient(135deg,#F5FCFB 0%,#E0F4F1 55%,#E8F3FB 100%)', soft: '#E1F3F0', line: '#D2E9E5', blob: ['#C7ECE6', '#D6E8FA'], confetti: ['#14B8A6', '#0A8FF5', '#F5B544', '#7C6CF2'] }
 };
 
-const theme = (key) => THEMES[key] || THEMES.general;
+/** t(family, art icon, kicker, headline, emoji, banner [icon, title, text], celebrate?) */
+function t(family, art, kicker, headline, emoji, banner, celebrate = false) {
+  return { family, ...FAMILIES[family], art, kicker, headline, emoji, celebrate, banner: banner && { icon: banner[0], title: banner[1], text: banner[2] } };
+}
 
-module.exports = { THEMES, theme, BRAND_BLUE };
+const THEMES = {
+  // Joining and growing
+  welcome: t('violet', 'party-popper', 'Welcome aboard', 'You’re Part of the Team!', '🎉', ['rocket', 'A new journey begins!', 'We’re looking forward to achieving great things together.'], true),
+  probation_confirmed: t('violet', 'badge-check', 'Confirmation', 'Congratulations, You’re Confirmed!', '🏅', ['sparkles', 'Onwards and upwards', 'Thank you for everything you have brought to the team so far.'], true),
+  probation_extended: t('amber', 'hourglass', 'Probation update', 'Your Probation Has Been Extended', '⏳', ['handshake', 'We’re in this together', 'Your manager and HR will support you with regular feedback.']),
+  anniversary: t('violet', 'trophy', 'Work anniversary', 'Happy Work Anniversary!', '🏆', ['cake', 'Here’s to many more', 'Thank you for your dedication, ideas and energy.'], true),
+
+  // Leaving
+  exit_started: t('rose', 'door-open', 'Exit process', 'Your Exit Process Has Started', '🤝', ['handshake', 'A smooth handover', 'HR will guide you through each step, one at a time.']),
+  farewell: t('rose', 'hand-heart', 'Farewell', 'Thank You for Everything!', '👋', ['sprout', 'Wishing you the very best', 'It has been a pleasure working with you. Our doors stay open.'], true),
+
+  // Leave
+  leave_approved: t('green', 'tree-palm', 'Leave approved', 'Approved! Enjoy Your Time Off', '🌴', ['sun', 'Rest well, recharge', 'Your work is covered. Enjoy the break.'], true),
+  leave_rejected: t('slate', 'calendar-x', 'Leave request', 'An Update on Your Leave Request', '🗓️', ['heart-handshake', 'We’re here to help', 'Talk to your manager or HR to plan dates that work.']),
+  leave_balance: t('brand', 'calculator', 'Leave balance', 'Your Leave Balance Was Updated', '🧮', ['calendar-days', 'Plan ahead', 'You can see your up-to-date balance any time in the app.']),
+
+  // Attendance
+  attendance_updated: t('brand', 'calendar-clock', 'Attendance', 'Your Attendance Was Updated', '🕘', ['clipboard-check', 'All records up to date', 'Let HR know if anything does not look right.']),
+  attendance_ok: t('teal', 'calendar-check', 'Attendance correction', 'Correction Approved', '✅', ['clipboard-check', 'All sorted', 'Your attendance record has been corrected.'], true),
+  attendance_rejected: t('slate', 'clipboard-check', 'Attendance correction', 'About Your Attendance Correction', '📋', ['heart-handshake', 'Happy to take another look', 'Reply to this email or speak to HR if something was missed.']),
+  attendance_late: t('amber', 'clock-alert', 'Attendance', 'You Were Marked Late Today', '⏰', ['coffee', 'It happens', 'If this is wrong, request a correction from the app.']),
+
+  // Pay
+  payslip: t('green', 'wallet', 'Payroll', 'Your Payslip Is Ready!', '💰', ['banknote', 'Thank you for your hard work', 'Review your payslip and tell HR if anything looks off.'], true),
+  salary_update: t('brand', 'trending-up', 'Payroll', 'Your Salary Details Were Updated', '📈', ['shield-check', 'Kept private and secure', 'Only you and HR can see your salary details.']),
+
+  // Documents, assets, expenses
+  documents_pending: t('amber', 'file-warning', 'Documents', 'A Few Documents Are Pending', '📄', ['file-check', 'Almost there', 'Upload them from My Documents in the app.']),
+  document_verified: t('green', 'file-check', 'Documents', 'Your Documents Are Verified', '✅', ['shield-check', 'Your file is complete', 'Thank you for sending everything we needed.'], true),
+  asset_assigned: t('brand', 'laptop', 'Company asset', 'An Asset Is Assigned to You', '💻', ['shield-check', 'Look after it well', 'Tell HR straight away if it is lost or damaged.']),
+  asset_returned: t('teal', 'package-check', 'Company asset', 'Asset Return Recorded', '📦', ['clipboard-check', 'All squared away', 'Thank you for returning it.']),
+  expense_approved: t('green', 'receipt', 'Expense claim', 'Your Expense Claim Is Approved', '🧾', ['banknote', 'On its way', 'It will be reimbursed as per company policy.'], true),
+  expense_update: t('slate', 'receipt', 'Expense claim', 'An Update on Your Expense Claim', '🧾', ['heart-handshake', 'Questions?', 'Reply to this email or speak to HR.']),
+
+  // Performance and tasks
+  goal_assigned: t('brand', 'target', 'New assignment', 'A New Goal Is Assigned to You', '🎯', ['rocket', 'You’ve got this', 'Track your progress any time under My Performance.']),
+  review: t('violet', 'star', 'Performance', 'Your Performance Review Is Ready', '⭐', ['trending-up', 'Keep growing', 'Read it in the app and add your comments.'], true),
+  pip_started: t('slate', 'compass', 'Performance', 'Your Improvement Plan', '🧭', ['heart-handshake', 'Here to support you', 'Your manager and HR will meet you regularly along the way.']),
+  pip_closed: t('green', 'medal', 'Performance', 'Plan Complete. Well Done!', '🌟', ['sparkles', 'Great effort', 'Keep up the excellent work.'], true),
+  status_update: t('brand', 'user-check', 'Employment record', 'Your Employment Record Was Updated', '📋', ['clipboard-check', 'Questions?', 'HR is happy to explain anything about your record.']),
+
+  // Recruitment (candidates)
+  recruit_screening: t('brand', 'sparkles', 'Application update', 'Great News, You’re Shortlisted!', '⭐', ['calendar-days', 'What happens next', 'We will be in touch soon with the next step.'], true),
+  recruit_interview: t('violet', 'calendar-check', 'Interview invitation', 'You’re Invited to an Interview', '📅', ['handshake', 'We look forward to meeting you', 'Reply to this email to confirm or suggest another time.'], true),
+  recruit_offer: t('violet', 'gift', 'Job offer', 'We’d Love to Have You on Board!', '🎁', ['rocket', 'An exciting step', 'Reply to this email with any questions about the offer.'], true),
+  recruit_hired: t('violet', 'party-popper', 'Welcome aboard', 'You’re Part of the Team!', '🎉', ['rocket', 'A new journey begins!', 'Your onboarding details will follow shortly.'], true),
+  recruit_rejected: t('slate', 'handshake', 'Application update', 'Thank You for Your Interest', '🤝', ['compass', 'Keep in touch', 'New roles open often. We would be glad to hear from you again.']),
+  recruit_update: t('brand', 'mail-open', 'Application update', 'An Update on Your Application', '📬', ['calendar-days', 'What happens next', 'We will keep you posted at every step.']),
+  application_received: t('brand', 'send', 'Application received', 'We’ve Got Your Application!', '📨', ['calendar-days', 'What happens next', 'Our team reviews every application and replies within a few working days.'], true),
+
+  // Internal alerts
+  hr_new_application: t('brand', 'inbox', 'New applicant', 'A New Job Application Arrived', '📥', null),
+  sales_new_lead: t('brand', 'bell', 'New demo request', 'A New Demo Request Came In', '🔔', null),
+  demo_received: t('brand', 'rocket', 'Demo request', 'Your Demo Request Is In!', '🚀', ['calendar-days', 'What happens next', 'Our team will contact you within one working day.'], true),
+
+  // Account
+  login_code: t('brand', 'lock-keyhole', 'Sign-in', 'Your Sign-in Code', '🔐', null),
+  general: t('brand', 'bell', 'Notification', 'You Have an Update', '🔔', null)
+};
+
+function theme(key) {
+  return THEMES[key] || THEMES.general;
+}
+
+module.exports = { THEMES, FAMILIES, theme, BRAND_BLUE };

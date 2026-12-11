@@ -60,18 +60,6 @@ const BUTTON = {
   anniversary: 'Open the app'
 };
 
-/** A gentle second line under the notification text, where the event calls for one. */
-const AFTER = {
-  leave_rejected: 'We know this may not be the answer you hoped for. If you would like to talk it through or plan different dates, your manager and HR are happy to help.',
-  attendance_rejected: 'If you think something was missed, reply to this email or speak to HR, and we will look at it again together.',
-  pip_started: 'This plan is here to support you. Your manager and HR will meet you regularly, and you are always welcome to ask for help along the way.',
-  exit_started: 'Thank you for your time with us. We will make the handover as smooth as we can.',
-  farewell: 'It has been a pleasure working with you. We wish you every success in what comes next, and our doors stay open.',
-  anniversary: 'Thank you for your dedication, your ideas and everything you bring to the team. Here is to the year ahead!',
-  probation_confirmed: 'Thank you for everything you have contributed so far. We are glad to have you with us.',
-  payslip: 'Please review it and let HR know if anything looks wrong.'
-};
-
 function enabled() {
   return String(process.env.EMPLOYEE_EVENT_EMAILS || 'on').toLowerCase() !== 'off';
 }
@@ -122,8 +110,7 @@ async function deliver(orgId, userId, event, { title, message, actionUrl, email:
     greeting: first ? `Hi ${first},` : 'Hello,',
     paragraphs: [message].filter(Boolean),
     details: { title: 'Details', rows: rowsOut },
-    cta: { label: BUTTON[event] || 'Open JMK HRMS', url },
-    after: AFTER[event] ? [AFTER[event]] : []
+    cta: { label: BUTTON[event] || 'Open JMK HRMS', url }
   });
 }
 

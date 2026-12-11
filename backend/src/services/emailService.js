@@ -102,6 +102,29 @@ class EmailService {
     return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v)) };
   }
 
+  /** Joining date, department, designation and manager for the welcome email ([] when unknown). */
+  async joiningDetails(organizationId, employeeCode) {
+    if (!employeeCode) return [];
+    try {
+      const db = require('../config/db');
+      const [[e]] = await db.query(
+        `SELECT DATE_FORMAT(e.joining_date, '%Y-%m-%d') AS joining_date, d.name AS department, g.name AS designation,
+                TRIM(CONCAT(COALESCE(m.first_name, ''), ' ', COALESCE(m.last_name, ''))) AS manager
+           FROM employees e
+           LEFT JOIN departments d ON d.id = e.department_id
+           LEFT JOIN designations g ON g.id = e.designation_id
+           LEFT JOIN employees m ON m.id = e.reporting_manager_id
+          WHERE e.employee_code = ? ${organizationId ? 'AND e.organization_id = ?' : ''} LIMIT 1`,
+        organizationId ? [employeeCode, organizationId] : [employeeCode]);
+      if (!e) return [];
+      const date = e.joining_date ? new Date(`${e.joining_date}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
+      return [['Joining date', date], ['Department', e.department], ['Designation', e.designation], ['Reporting manager', e.manager]]
+        .filter(([, v]) => v);
+    } catch (err) {
+      return [];
+    }
+  }
+
   /** One-time sign-in code. Returns true when the mail was accepted by the SMTP server. */
   async sendLoginCode(to, code, name) {
     const transporter = this.getTransporter();
@@ -354,7 +377,8 @@ class EmailService {
     const signoff = parts.length > 1 && /^(regards|warm regards|best|thanks|thank you|sincerely|cheers)/i.test(parts[parts.length - 1]) ? parts.pop() : '';
     return renderEmail({
       event, audience: 'candidate', brand, title: subject,
-      poster: { sub: subject },
+      // The role under the greeting reads better than repeating the subject line.
+      poster: { sub: (() => { const r = (details || []).find(x => /^role$/i.test(x[0])); return r ? `${r[1]} · ${brand.company}` : subject; })() },
       greeting, paragraphs: parts,
       details: details && details.length ? { title: event === 'recruit_interview' ? 'Interview details' : 'Your application', rows: details } : null,
       secondary: event === 'recruit_rejected' ? [{ label: 'See other openings', url: process.env.CAREERS_URL || 'https://jattamkommerce.com/careers.html' }] : [],
@@ -410,23 +434,29 @@ class EmailService {
     const firstName = String(employeeName || '').trim().split(/\s+/)[0] || 'there';
     const brand = await this.brandFor(organizationId, { company: organizationName });
 
+    const joining = await this.joiningDetails(organizationId, employeeCode);
     const mail = renderEmail({
       event: 'welcome', audience: 'employee', brand,
       title: `Welcome to ${organizationName}`,
       preheader: `Your JMK HRMS account is ready. Employee ID ${employeeCode}.`,
-      poster: { sub: `We're so happy you're joining ${organizationName}.` },
-      greeting: `Dear ${employeeName},`,
-      paragraphs: [`Welcome to ${organizationName}! Your official employee profile and HRMS account are ready. Use the details below to sign in on your phone or computer.`],
-      details: {
-        title: 'Your sign-in details',
-        rows: [
-          ['Name', employeeName],
-          ['Employee ID', employeeCode, { mono: true }],
-          ['Login email', toEmail],
-          ['Temporary password', temporaryPassword || '(provided by HR)', temporaryPassword ? { mono: true, highlight: true } : {}],
-          ['Web portal', `${portal}/login`, { link: `${portal}/login` }]
-        ]
-      },
+      poster: { sub: `We’re excited to have you join ${organizationName}. Your skills and perspective will add great value to our journey ahead.` },
+      greeting: `Hi ${firstName},`,
+      paragraphs: [`Your official employee profile and HRMS account are ready. Use the details below to sign in on your phone or computer.`],
+      details: [
+        joining.length ? { title: 'Your joining details', icon: 'user', rows: joining } : null,
+        {
+          title: 'Your sign-in details',
+          icon: 'key-round',
+          rows: [
+            ['Employee ID', employeeCode, { mono: true }],
+            ['Temporary password', temporaryPassword || '(provided by HR)', temporaryPassword ? { mono: true, highlight: true } : {}],
+            ['Login email', toEmail, { full: true }],
+            ['Web portal', `${portal}/login`, { link: `${portal}/login` }]
+          ]
+        }
+      ].filter(Boolean),
+      cta: { label: 'Explore Your HRMS Portal', url: `${portal}/login` },
+      ctaNote: 'Complete your profile, upload documents, and get started with your onboarding.',
       steps: {
         title: 'Get started in 3 steps',
         items: [
@@ -435,7 +465,6 @@ class EmailService {
           'Create your own password when asked. You cannot continue until you do.'
         ]
       },
-      cta: { label: 'Sign in to JMK HRMS', url: `${portal}/login` },
       secondary: [
         { label: 'Download Android app', url: `${portal}/jmk-hrms.apk` },
         { label: 'iPhone setup', url: `${resolvedDownloadUrl}?os=ios` }
@@ -445,7 +474,7 @@ class EmailService {
         text: 'Keep your password private. HR will never ask for it. If the app does not open, set your password here instead: ' + activationLink
       },
       after: [`App setup guide: ${resolvedDownloadUrl}`],
-      signoff: `Welcome once again, ${firstName}. We are glad to have you with us!\n\nWarm regards,\nHR Team, ${organizationName}`
+      signoff: `Warm regards,\nHR & People Operations Team\n${brand.company === organizationName && organizationName === 'Jatta M Kommerce' ? 'Jatta M Kommerce Pvt. Ltd.' : organizationName}`
     });
     const textContent = mail.text;
 

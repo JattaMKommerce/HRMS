@@ -1,21 +1,29 @@
-const { theme, BRAND_BLUE } = require('./themes');
+const { theme } = require('./themes');
 
 /**
- * The one email design used by every email the HRMS sends: branded header line, an event poster
- * (see themes.js), structured content, a details card, buttons, and the company footer with the logo.
+ * The one email design used by every email the HRMS sends.
+ *
+ *   logo header → hero (kicker, serif headline, greeting, illustration) → message → details as
+ *   icon tiles → main button → steps / notes → closing banner → sign-off → footer with the logo,
+ *   tagline and contact icons.
+ *
  * Table layout with inline styles so it renders the same in Gmail, Outlook, Apple Mail and phones.
- * Every value is escaped; pass { html } only for markup written in code (never user input).
+ * Images (logo, icons, illustrations) are PNGs served from the HRMS site under /email/, made by
+ * scripts/build-email-assets.js. Every value is escaped; pass { html } only for markup written in
+ * code (never user input).
  */
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const INK = '#0B1736';
-const BODY = '#334155';
-const MUTED = '#64748B';
-const LINE = '#E2E8F0';
-const PAGE = '#EEF3F9';
+const SANS = "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const SERIF = "'Lora',Georgia,'Times New Roman',serif";
+const BODY = '#3B4256';
+const MUTED = '#6B7287';
+const PAGE = '#F1F0F7';
 
 const appUrl = () => (process.env.APP_URL || 'https://hrms.jattamkommerce.com').replace(/\/+$/, '');
-const logoUrl = () => process.env.EMAIL_LOGO_URL || `${appUrl()}/email/jatta-logo.png`;
+const assetBase = () => (process.env.EMAIL_ASSET_URL || `${appUrl()}/email`).replace(/\/+$/, '');
+const logoUrl = () => process.env.EMAIL_LOGO_URL || `${assetBase()}/jatta-logo.png`;
+const iconUrl = (family, name) => `${assetBase()}/icons/${family}/${name}.png`;
+const heroUrl = (key) => `${assetBase()}/hero/${key}.png`;
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const html = (v) => (v && typeof v === 'object' && 'html' in v ? v.html : esc(v).replace(/\n/g, '<br>'));
@@ -24,10 +32,12 @@ const safeUrl = (u) => (/^(https?:|mailto:|tel:)/i.test(String(u || '')) ? Strin
 
 const DEFAULT_BRAND = {
   company: 'Jatta M Kommerce',
+  legalName: 'Jatta M Kommerce Pvt. Ltd.',
+  tagline: 'AI Technology Company & SaaS Platforms',
   team: 'HR Team',
   website: 'https://jattamkommerce.com',
   email: 'hr.jattamkommerce@gmail.com',
-  address: ''
+  address: 'Regus, Unit 2201A, 22nd Floor, World Trade Center, Brigade Gateway, Malleswaram (W), Bangalore 560055'
 };
 
 const REASONS = {
@@ -38,96 +48,213 @@ const REASONS = {
   account: () => 'You are receiving this because someone tried to sign in to your JMK HRMS account.'
 };
 
-function button({ label, url }, color, { outline = false } = {}) {
-  const bg = outline ? '#FFFFFF' : color;
-  const fg = outline ? color : '#FFFFFF';
-  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="display:inline-table;margin:4px 4px;"><tr>
-    <td bgcolor="${bg}" style="border-radius:12px;background:${bg};${outline ? `border:1.5px solid ${color};` : ''}">
-      <a href="${esc(safeUrl(url))}" target="_blank" style="display:inline-block;padding:13px 26px;font-family:${FONT};font-size:15px;font-weight:700;line-height:1.2;color:${fg};text-decoration:none;border-radius:12px;">${esc(label)}</a>
+/** Detail label → icon. First match wins, so the specific rules come first. */
+const LABEL_ICONS = [
+  [/password|sign-in code|otp/i, 'key-round'],
+  [/e-?mail|login|sent from/i, 'mail'],
+  [/employee id|reference|\bid\b|code/i, 'id-card'],
+  [/portal|website|url/i, 'globe'],
+  [/link|resume|portfolio|linkedin/i, 'link'],
+  [/joining|joined|date|day|when|from|until|last working/i, 'calendar'],
+  [/time|slot|valid/i, 'clock'],
+  [/depart/i, 'layers'],
+  [/designation|role|position|job/i, 'briefcase'],
+  [/manager|reporting|interviewer/i, 'user-round'],
+  [/type|mode/i, 'video'],
+  [/where|location|address|city/i, 'map-pin'],
+  [/milestone|rating|score/i, 'trophy'],
+  [/pay|salary|amount|ctc|expected/i, 'indian-rupee'],
+  [/stage|status|priority/i, 'flag'],
+  [/phone|mobile/i, 'smartphone'],
+  [/company|organi|segment|industry|team size/i, 'building-2'],
+  [/notice/i, 'hourglass'],
+  [/message|note|summary|cover|interest|next action/i, 'file-text'],
+  [/name|employee|candidate/i, 'user']
+];
+const iconFor = (label) => (LABEL_ICONS.find(([re]) => re.test(String(label))) || [null, 'hash'])[1];
+
+/** Every icon the layout can ask for (the asset script renders these for each colour family). */
+const ICON_NAMES = [...new Set([
+  ...LABEL_ICONS.map(r => r[1]), 'hash', 'clipboard-check', 'list-checks', 'globe', 'mail',
+  ...Object.values(require('./themes').THEMES).map(x => x.banner && x.banner.icon).filter(Boolean)
+])];
+
+const img = (src, size, alt = '') =>
+  `<img src="${esc(src)}" width="${size}" height="${size}" alt="${esc(alt)}" style="display:block;width:${size}px;height:${size}px;border:0;">`;
+
+function chip(t, icon, size = 44, iconSize = 22) {
+  const pad = Math.round((size - iconSize) / 2);
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td width="${size}" height="${size}" bgcolor="${t.soft}" align="center" valign="middle"
+    style="width:${size}px;height:${size}px;padding:${pad}px;border-radius:${Math.round(size * 0.3)}px;background:${t.soft};box-sizing:border-box;">${img(iconUrl(t.family, icon), iconSize)}</td></tr></table>`;
+}
+
+function button({ label, url }, t, { outline = false, arrow = true } = {}) {
+  const bg = outline ? '#FFFFFF' : t.accent;
+  const fg = outline ? t.accent : '#FFFFFF';
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="display:inline-table;margin:5px;"><tr>
+    <td bgcolor="${bg}" align="center" style="border-radius:14px;background:${bg};${outline ? `border:1.5px solid ${t.line};` : ''}">
+      <a href="${esc(safeUrl(url))}" target="_blank" style="display:inline-block;padding:${outline ? '12px 24px' : '17px 40px'};font-family:${SANS};font-size:${outline ? 14.5 : 17}px;font-weight:650;line-height:1.2;color:${fg};text-decoration:none;border-radius:14px;white-space:nowrap;" class="btn">${esc(label)}${arrow && !outline ? ' &nbsp;&rarr;' : ''}</a>
     </td></tr></table>`;
 }
 
-function poster(t, p) {
+function hero(t, key, p, greeting) {
   const kicker = p.kicker ?? t.kicker;
   const headline = p.headline ?? t.headline;
-  const emoji = p.emoji ?? t.emoji;
-  const confetti = p.confetti ?? t.confetti;
-  const pillBg = t.ink === '#FFFFFF' ? 'rgba(255,255,255,.22)' : 'rgba(11,23,54,.07)';
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${t.bg}"
-      style="width:100%;border-radius:18px;background-color:${t.bg};background-image:${t.grad};">
-    <tr><td align="center" style="padding:26px 22px 30px;font-family:${FONT};">
-      ${confetti ? `<div style="font-size:20px;line-height:1;letter-spacing:6px;margin:0 0 10px;">${esc(confetti)}</div>` : ''}
-      <div style="font-size:52px;line-height:1.1;margin:0 0 12px;">${esc(emoji)}</div>
-      <div style="display:inline-block;padding:5px 12px;border-radius:999px;background:${pillBg};color:${t.ink};font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;">${esc(kicker)}</div>
-      <h1 class="poster-title" style="margin:14px 0 6px;font-family:${FONT};font-size:28px;line-height:1.25;font-weight:800;color:${t.ink};letter-spacing:-.3px;">${esc(headline)}</h1>
-      ${p.sub ? `<p style="margin:0;font-size:15px;line-height:1.5;color:${t.sub};">${html(p.sub)}</p>` : ''}
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${t.tint}"
+      style="width:100%;background-color:${t.tint};background-image:${t.grad};">
+    <tr><td style="padding:0;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="rtl" style="width:100%;">
+        <tr>
+          <td class="hero-art" dir="ltr" width="220" align="center" valign="middle" style="width:220px;padding:28px 26px 28px 0;">
+            <img src="${esc(heroUrl(key))}" width="200" height="200" alt="" style="display:block;width:200px;height:200px;border:0;margin:0 auto;">
+          </td>
+          <td class="hero-text" dir="ltr" align="left" valign="middle" style="padding:40px 10px 40px 40px;text-align:left;">
+            <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:${t.accent};">${esc(kicker)}</p>
+            <h1 class="hero-title" style="margin:0;font-family:${SERIF};font-size:38px;line-height:1.15;font-weight:600;color:${t.ink};letter-spacing:-.3px;">${esc(headline)}</h1>
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 18px;"><tr><td width="56" height="3" bgcolor="${t.accent}" style="width:56px;height:3px;line-height:3px;font-size:0;border-radius:2px;background:${t.accent};">&nbsp;</td></tr></table>
+            ${greeting ? `<p style="margin:0 0 6px;font-family:${SERIF};font-size:22px;font-weight:700;color:${t.ink};">${esc(greeting)}</p>` : ''}
+            ${p.sub ? `<p style="margin:0;font-family:${SANS};font-size:15px;line-height:1.6;color:${BODY};">${html(p.sub)}</p>` : ''}
+          </td>
+        </tr>
+      </table>
     </td></tr>
   </table>`;
 }
 
-function detailsCard(details, accent) {
-  if (!details || !details.rows || !details.rows.length) return '';
+function tile(t, [label, value, opt = {}]) {
+  let v;
+  if (opt.big) v = `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:${t.ink};">${html(value)}</span>`;
+  else if (opt.highlight) v = `<span style="display:inline-block;padding:4px 10px;border-radius:8px;background:#FFF4D6;border:1px solid #F6DE9C;color:#7A4B00;font-family:${opt.mono ? "'SFMono-Regular',Menlo,Consolas,monospace" : SERIF};">${html(value)}</span>`;
+  else if (opt.link) v = `<a href="${esc(safeUrl(opt.link))}" target="_blank" style="color:${t.accent};text-decoration:none;">${html(value)}</a>`;
+  else v = html(value);
+  const valueFont = opt.mono && !opt.highlight ? "'SFMono-Regular',Menlo,Consolas,monospace" : SERIF;
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF"
+      style="width:100%;background:#FFFFFF;border:1px solid ${t.line};border-radius:16px;">
+    <tr>
+      <td width="64" valign="middle" style="width:64px;padding:14px 0 14px 16px;">${chip(t, opt.icon || iconFor(label))}</td>
+      <td valign="middle" style="padding:14px 16px 14px 14px;word-break:break-word;overflow-wrap:anywhere;">
+        <p style="margin:0 0 3px;font-family:${SANS};font-size:13px;color:${MUTED};">${esc(label)}</p>
+        <p style="margin:0;font-family:${valueFont};font-size:${opt.big ? 30 : 17}px;line-height:1.35;font-weight:700;color:${t.ink};">${v}</p>
+      </td>
+    </tr>
+  </table>`;
+}
+
+function detailsPanel(details, t) {
+  if (!details || !details.rows) return '';
   const rows = details.rows.filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '');
   if (!rows.length) return '';
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
-      style="width:100%;margin:22px 0 4px;border:1px solid ${LINE};border-left:4px solid ${accent};border-radius:12px;background:#F8FAFC;">
-    ${details.title ? `<tr><td colspan="2" style="padding:14px 18px 4px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${MUTED};">${esc(details.title)}</td></tr>` : ''}
-    ${rows.map(([label, value, opt = {}], i) => `<tr>
-      <td class="stack" width="38%" valign="top" style="padding:${i === 0 && !details.title ? 14 : 8}px 10px 8px 18px;font-family:${FONT};font-size:13px;color:${MUTED};">${esc(label)}</td>
-      <td class="stack" valign="top" style="padding:${i === 0 && !details.title ? 14 : 8}px 18px 8px 10px;font-family:${opt.mono ? "'SFMono-Regular',Menlo,Consolas,monospace" : FONT};font-size:${opt.big ? 26 : 14}px;font-weight:${opt.big ? 800 : 650};letter-spacing:${opt.big ? '6px' : 'normal'};color:${INK};word-break:break-word;">
-        ${opt.highlight ? `<span style="display:inline-block;padding:3px 9px;border-radius:6px;background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;">${html(value)}</span>` : opt.link ? `<a href="${esc(safeUrl(opt.link))}" style="color:${accent};text-decoration:none;">${html(value)}</a>` : html(value)}
-      </td></tr>`).join('')}
-    <tr><td colspan="2" style="height:8px;line-height:8px;font-size:0;">&nbsp;</td></tr>
+  // Two tiles per line; long values, links and codes take a whole line.
+  const wide = ([l, v, o = {}]) => /e-?mail/i.test(l) || o.full || o.big || o.link || plain(v).length > (o.highlight ? 16 : 26);
+  const lines = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (wide(rows[i]) || i === rows.length - 1 || wide(rows[i + 1])) lines.push([rows[i]]);
+    else { lines.push([rows[i], rows[i + 1]]); i++; }
+  }
+  const title = details.title || 'Details';
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${t.tint}"
+      style="width:100%;margin:26px 0 6px;background:${t.tint};border-radius:22px;">
+    <tr><td style="padding:20px 20px 8px;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+        <td valign="middle" style="padding-right:12px;">${chip({ ...t, soft: '#FFFFFF' }, details.icon || 'clipboard-check', 38, 18)}</td>
+        <td valign="middle" style="font-family:${SERIF};font-size:13.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${t.ink};">${esc(title)}</td>
+      </tr></table>
+    </td></tr>
+    ${lines.map(line => `<tr><td style="padding:6px 20px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;"><tr>
+        ${line.length === 1
+          ? `<td class="tile" valign="top">${tile(t, line[0])}</td>`
+          : `<td class="tile" width="50%" valign="top" style="width:50%;padding-right:6px;">${tile(t, line[0])}</td><td class="tile tile2" width="50%" valign="top" style="width:50%;padding-left:6px;">${tile(t, line[1])}</td>`}
+      </tr></table>
+    </td></tr>`).join('')}
+    <tr><td style="height:14px;line-height:14px;font-size:0;">&nbsp;</td></tr>
   </table>`;
 }
 
-function stepsBlock(steps, accent) {
+function stepsPanel(steps, t) {
   if (!steps || !steps.items || !steps.items.length) return '';
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:22px 0 0;">
-    ${steps.title ? `<tr><td colspan="2" style="padding:0 0 8px;font-family:${FONT};font-size:15px;font-weight:800;color:${INK};">${esc(steps.title)}</td></tr>` : ''}
-    ${steps.items.map((s, i) => `<tr>
-      <td width="34" valign="top" style="padding:6px 0;"><div style="width:26px;height:26px;border-radius:13px;background:${accent};color:#fff;font-family:${FONT};font-size:13px;font-weight:800;line-height:26px;text-align:center;">${i + 1}</div></td>
-      <td valign="top" style="padding:8px 0 6px;font-family:${FONT};font-size:14.5px;line-height:1.55;color:${BODY};">${html(s)}</td>
-    </tr>`).join('')}
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:26px 0 0;border:1px solid ${t.line};border-radius:20px;">
+    <tr><td style="padding:20px 22px 6px;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+        <td valign="middle" style="padding-right:12px;">${chip(t, 'list-checks', 38, 18)}</td>
+        <td valign="middle" style="font-family:${SERIF};font-size:18px;font-weight:700;color:${t.ink};">${esc(steps.title || 'Next steps')}</td>
+      </tr></table>
+    </td></tr>
+    ${steps.items.map((s, i) => `<tr><td style="padding:8px 22px ${i === steps.items.length - 1 ? 20 : 8}px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+        <td width="40" valign="top" style="width:40px;"><div style="width:28px;height:28px;border-radius:14px;background:${t.accent};color:#FFFFFF;font-family:${SANS};font-size:13px;font-weight:700;line-height:28px;text-align:center;">${i + 1}</div></td>
+        <td valign="top" style="padding-top:4px;font-family:${SANS};font-size:14.5px;line-height:1.6;color:${BODY};">${html(s)}</td>
+      </tr></table>
+    </td></tr>`).join('')}
   </table>`;
 }
 
-function noteBlock(note) {
+function notePanel(note) {
   if (!note || !note.text) return '';
-  const tone = { warn: ['#FFFBEB', '#FDE68A', '#92400E'], ok: ['#ECFDF5', '#A7F3D0', '#065F46'], info: ['#EFF6FF', '#BFDBFE', '#1E3A8A'] }[note.tone || 'info'];
+  const tone = { warn: ['#FFF8E6', '#F6E2B0', '#7A4B00'], ok: ['#EAF8F1', '#BFE8D3', '#0B5A3F'], info: ['#EEF4FF', '#CFDDFB', '#1E3A7A'] }[note.tone || 'info'] || ['#EEF4FF', '#CFDDFB', '#1E3A7A'];
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:22px 0 0;">
-    <tr><td style="padding:14px 16px;border-radius:12px;background:${tone[0]};border:1px solid ${tone[1]};font-family:${FONT};font-size:14px;line-height:1.55;color:${tone[2]};">${html(note.text)}</td></tr>
+    <tr><td style="padding:15px 18px;border-radius:14px;background:${tone[0]};border:1px solid ${tone[1]};font-family:${SANS};font-size:14px;line-height:1.6;color:${tone[2]};word-break:break-word;overflow-wrap:anywhere;">${html(note.text)}</td></tr>
   </table>`;
+}
+
+function bannerPanel(b, t) {
+  if (!b || !b.title) return '';
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${t.tint}"
+      style="width:100%;margin:28px 0 0;background-color:${t.tint};background-image:${t.grad};border-radius:20px;">
+    <tr>
+      <td width="72" valign="middle" align="center" style="width:72px;padding:20px 0 20px 22px;">${img(iconUrl(t.family, b.icon || 'sparkles'), 34)}</td>
+      <td width="1" style="width:1px;padding:22px 0;"><div style="width:1px;height:44px;background:${t.line};"></div></td>
+      <td valign="middle" style="padding:18px 22px;">
+        <p style="margin:0 0 4px;font-family:${SERIF};font-size:19px;font-weight:700;color:${t.ink};">${esc(b.title)}</p>
+        ${b.text ? `<p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.55;color:${BODY};">${esc(b.text)}</p>` : ''}
+      </td>
+    </tr>
+  </table>`;
+}
+
+function signoffBlock(signoff, t) {
+  const lines = plain(signoff).split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return '';
+  const [first, second, ...rest] = lines;
+  return `<p style="margin:30px 0 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${BODY};">${esc(first)}</p>
+    ${second ? `<p style="margin:2px 0 0;font-family:${SERIF};font-size:18px;font-weight:700;color:${t.ink};">${esc(second)}</p>` : ''}
+    ${rest.length ? `<p style="margin:2px 0 0;font-family:${SANS};font-size:14.5px;line-height:1.6;color:${MUTED};">${rest.map(esc).join('<br>')}</p>` : ''}`;
 }
 
 /**
  * Build an email. Returns { html, text }.
- * opts: { event, title, preheader, poster: { headline, sub, kicker, emoji, confetti }, greeting,
- *         paragraphs: [], details: { title, rows: [[label, value, { mono, highlight, big, link }]] },
- *         cta: { label, url }, secondary: [{ label, url }], steps: { title, items: [] },
- *         note: { tone: 'info'|'warn'|'ok', text }, after: [], signoff, audience, brand }
+ * opts: { event, title, preheader, poster: { headline, sub, kicker }, greeting,
+ *         paragraphs: [], details (one panel or a list): { title, icon, rows: [[label, value, { mono, highlight, big, link, full, icon }]] },
+ *         cta: { label, url }, ctaNote, secondary: [{ label, url }], steps: { title, items: [] },
+ *         note: { tone: 'info'|'warn'|'ok', text }, after: [], banner: { icon, title, text } | false,
+ *         signoff, audience, brand }
  */
 function renderEmail(opts = {}) {
-  const t = theme(opts.event);
-  const accent = t.accent || BRAND_BLUE;
+  const key = opts.event && require('./themes').THEMES[opts.event] ? opts.event : 'general';
+  const t = theme(key);
   const brand = { ...DEFAULT_BRAND, ...(opts.brand || {}) };
+  const ours = brand.company === DEFAULT_BRAND.company;
+  const legal = (ours && brand.legalName) || brand.company;
+  const tagline = ours ? brand.tagline : brand.tagline !== DEFAULT_BRAND.tagline ? brand.tagline : '';
+  const address = brand.address || (ours ? DEFAULT_BRAND.address : '');
   const p = opts.poster || {};
   const headline = p.headline ?? t.headline;
   const paragraphs = (opts.paragraphs || []).filter(x => x !== null && x !== undefined && x !== '');
   const after = (opts.after || []).filter(Boolean);
-  const signoff = opts.signoff ?? `Warm regards,\n${brand.team}, ${brand.company}`;
+  const signoff = opts.signoff ?? `Warm regards,\n${brand.team}\n${legal}`;
+  const banner = opts.banner === false ? null : (opts.banner || t.banner);
   const reason = (REASONS[opts.audience] || REASONS.employee)(brand);
   const website = brand.website ? brand.website.replace(/\/+$/, '') : '';
   const websiteLabel = website.replace(/^https?:\/\//, '');
-  const P = (x) => `<p style="margin:0 0 14px;font-family:${FONT};font-size:15.5px;line-height:1.65;color:${BODY};">${html(x)}</p>`;
+  const P = (x) => `<p style="margin:0 0 15px;font-family:${SANS};font-size:15.5px;line-height:1.7;color:${BODY};">${html(x)}</p>`;
+  const year = new Date().getFullYear();
 
-  const buttons = [
-    opts.cta ? button(opts.cta, accent) : '',
-    ...(opts.secondary || []).map(s => button(s, accent, { outline: true }))
-  ].filter(Boolean).join('');
+  const secondary = (opts.secondary || []).map(s => button(s, t, { outline: true })).join('');
+  const footIcon = (href, icon, alt) => `<td style="padding-left:8px;"><a href="${esc(safeUrl(href))}" target="_blank" style="text-decoration:none;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;border:1px solid #D9DCE6;border-radius:10px;padding:9px;box-sizing:border-box;">${img(iconUrl('slate', icon), 18, alt)}</td></tr></table></a></td>`;
 
   const htmlDoc = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -135,51 +262,74 @@ function renderEmail(opts = {}) {
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>${esc(opts.title || headline)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <style>
   body{margin:0;padding:0;-webkit-text-size-adjust:100%;}
   img{border:0;outline:none;text-decoration:none;}
-  a{color:${accent};}
+  a{color:${t.accent};}
   @media only screen and (max-width:620px){
     .container{width:100% !important;table-layout:fixed !important;}
     .px{padding-left:20px !important;padding-right:20px !important;}
-    .poster-title{font-size:24px !important;}
-    .stack{display:block !important;width:100% !important;box-sizing:border-box !important;padding-left:18px !important;padding-right:18px !important;}
-    .stack + .stack{padding-top:0 !important;}
+    .hero-art{display:block !important;width:100% !important;padding:28px 0 0 !important;box-sizing:border-box !important;}
+    .hero-art img{width:150px !important;height:150px !important;}
+    .hero-text{display:block !important;width:100% !important;padding:16px 24px 32px !important;box-sizing:border-box !important;}
+    .hero-title{font-size:30px !important;}
+    .tile{display:block !important;width:100% !important;padding:0 !important;box-sizing:border-box !important;}
+    .tile2{padding-top:12px !important;}
+    .btn{padding-left:22px !important;padding-right:22px !important;font-size:16px !important;}
+    .foot-l,.foot-r{display:block !important;width:100% !important;text-align:center !important;padding:0 0 14px !important;box-sizing:border-box !important;}
+    .foot-l table,.foot-r table{margin:0 auto !important;}
+    .foot-rule{display:none !important;}
   }
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${esc(opts.preheader || p.sub || headline)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAGE}" style="width:100%;background:${PAGE};">
-<tr><td align="center" style="padding:26px 12px 10px;">
-  <table role="presentation" class="container" width="600" cellspacing="0" cellpadding="0" border="0" style="width:600px;max-width:600px;">
-    <tr><td style="padding:0 6px 12px;font-family:${FONT};font-size:13px;color:${MUTED};">
-      <span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${BRAND_BLUE};margin-right:7px;vertical-align:1px;"></span><strong style="color:${INK};">${esc(brand.company)}</strong> &nbsp;·&nbsp; ${esc(t.kicker)}
-    </td></tr>
-    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${LINE};border-radius:22px;overflow:hidden;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-        <tr><td height="5" bgcolor="${accent}" style="height:5px;line-height:5px;font-size:0;background:${accent};background-image:linear-gradient(90deg,${BRAND_BLUE},${accent});">&nbsp;</td></tr>
-        <tr><td class="px" style="padding:26px 32px 0;">${poster(t, p)}</td></tr>
-        <tr><td class="px" style="padding:26px 32px 30px;word-break:break-word;overflow-wrap:anywhere;">
-          ${opts.greeting ? `<p style="margin:0 0 14px;font-family:${FONT};font-size:17px;font-weight:700;color:${INK};">${esc(opts.greeting)}</p>` : ''}
+<tr><td align="center" style="padding:28px 12px 12px;">
+  <table role="presentation" class="container" width="620" cellspacing="0" cellpadding="0" border="0" style="width:620px;max-width:620px;">
+    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:28px;overflow:hidden;border:1px solid #E6E4EF;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+        <tr><td align="center" style="padding:28px 24px 24px;">
+          <a href="${esc(website || appUrl())}" target="_blank" style="text-decoration:none;"><img src="${esc(logoUrl())}" width="150" height="43" alt="${esc(brand.company)}" style="display:block;width:150px;height:auto;border:0;margin:0 auto;"></a>
+        </td></tr>
+        <tr><td style="padding:0;">${hero(t, key, p, opts.greeting)}</td></tr>
+        <tr><td class="px" style="padding:32px 40px 8px;word-break:break-word;overflow-wrap:anywhere;">
           ${paragraphs.map(P).join('')}
-          ${detailsCard(opts.details, accent)}
-          ${stepsBlock(opts.steps, accent)}
-          ${buttons ? `<div style="text-align:center;margin:26px 0 6px;">${buttons}</div>` : ''}
-          ${noteBlock(opts.note)}
-          ${after.length ? `<div style="margin-top:22px;">${after.map(P).join('')}</div>` : ''}
-          ${signoff ? `<p style="margin:24px 0 0;font-family:${FONT};font-size:15px;line-height:1.6;color:${BODY};">${html(signoff)}</p>` : ''}
+          ${[].concat(opts.details || []).map(d => detailsPanel(d, t)).join('')}
+          ${stepsPanel(opts.steps, t)}
+          ${opts.cta ? `<div style="text-align:center;margin:30px 0 4px;">${button(opts.cta, t)}</div>` : ''}
+          ${opts.ctaNote ? `<p style="margin:10px 0 0;text-align:center;font-family:${SANS};font-size:14.5px;line-height:1.55;color:${BODY};">${html(opts.ctaNote)}</p>` : ''}
+          ${secondary ? `<div style="text-align:center;margin:${opts.cta ? 12 : 26}px 0 0;">${secondary}</div>` : ''}
+          ${notePanel(opts.note)}
+          ${after.length ? `<div style="margin-top:24px;">${after.map(P).join('')}</div>` : ''}
+          ${bannerPanel(banner, t)}
+          ${signoffBlock(signoff, t)}
+        </td></tr>
+        <tr><td class="px" style="padding:28px 40px 0;"><div style="height:1px;line-height:1px;font-size:0;background:#E6E4EF;">&nbsp;</div></td></tr>
+        <tr><td class="px" style="padding:22px 40px 28px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;"><tr>
+            <td class="foot-l" valign="middle" style="padding:0;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+                <td valign="middle"><a href="${esc(website || appUrl())}" target="_blank" style="text-decoration:none;"><img src="${esc(logoUrl())}" width="112" height="32" alt="${esc(brand.company)}" style="display:block;width:112px;height:auto;border:0;"></a></td>
+                ${tagline ? `<td class="foot-rule" valign="middle" style="padding:0 16px;"><div style="width:1px;height:34px;background:#D9DCE6;"></div></td>
+                <td valign="middle" style="font-family:${SANS};font-size:13px;line-height:1.4;color:${MUTED};">${esc(tagline)}</td>` : ''}
+              </tr></table>
+            </td>
+            <td class="foot-r" align="right" valign="middle" style="padding:0;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="right"><tr>
+                ${website ? footIcon(website, 'globe', 'Website') : ''}
+                ${brand.email ? footIcon(`mailto:${brand.email}`, 'mail', 'Email') : ''}
+              </tr></table>
+            </td>
+          </tr></table>
         </td></tr>
       </table>
     </td></tr>
-    <tr><td align="center" style="padding:30px 16px 10px;font-family:${FONT};word-break:break-word;">
-      <a href="${esc(website || appUrl())}" target="_blank" style="text-decoration:none;"><img src="${esc(logoUrl())}" width="132" height="38" alt="${esc(brand.company)}" style="display:block;margin:0 auto 12px;width:132px;height:auto;border:0;"></a>
-      <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:${INK};">${esc(brand.company)}</p>
-      ${brand.address ? `<p style="margin:0 0 4px;font-size:12.5px;line-height:1.5;color:${MUTED};">${esc(brand.address)}</p>` : ''}
-      <p style="margin:0 0 12px;font-size:12.5px;color:${MUTED};">
-        ${website ? `<a href="${esc(website)}" style="color:${MUTED};text-decoration:underline;">${esc(websiteLabel)}</a> &nbsp;·&nbsp; ` : ''}<a href="mailto:${esc(brand.email)}" style="color:${MUTED};text-decoration:underline;">${esc(brand.email)}</a>
-      </p>
-      <p style="margin:0;font-size:11.5px;line-height:1.5;color:#94A3B8;">${esc(reason)}<br>Sent with JMK HRMS · © ${new Date().getFullYear()} ${esc(brand.company)}</p>
+    <tr><td align="center" style="padding:20px 24px 8px;font-family:${SANS};word-break:break-word;">
+      ${address ? `<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:${MUTED};">${esc(legal)} · ${esc(address)}</p>` : ''}
+      <p style="margin:0 0 6px;font-size:12px;color:${MUTED};">${website ? `<a href="${esc(website)}" style="color:${MUTED};">${esc(websiteLabel)}</a> &nbsp;·&nbsp; ` : ''}<a href="mailto:${esc(brand.email)}" style="color:${MUTED};">${esc(brand.email)}</a></p>
+      <p style="margin:0;font-size:11.5px;line-height:1.5;color:#9AA0B4;">${esc(reason)}<br>Sent with JMK HRMS · © ${year} ${esc(legal)}</p>
     </td></tr>
   </table>
 </td></tr>
@@ -194,28 +344,30 @@ function renderEmail(opts = {}) {
   lines.push('');
   if (opts.greeting) lines.push(opts.greeting, '');
   for (const x of paragraphs) lines.push(plain(x), '');
-  if (opts.details && opts.details.rows) {
-    const rows = opts.details.rows.filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '');
+  for (const d of [].concat(opts.details || [])) {
+    const rows = (d && d.rows || []).filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '');
     if (rows.length) {
-      if (opts.details.title) lines.push(opts.details.title.toUpperCase());
+      lines.push((d.title || 'Details').toUpperCase());
       for (const [k, v] of rows) lines.push(`• ${k}: ${plain(v)}`);
       lines.push('');
     }
   }
   if (opts.steps && opts.steps.items && opts.steps.items.length) {
-    if (opts.steps.title) lines.push(opts.steps.title);
+    lines.push(opts.steps.title || 'Next steps');
     opts.steps.items.forEach((s, i) => lines.push(`${i + 1}. ${plain(s)}`));
     lines.push('');
   }
   if (opts.cta) lines.push(`${opts.cta.label}: ${opts.cta.url}`);
+  if (opts.ctaNote) lines.push(plain(opts.ctaNote));
   for (const s of opts.secondary || []) lines.push(`${s.label}: ${s.url}`);
   if (opts.cta || (opts.secondary || []).length) lines.push('');
   if (opts.note && opts.note.text) lines.push(plain(opts.note.text), '');
   for (const x of after) lines.push(plain(x), '');
+  if (banner && banner.title) lines.push(`${banner.title} ${banner.text || ''}`.trim(), '');
   if (signoff) lines.push(plain(signoff), '');
-  lines.push('—', brand.company, ...(brand.address ? [brand.address] : []), [websiteLabel, brand.email].filter(Boolean).join(' · '), reason);
+  lines.push('—', legal, ...(address ? [address] : []), [websiteLabel, brand.email].filter(Boolean).join(' · '), reason);
 
   return { html: htmlDoc, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n' };
 }
 
-module.exports = { renderEmail, esc, appUrl, logoUrl, DEFAULT_BRAND };
+module.exports = { renderEmail, esc, appUrl, logoUrl, assetBase, iconFor, ICON_NAMES, DEFAULT_BRAND };
