@@ -114,4 +114,4 @@ async function deliver(orgId, userId, event, { title, message, actionUrl, email:
   });
 }
 
-module.exports = { themeFor, maybeEmail, deliver, enabled };
+module.exports = { themeFor, maybeEmail, deliver, enabled, BUTTON };

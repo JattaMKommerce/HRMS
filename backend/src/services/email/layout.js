@@ -17,7 +17,7 @@ const SANS = "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helveti
 const SERIF = "'Lora',Georgia,'Times New Roman',serif";
 const BODY = '#3B4256';
 const MUTED = '#6B7287';
-const PAGE = '#F1F0F7';
+const PAGE = '#F5F4F8';
 
 const appUrl = () => (process.env.APP_URL || 'https://hrms.jattamkommerce.com').replace(/\/+$/, '');
 const assetBase = () => (process.env.EMAIL_ASSET_URL || `${appUrl()}/email`).replace(/\/+$/, '');
@@ -124,7 +124,7 @@ function hero(t, key, p, greeting) {
 function tile(t, [label, value, opt = {}]) {
   let v;
   if (opt.big) v = `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:${t.ink};">${html(value)}</span>`;
-  else if (opt.highlight) v = `<span style="display:inline-block;padding:4px 10px;border-radius:8px;background:#FFF4D6;border:1px solid #F6DE9C;color:#7A4B00;font-family:${opt.mono ? "'SFMono-Regular',Menlo,Consolas,monospace" : SERIF};">${html(value)}</span>`;
+  else if (opt.highlight) v = `<span style="display:inline-block;padding:4px 10px;border-radius:8px;background:${t.soft};border:1px solid ${t.line};color:${t.ink};font-family:${opt.mono ? "'SFMono-Regular',Menlo,Consolas,monospace" : SERIF};">${html(value)}</span>`;
   else if (opt.link) v = `<a href="${esc(safeUrl(opt.link))}" target="_blank" style="color:${t.accent};text-decoration:none;">${html(value)}</a>`;
   else v = html(value);
   const valueFont = opt.mono && !opt.highlight ? "'SFMono-Regular',Menlo,Consolas,monospace" : SERIF;
@@ -191,7 +191,7 @@ function stepsPanel(steps, t) {
 
 function notePanel(note) {
   if (!note || !note.text) return '';
-  const tone = { warn: ['#FFF8E6', '#F6E2B0', '#7A4B00'], ok: ['#EAF8F1', '#BFE8D3', '#0B5A3F'], info: ['#EEF4FF', '#CFDDFB', '#1E3A7A'] }[note.tone || 'info'] || ['#EEF4FF', '#CFDDFB', '#1E3A7A'];
+  const tone = { warn: ['#FAF8F3', '#ECE6D8', '#5C4A26'], ok: ['#F5F8F6', '#E1E9E4', '#2F4A3C'], info: ['#F6F6FA', '#E6E4EF', '#36345A'] }[note.tone || 'info'] || ['#F6F6FA', '#E6E4EF', '#36345A'];
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:22px 0 0;">
     <tr><td style="padding:15px 18px;border-radius:14px;background:${tone[0]};border:1px solid ${tone[1]};font-family:${SANS};font-size:14px;line-height:1.6;color:${tone[2]};word-break:break-word;overflow-wrap:anywhere;">${html(note.text)}</td></tr>
   </table>`;

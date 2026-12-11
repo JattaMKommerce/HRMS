@@ -42,8 +42,8 @@ function heroHtml(key, t) {
   const pieces = [];
   if (t.celebrate) {
     // Confetti around the card, kept clear of its centre.
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 + r() * 0.3;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + r() * 0.3;
       const d = 150 + r() * 42;
       const x = 200 + Math.cos(a) * d, y = 205 + Math.sin(a) * d * 0.92;
       const c = t.confetti[i % t.confetti.length];
@@ -60,14 +60,14 @@ function heroHtml(key, t) {
     pieces.push(`<div style="position:absolute;left:290px;top:60px;width:44px;height:44px;border-radius:50%;border:3px solid ${t.blob[0]};"></div>`);
   }
   const badge = t.celebrate
-    ? `<div style="position:absolute;left:262px;top:262px;width:74px;height:74px;border-radius:37px;background:#fff;box-shadow:0 14px 30px -8px rgba(20,20,60,.28);display:flex;align-items:center;justify-content:center;">${iconSvg('sparkles', { size: 36, color: '#E0A21B', stroke: 2 })}</div>`
+    ? `<div style="position:absolute;left:262px;top:262px;width:74px;height:74px;border-radius:37px;background:#fff;box-shadow:0 10px 24px -8px rgba(30,28,60,.2);display:flex;align-items:center;justify-content:center;">${iconSvg('sparkles', { size: 34, color: t.accent, stroke: 1.8 })}</div>`
     : '';
   return `<div id="art" style="position:relative;width:400px;height:400px;overflow:hidden;">
     <div style="position:absolute;left:55px;top:62px;width:290px;height:290px;border-radius:50%;background:linear-gradient(135deg,${t.blob[0]},${t.blob[1]});"></div>
     <div style="position:absolute;left:285px;top:40px;width:84px;height:84px;border-radius:50%;background:${t.blob[1]};opacity:.75;"></div>
     <div style="position:absolute;left:40px;top:285px;width:58px;height:58px;border-radius:50%;background:${t.blob[0]};opacity:.8;"></div>
     ${pieces.join('')}
-    <div style="position:absolute;left:105px;top:110px;width:190px;height:190px;border-radius:50px;background:#fff;box-shadow:0 34px 60px -18px rgba(20,20,60,.32),0 8px 18px rgba(20,20,60,.06);display:flex;align-items:center;justify-content:center;">
+    <div style="position:absolute;left:105px;top:110px;width:190px;height:190px;border-radius:50px;background:#fff;box-shadow:0 26px 50px -20px rgba(30,28,60,.22),0 6px 14px rgba(30,28,60,.05);display:flex;align-items:center;justify-content:center;">
       ${iconSvg(t.art, { size: 104, color: t.accent, stroke: 1.6 })}
     </div>
     ${badge}
