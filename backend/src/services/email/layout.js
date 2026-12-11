@@ -21,9 +21,11 @@ const PAGE = '#F5F4F8';
 
 const appUrl = () => (process.env.APP_URL || 'https://hrms.jattamkommerce.com').replace(/\/+$/, '');
 const assetBase = () => (process.env.EMAIL_ASSET_URL || `${appUrl()}/email`).replace(/\/+$/, '');
-const logoUrl = () => process.env.EMAIL_LOGO_URL || `${assetBase()}/jatta-logo.png`;
-const iconUrl = (family, name) => `${assetBase()}/icons/${family}/${name}.png`;
-const heroUrl = (key) => `${assetBase()}/hero/${key}.png`;
+// Bump when the images change: mail apps (Gmail's image proxy) cache images by URL.
+const ASSET_VERSION = '2';
+const logoUrl = () => process.env.EMAIL_LOGO_URL || `${assetBase()}/jatta-logo.png?v=${ASSET_VERSION}`;
+const iconUrl = (family, name) => `${assetBase()}/icons/${family}/${name}.png?v=${ASSET_VERSION}`;
+const heroUrl = (key) => `${assetBase()}/hero/${key}.png?v=${ASSET_VERSION}`;
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const html = (v) => (v && typeof v === 'object' && 'html' in v ? v.html : esc(v).replace(/\n/g, '<br>'));
