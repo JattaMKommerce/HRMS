@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { renderEmail, appUrl, DEFAULT_BRAND } = require('./email/layout');
 
 class EmailService {
   constructor() {
@@ -77,22 +78,50 @@ class EmailService {
     return process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS ? process.env.SMTP_FROM : `"JMK HRMS" <${gmailUser}>`;
   }
 
+
+  /** Company details for the email footer (name, address, website) of an organisation, cached. */
+  async brandFor(organizationId, overrides = {}) {
+    const base = { ...DEFAULT_BRAND };
+    if (organizationId) {
+      this._brands = this._brands || new Map();
+      let row = this._brands.get(organizationId);
+      if (!row || row.at < Date.now() - 10 * 60 * 1000) {
+        try {
+          const db = require('../config/db');
+          const [[o]] = await db.query('SELECT name, website, address FROM organizations WHERE id = ?', [organizationId]);
+          row = { at: Date.now(), o: o || null };
+          this._brands.set(organizationId, row);
+        } catch (e) { row = { at: Date.now(), o: null }; }
+      }
+      if (row.o) {
+        if (row.o.name) base.company = row.o.name;
+        if (row.o.website) base.website = row.o.website;
+        if (row.o.address) base.address = row.o.address;
+      }
+    }
+    return { ...base, ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v)) };
+  }
+
   /** One-time sign-in code. Returns true when the mail was accepted by the SMTP server. */
   async sendLoginCode(to, code, name) {
     const transporter = this.getTransporter();
     if (!transporter || !to) return false;
     try {
+      const mail = renderEmail({
+        event: 'login_code', audience: 'account',
+        poster: { sub: 'Use it to finish signing in. It expires in 5 minutes.' },
+        greeting: `Hi ${name || 'there'},`,
+        paragraphs: ['Here is your one-time code for JMK HRMS:'],
+        details: { rows: [['Sign-in code', String(code), { big: true, mono: true }], ['Valid for', '5 minutes']] },
+        note: { tone: 'warn', text: 'If you did not try to sign in, ignore this email. Never share this code with anyone, including HR.' },
+        signoff: '— JMK HRMS'
+      });
       await transporter.sendMail({
         from: this.fromAddress(),
         to,
         subject: `${code} is your JMK HRMS sign-in code`,
-        text: `Hi ${name || 'there'},\n\nYour sign-in code is ${code}. It expires in 5 minutes.\nIf you did not try to sign in, ignore this email.\n\n— JMK HRMS`,
-        html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a">
-          <p>Hi ${String(name || 'there').replace(/[<>&]/g, '')},</p>
-          <p>Your sign-in code is</p>
-          <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:8px 0">${code}</p>
-          <p style="color:#475569">It expires in 5 minutes. If you did not try to sign in, ignore this email.</p>
-          <p style="color:#94a3b8">— JMK HRMS</p></div>`
+        text: mail.text,
+        html: mail.html
       });
       return true;
     } catch (err) {
@@ -108,13 +137,13 @@ class EmailService {
       return { notified: false, confirmed: false };
     }
 
-    const escape = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
     const fromAddress = process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS
       ? process.env.SMTP_FROM
       : `"JMK HRMS" <${gmailUser}>`;
     const salesInbox = process.env.SALES_NOTIFY_EMAIL || 'hr.jattamkommerce@gmail.com';
     const result = { notified: false, confirmed: false };
+    const brand = await this.brandFor(null);
 
     const rows = [
       ['Segment', lead.segment === 'individual' ? 'Individual / Household (B2C)' : 'Business (B2B)'],
@@ -130,19 +159,23 @@ class EmailService {
     ].filter(([, v]) => v);
 
     try {
+      const mail = renderEmail({
+        event: 'sales_new_lead', audience: 'internal', brand,
+        poster: { sub: `Stella AI score ${lead.ai_score}/100 · ${String(lead.ai_priority || 'warm').toUpperCase()}` },
+        greeting: 'Hi Sales team,',
+        paragraphs: [`${lead.full_name || 'Someone'}${lead.company_name ? ` from ${lead.company_name}` : ''} asked for a JMK HRMS demo.`],
+        details: { title: 'Request details', rows },
+        note: { tone: 'info', text: `Stella AI summary: ${lead.ai_summary || '—'}\nNext action: ${lead.ai_next_action || '—'}` },
+        cta: { label: 'Open the Leads CRM', url: `${appUrl()}/app/leads` },
+        signoff: 'Reply to this email to answer the requester directly.'
+      });
       await transporter.sendMail({
         from: fromAddress,
         to: salesInbox,
         replyTo: lead.email,
         subject: `[${String(lead.ai_priority || 'warm').toUpperCase()} · ${lead.ai_score}/100] Demo request: ${lead.company_name || lead.full_name}`,
-        text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nStella AI summary: ${lead.ai_summary}\nNext action: ${lead.ai_next_action}`,
-        html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px">
-          <h2 style="margin:0 0 4px">New demo request</h2>
-          <p style="margin:0 0 16px;color:#64748b">Stella AI score <strong>${escape(lead.ai_score)}/100</strong> (${escape(lead.ai_priority)})</p>
-          <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:6px 10px;color:#64748b;border-bottom:1px solid #eee;width:130px">${escape(k)}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${escape(v)}</td></tr>`).join('')}</table>
-          <p style="margin:16px 0 4px"><strong>Summary:</strong> ${escape(lead.ai_summary)}</p>
-          <p style="margin:0"><strong>Next action:</strong> ${escape(lead.ai_next_action)}</p>
-        </div>`
+        text: mail.text,
+        html: mail.html
       });
       result.notified = true;
     } catch (err) {
@@ -150,18 +183,23 @@ class EmailService {
     }
 
     try {
-      const firstName = escape(String(lead.full_name || '').split(' ')[0] || 'there');
+      const firstName = String(lead.full_name || '').split(' ')[0] || 'there';
+      const mail = renderEmail({
+        event: 'demo_received', audience: 'customer', brand: { ...brand, team: 'Team JMK HRMS' },
+        poster: { sub: 'Our team will contact you within one business day.' },
+        greeting: `Hi ${firstName},`,
+        paragraphs: ['Thanks for requesting a demo of JMK HRMS. Our team will contact you within one business day to confirm a time that suits you.'],
+        details: { title: 'What you asked for', rows: [['Company', lead.company_name], ['Team size', lead.team_size], ['Preferred slot', [lead.preferred_date, lead.preferred_slot].filter(Boolean).join(' ')]] },
+        steps: { title: 'What happens next', items: ['We review your request and pick the right product expert.', 'We call or email you to confirm the demo time.', 'You see JMK HRMS live, with your own questions answered.'] },
+        signoff: 'Warm regards,\nTeam JMK HRMS'
+      });
       await transporter.sendMail({
         from: fromAddress,
         to: lead.email,
         replyTo: salesInbox,
         subject: 'We received your JMK HRMS demo request',
-        text: `Hi ${firstName},\n\nThanks for requesting a demo of JMK HRMS. Our team will contact you within one business day to confirm a time.\n\nTeam JMK HRMS`,
-        html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;font-size:15px;line-height:1.6;color:#0f172a">
-          <p>Hi ${firstName},</p>
-          <p>Thanks for requesting a demo of <strong>JMK HRMS</strong>. Our team will contact you within one business day to confirm a time.</p>
-          <p style="color:#64748b">Team JMK HRMS</p>
-        </div>`
+        text: mail.text,
+        html: mail.html
       });
       result.confirmed = true;
     } catch (err) {
@@ -172,9 +210,6 @@ class EmailService {
   }
 
   /**
-   * Send HRMS Onboarding Invitation Email
-   */
-  /**
    * Careers website application: tell HR and confirm to the applicant. Never throws.
    */
   async sendCareerApplicationEmails(app) {
@@ -183,38 +218,53 @@ class EmailService {
       console.warn('[EmailService] Job application stored, but SMTP is not configured; no emails sent.');
       return { notified: false, confirmed: false };
     }
-    const escape = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
     const fromAddress = process.env.SMTP_FROM && process.env.SMTP_HOST && process.env.SMTP_PASS
       ? process.env.SMTP_FROM
       : `"Jatta M Kommerce Careers" <${gmailUser}>`;
     const hrInbox = process.env.CAREERS_NOTIFY_EMAIL || process.env.SALES_NOTIFY_EMAIL || 'hr.jattamkommerce@gmail.com';
     const result = { notified: false, confirmed: false };
+    const brand = await this.brandFor(app.organization_id || null, { team: 'Careers Team' });
     const rows = [
       ['Reference', app.reference], ['Role', app.applied_role], ['Name', app.name], ['Email', app.email],
       ['Phone', app.phone], ['City', app.location], ['Portfolio', app.portfolio_url], ['LinkedIn', app.linkedin_url],
       ['Notice period', app.notice_period], ['Expected pay', app.expected_salary], ['Note', app.cover_note]
     ].filter(([, v]) => v);
     try {
+      const mail = renderEmail({
+        event: 'hr_new_application', audience: 'internal', brand,
+        poster: { sub: `${app.name} applied for ${app.applied_role}` },
+        greeting: 'Hi HR team,',
+        paragraphs: [`A new application came in from the careers page${app.source ? ` (via ${app.source})` : ''}. The resume is attached to the candidate in Recruitment.`],
+        details: { title: 'Applicant', rows },
+        cta: { label: 'Review in Recruitment', url: `${appUrl()}/app/recruitment${app.candidate_id ? `?candidate=${app.candidate_id}` : ''}` },
+        signoff: 'Reply to this email to write to the applicant directly.'
+      });
       await transporter.sendMail({
         from: fromAddress, to: hrInbox, replyTo: app.email,
         subject: `New application: ${app.name} for ${app.applied_role} (${app.reference})`,
-        text: rows.map(([k, v]) => `${k}: ${v}`).join('\n') + '\n\nOpen JMK HRMS > Recruitment to review the resume.',
-        html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px"><h2 style="margin:0 0 12px">New job application</h2>
-          <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:6px 10px;color:#64748b;border-bottom:1px solid #eee;width:130px">${escape(k)}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${escape(v)}</td></tr>`).join('')}</table>
-          <p style="margin:16px 0 0;color:#64748b">Open JMK HRMS &rsaquo; Recruitment to review the resume and move the candidate forward.</p></div>`
+        text: mail.text,
+        html: mail.html
       });
       result.notified = true;
     } catch (err) { console.warn('[EmailService] Careers HR notification failed:', err.message); }
     try {
-      const firstName = escape(String(app.name || '').split(' ')[0] || 'there');
+      const firstName = String(app.name || '').split(' ')[0] || 'there';
+      const mail = renderEmail({
+        event: 'application_received', audience: 'candidate', brand,
+        poster: { sub: `Thank you for applying for ${app.applied_role}.` },
+        greeting: `Hi ${firstName},`,
+        paragraphs: [`Thank you for applying for ${app.applied_role} at ${brand.company}. Our team reviews every application and will contact you if your profile matches.`],
+        details: { title: 'Your application', rows: [['Reference', app.reference, { mono: true }], ['Role', app.applied_role], ['Received', new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' })]] },
+        steps: { title: 'What happens next', items: ['Our hiring team reviews your profile.', 'If it matches, we email you to set up a short screening call.', 'Every update about your application comes to this email address.'] },
+        note: { tone: 'info', text: `Please keep your reference ${app.reference} for any questions.` },
+        secondary: [{ label: 'See other openings', url: process.env.CAREERS_URL || 'https://jattamkommerce.com/careers.html' }]
+      });
       await transporter.sendMail({
         from: fromAddress, to: app.email, replyTo: hrInbox,
         subject: `We received your application (${app.reference})`,
-        text: `Hi ${firstName},\n\nThank you for applying for ${app.applied_role} at Jatta M Kommerce. Your reference is ${app.reference}. Our team reviews every application and will contact you if your profile matches.\n\nJatta M Kommerce Careers`,
-        html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;font-size:15px;line-height:1.6;color:#0f172a">
-          <p>Hi ${firstName},</p><p>Thank you for applying for <strong>${escape(app.applied_role)}</strong> at Jatta M Kommerce. Your reference is <strong>${escape(app.reference)}</strong>.</p>
-          <p>Our team reviews every application and will contact you if your profile matches.</p><p style="color:#64748b">Jatta M Kommerce Careers</p></div>`
+        text: mail.text,
+        html: mail.html
       });
       result.confirmed = true;
     } catch (err) { console.warn('[EmailService] Careers confirmation failed:', err.message); }
@@ -261,20 +311,19 @@ class EmailService {
 
   /**
    * A recruitment update to a candidate (shortlisted, interview, offer, welcome, regret).
-   * The body is plain text written or approved by HR. Returns what the mail server answered,
-   * which is kept as proof that the candidate was told: { status: 'sent'|'failed'|'not_configured', messageId, accepted, error }.
+   * The body is plain text written or approved by HR; it is placed in the branded design with the
+   * poster for the stage. Returns what the mail server answered, kept as proof that the candidate
+   * was told: { from, status: 'sent'|'failed'|'not_configured', messageId, accepted, error }.
    */
-  async sendCandidateUpdate({ to, subject, body, fromName, replyTo }) {
+  async sendCandidateUpdate({ to, subject, body, fromName, replyTo, stage, organizationId, details }) {
     const transporter = this.getTransporter();
     if (!transporter) return { status: 'not_configured', error: 'Email is not configured on the server' };
-    const escape = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
     const from = this.candidateFromAddress(fromName);
-    const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;font-size:15px;line-height:1.6;color:#0f172a">${
-      String(body).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escape(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+    const mail = await this.renderCandidateUpdate({ subject, body, stage, organizationId, details });
     try {
       const info = await transporter.sendMail({
-        from, to, subject, text: body, html,
+        from, to, subject, text: mail.text, html: mail.html,
         replyTo: replyTo || process.env.CAREERS_NOTIFY_EMAIL || gmailUser
       });
       const accepted = (info.accepted || []).map(String);
@@ -291,15 +340,61 @@ class EmailService {
     }
   }
 
-  async sendOnboardingEmail({ 
-    toEmail, 
-    employeeName, 
-    employeeCode, 
-    activationLink, 
+  /** The designed candidate email for a stage (also used for the preview HR sees before sending). */
+  async renderCandidateUpdate({ subject, body, stage, organizationId, details }) {
+    const event = { Screening: 'recruit_screening', Interview: 'recruit_interview', Offered: 'recruit_offer', Hired: 'recruit_hired', Rejected: 'recruit_rejected' }[stage] || 'recruit_update';
+    const brand = await this.brandFor(organizationId || null, { team: 'Careers Team' });
+    // Lines the details card already shows ("When: …", "Type: …") are not repeated in the text.
+    const shown = new Set((details || []).map(r => String(r[0]).toLowerCase()));
+    const parts = String(body || '').replace(/\r/g, '').split(/\n{2,}/)
+      .map(p => p.split('\n').filter(l => { const m = /^([A-Za-z]+):\s/.exec(l.trim()); return !(m && shown.has(m[1].toLowerCase())); }).join('\n').trim())
+      .filter(Boolean);
+    // "Hi Name," as the greeting and the closing lines ("Regards, …") as the sign-off.
+    const greeting = parts.length && /^(hi|hello|dear)\b/i.test(parts[0]) && parts[0].length < 80 ? parts.shift() : null;
+    const signoff = parts.length > 1 && /^(regards|warm regards|best|thanks|thank you|sincerely|cheers)/i.test(parts[parts.length - 1]) ? parts.pop() : '';
+    return renderEmail({
+      event, audience: 'candidate', brand, title: subject,
+      poster: { sub: subject },
+      greeting, paragraphs: parts,
+      details: details && details.length ? { title: event === 'recruit_interview' ? 'Interview details' : 'Your application', rows: details } : null,
+      secondary: event === 'recruit_rejected' ? [{ label: 'See other openings', url: process.env.CAREERS_URL || 'https://jattamkommerce.com/careers.html' }] : [],
+      signoff
+    });
+  }
+
+  /**
+   * A designed email about an event in someone's employment (leave, payslip, farewell, anniversary …).
+   * Used for the in-app notifications that also go out by email. Never throws.
+   * opts: { to, subject, event, organizationId, ...renderEmail options }
+   */
+  async sendEventEmail({ to, subject, event, organizationId, replyTo, ...render }) {
+    const transporter = this.getTransporter();
+    if (!transporter || !to) return { status: 'not_configured' };
+    try {
+      const brand = await this.brandFor(organizationId || null);
+      const mail = renderEmail({ event, brand, title: subject, ...render });
+      const info = await transporter.sendMail({
+        from: `"${brand.company.replace(/"/g, '')} HR" <${process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com'}>`,
+        to, subject, text: mail.text, html: mail.html,
+        replyTo: replyTo || process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com'
+      });
+      return { status: 'sent', messageId: info.messageId || null };
+    } catch (err) {
+      console.warn(`[EmailService] ${event} email failed:`, err.message);
+      return { status: 'failed', error: err.message };
+    }
+  }
+
+  async sendOnboardingEmail({
+    toEmail,
+    employeeName,
+    employeeCode,
+    activationLink,
     token = null,
     appDownloadUrl = null,
     organizationName = 'Jatta M Kommerce',
-    temporaryPassword = null
+    temporaryPassword = null,
+    organizationId = null
   }) {
     // Ensure compatible From address for Gmail SMTP
     const gmailUser = process.env.GMAIL_USER || 'hr.jattamkommerce@gmail.com';
@@ -309,185 +404,50 @@ class EmailService {
     }
     const subject = `Welcome to ${organizationName} - Your HRMS Account Credentials (${employeeCode})`;
 
-    const appUrl = (process.env.APP_URL || 'https://hrms.jattamkommerce.com').replace(/\/+$/, '');
-    const resolvedDownloadUrl = appDownloadUrl || process.env.APP_DOWNLOAD_URL || `${appUrl}/download`;
+    const portal = appUrl();
+    const resolvedDownloadUrl = appDownloadUrl || process.env.APP_DOWNLOAD_URL || `${portal}/download`;
     const resolvedToken = token || (activationLink && activationLink.includes('token=') ? activationLink.split('token=')[1] : '');
+    const firstName = String(employeeName || '').trim().split(/\s+/)[0] || 'there';
+    const brand = await this.brandFor(organizationId, { company: organizationName });
 
-    const htmlContent = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to ${organizationName}</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 0; }
-    .container { max-width: 600px; margin: 30px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-    .header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: #ffffff; padding: 32px 24px; text-align: center; }
-    .header h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
-    .header p { margin: 6px 0 0; opacity: 0.9; font-size: 14px; }
-    .content { padding: 32px 24px; }
-    .greeting { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
-    .badge { display: inline-block; background-color: #eff6ff; color: #1d4ed8; padding: 6px 14px; border-radius: 6px; font-weight: 600; font-size: 14px; margin-bottom: 20px; border: 1px solid #bfdbfe; }
-    .instruction { font-size: 15px; line-height: 1.6; color: #475569; margin-bottom: 20px; }
-    .btn-container { text-align: center; margin: 24px 0 16px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .btn-activate { display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-weight: 600; font-size: 15px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
-    .btn-download-green { display: inline-block; background-color: #059669; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35); }
-    .credentials-card { background: #f8fafc; border-radius: 10px; padding: 20px; margin: 20px 0; border: 1px solid #cbd5e1; text-align: left; }
-    .credentials-card h4 { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px; }
-    .action-box { background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 10px; padding: 16px 20px; margin: 20px 0; font-size: 13.5px; line-height: 1.6; color: #92400e; }
-    .info-card { background: #f1f5f9; border-radius: 8px; padding: 16px 20px; margin: 20px 0; font-size: 13px; line-height: 1.6; color: #334155; }
-    .info-card strong { color: #0f172a; }
-    .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5; }
-    .warning { font-size: 12px; color: #94a3b8; margin-top: 16px; word-break: break-all; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>${organizationName}</h1>
-      <p>Human Resource Management System</p>
-    </div>
-    <div class="content">
-      <div class="greeting">Dear ${employeeName},</div>
-      <p class="instruction">
-        Welcome to <strong>${organizationName}</strong>! Your official employee profile and HRMS user account have been activated.
-      </p>
-      
-      <div>
-        <span class="badge">Official Employee ID: ${employeeCode}</span>
-      </div>
-
-      <div class="credentials-card">
-        <h4>Official Login Credentials</h4>
-        <div style="font-size: 13.5px; line-height: 2.1;">
-          <div><span style="color: #64748b;">Official Login Email:</span> <strong style="color: #0f172a;">${toEmail}</strong></div>
-          <div><span style="color: #64748b;">Official Employee ID:</span> <strong style="color: #1d4ed8;">${employeeCode}</strong></div>
-          ${temporaryPassword ? `<div><span style="color: #64748b;">Temporary Password:</span> <code style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 5px; font-family: monospace; font-size: 14px; font-weight: 700; border: 1px solid #fde68a;">${temporaryPassword}</code></div>` : ''}
-          <div><span style="color: #64748b;">Web Portal URL:</span> <a href="${appUrl}/login" style="color: #2563eb; font-weight: 600;">${appUrl}/login</a></div>
-          <div style="margin-top: 8px;">
-            <span style="color: #64748b;">Mobile Apps:</span>
-            <a href="${appUrl}/jmk-hrms.apk" style="display: inline-block; background-color: #059669; color: #ffffff !important; padding: 4px 10px; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 12px; margin-left: 6px;">🤖 Android APK</a>
-            <a href="${resolvedDownloadUrl}?os=ios" style="display: inline-block; background-color: #0f172a; color: #ffffff !important; padding: 4px 10px; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 12px; margin-left: 6px;">🍎 iPhone (iOS)</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="action-box">
-        <strong>⚠️ Mandatory First-Time Action:</strong><br>
-        1. Download / install the mobile app (or visit the web portal at <a href="${appUrl}/login" style="color: #b45309; font-weight: 700;">${appUrl}/login</a>).<br>
-        2. Sign in using your <strong>Official Email</strong> and the <strong>Temporary Password</strong> provided above.<br>
-        3. Right after you sign in, the app asks you to <strong>create your own password</strong>. You cannot continue until you do.
-      </div>
-
-      <!-- Prominent Multi-Platform Download & Access Buttons -->
-      <div style="text-align: center; margin: 26px 0 20px;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto; width: 100%; max-width: 480px;">
-          <tr>
-            <td align="center" style="padding: 6px; width: 50%;">
-              <a href="${appUrl}/jmk-hrms.apk" target="_blank" rel="noopener noreferrer" style="display: block; background-color: #059669; color: #ffffff !important; text-decoration: none; padding: 14px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35); text-align: center;">
-                🤖 Download Android APK
-              </a>
-            </td>
-            <td align="center" style="padding: 6px; width: 50%;">
-              <a href="${resolvedDownloadUrl}?os=ios" target="_blank" rel="noopener noreferrer" style="display: block; background-color: #0f172a; color: #ffffff !important; text-decoration: none; padding: 14px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35); text-align: center;">
-                🍎 Install on iPhone (iOS)
-              </a>
-            </td>
-          </tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <a href="${appUrl}/login" style="color: #2563eb; font-size: 14px; text-decoration: none; font-weight: 600;">
-            🌐 Or open directly in Web Browser (${appUrl}/login) &rarr;
-          </a>
-        </div>
-      </div>
-
-      <div class="info-card" style="border-left: 4px solid #2563eb; background: #f8fafc;">
-        <strong style="color: #0f172a; font-size: 14px;">📱 Mobile App Installation Guide (Android & iOS):</strong>
-        <div style="margin-top: 10px; padding: 12px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <strong style="color: #0f172a;">🍎 For iPhone & iPad (iOS Users):</strong><br>
-          <span style="color: #334155; font-size: 13px; line-height: 1.6;">
-            1. Tap the black <strong>"Install on iPhone"</strong> button above (or open <strong><a href="${appUrl}/login" style="color: #2563eb;">${appUrl}/login</a></strong> in <strong>Safari</strong>).<br>
-            2. Tap Safari's <strong>Share button</strong> [↑] (square with arrow up at the bottom).<br>
-            3. Tap <strong>"Add to Home Screen"</strong> and tap <strong>Add</strong>.<br>
-            ✓ JMK HRMS will appear on your home screen as a standalone app with 1-tap attendance punch-in!
-          </span>
-        </div>
-        <div style="margin-top: 10px; padding: 12px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <strong style="color: #065f46;">🤖 For Android Smartphone Users:</strong><br>
-          <span style="color: #334155; font-size: 13px; line-height: 1.6;">
-            Tap the green <strong>"Download Android APK"</strong> button above to download the APK file directly, open it and tap <em>Install</em>. You can also open Chrome and tap <em>"Install App"</em> from the menu (⋮).
-          </span>
-        </div>
-      </div>
-
-      <div class="info-card">
-        <strong>🔒 Security Notice:</strong><br>
-        • Never share your login credentials or temporary password with anyone.<br>
-        • HR will never ask for your account password.<br>
-        • Direct web password set shortcut: <a href="${activationLink}" style="color: #2563eb;">${activationLink}</a>
-      </div>
-
-      <div class="warning">
-        Direct links if needed:<br>
-        • <strong>Android Direct APK:</strong> <a href="${appUrl}/jmk-hrms.apk" style="color: #059669; font-weight: 700;">${appUrl}/jmk-hrms.apk</a><br>
-        • <strong>App Setup Guide:</strong> <a href="${resolvedDownloadUrl}" style="color: #0f172a; font-weight: 700;">${resolvedDownloadUrl}</a><br>
-        • <strong>Web Portal:</strong> <a href="${appUrl}/login" style="color: #64748b;">${appUrl}/login</a>
-      </div>
-      </div>
-    </div>
-    <div class="footer">
-      &copy; ${new Date().getFullYear()} ${organizationName}. All rights reserved.<br>
-      This is an automated system notification. Please do not reply directly to this email.
-    </div>
-  </div>
-</body>
-</html>
-`;
-
-    const textContent = `
-Welcome to ${organizationName} HRMS!
-
-Dear ${employeeName},
-
-Your official employee profile and HRMS account have been created.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-YOUR HRMS LOGIN CREDENTIALS & ACCESS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Official Login Email: ${toEmail}
-• Official Employee ID: ${employeeCode}
-• Temporary Login Password: ${temporaryPassword || '(Provided by HR administrator)'}
-• HRMS Portal Access URL: ${appUrl}/login
-• Mobile App Setup Center: ${resolvedDownloadUrl}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-⚠️ MANDATORY ACTION UPON FIRST LOGIN:
-1. Open the mobile app or visit ${appUrl}/login
-2. Sign in using your Official Email and the Temporary Password above
-3. Right after you sign in, the app asks you to create your own password. You cannot continue until you do.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-MOBILE APP INSTALLATION (ANDROID & IPHONE)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Android Users:
-  Download the production APK directly: ${appUrl}/jmk-hrms.apk
-  Or open Chrome and tap "Install App" from the (⋮) menu.
-
-• iPhone / iPad (iOS Users):
-  1. Open Safari and visit: ${appUrl}/login
-  2. Tap the Share button [↑] at the bottom of Safari
-  3. Tap "Add to Home Screen" and tap "Add"
-  (JMK HRMS installs on your iPhone with app icon and 1-tap punch in!)
-
-App Installation Guide: ${resolvedDownloadUrl}
-
-Alternative direct password establishment link:
-${activationLink}
-
-If you have any questions, please reach out to your HR department.
-`;
+    const mail = renderEmail({
+      event: 'welcome', audience: 'employee', brand,
+      title: `Welcome to ${organizationName}`,
+      preheader: `Your JMK HRMS account is ready. Employee ID ${employeeCode}.`,
+      poster: { sub: `We're so happy you're joining ${organizationName}.` },
+      greeting: `Dear ${employeeName},`,
+      paragraphs: [`Welcome to ${organizationName}! Your official employee profile and HRMS account are ready. Use the details below to sign in on your phone or computer.`],
+      details: {
+        title: 'Your sign-in details',
+        rows: [
+          ['Name', employeeName],
+          ['Employee ID', employeeCode, { mono: true }],
+          ['Login email', toEmail],
+          ['Temporary password', temporaryPassword || '(provided by HR)', temporaryPassword ? { mono: true, highlight: true } : {}],
+          ['Web portal', `${portal}/login`, { link: `${portal}/login` }]
+        ]
+      },
+      steps: {
+        title: 'Get started in 3 steps',
+        items: [
+          'Install the app: Android users tap “Download Android app” below; iPhone users open the web portal in Safari, tap Share and “Add to Home Screen”.',
+          'Sign in with your official email (or Employee ID) and the temporary password above.',
+          'Create your own password when asked. You cannot continue until you do.'
+        ]
+      },
+      cta: { label: 'Sign in to JMK HRMS', url: `${portal}/login` },
+      secondary: [
+        { label: 'Download Android app', url: `${portal}/jmk-hrms.apk` },
+        { label: 'iPhone setup', url: `${resolvedDownloadUrl}?os=ios` }
+      ],
+      note: {
+        tone: 'warn',
+        text: 'Keep your password private. HR will never ask for it. If the app does not open, set your password here instead: ' + activationLink
+      },
+      after: [`App setup guide: ${resolvedDownloadUrl}`],
+      signoff: `Welcome once again, ${firstName}. We are glad to have you with us!\n\nWarm regards,\nHR Team, ${organizationName}`
+    });
+    const textContent = mail.text;
 
     const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(textContent.trim())}`;
 
@@ -515,7 +475,7 @@ If you have any questions, please reach out to your HR department.
         replyTo: 'hr.jattamkommerce@gmail.com',
         subject,
         text: textContent,
-        html: htmlContent
+        html: mail.html
       });
 
       console.log(`[EmailService] Email sent successfully to ${toEmail}. MessageId: ${info.messageId}`);

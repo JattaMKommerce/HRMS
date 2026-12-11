@@ -160,7 +160,15 @@ class RecruitmentWorkflow {
     let email = { status: null };
     if (intimation === 'email') {
       const emailService = require('./emailService');
-      email = await emailService.sendCandidateUpdate({ to: candidate.email, subject, body, fromName: `${org} Careers` });
+      const details = [['Role', candidate.job_title || candidate.applied_role || 'Open role']];
+      if (toStage !== 'Rejected') details.push(['Stage', toStage]);
+      if (interview) {
+        details.push(['When', fmtWhen(interview.date), { highlight: true }], ['Type', interview.mode]);
+        if (interview.location) details.push([interview.mode === 'Video call' ? 'Link' : 'Where', interview.location, /^https?:\/\//i.test(interview.location) ? { link: interview.location } : {}]);
+      }
+      email = await emailService.sendCandidateUpdate({
+        to: candidate.email, subject, body, fromName: `${org} Careers`, stage: toStage, organizationId: orgId, details
+      });
       // Nothing moves if the candidate could not be told: HR fixes the address or picks another way.
       if (email.status !== 'sent') {
         if (interviewId) await db.query('DELETE FROM interviews WHERE id = ?', [interviewId]).catch(() => {});

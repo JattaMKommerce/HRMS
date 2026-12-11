@@ -29,6 +29,11 @@ const JOBS = {
     label: 'Forgot to punch out',
     description: 'At 8:30 pm, anyone still punched in gets a reminder to punch out.',
     at: 20.5, workingDaysOnly: false, defaultOn: true
+  },
+  work_anniversary: {
+    label: 'Work anniversary wishes',
+    description: 'At 9 am, anyone completing another year with the company gets a congratulations notification and email, and HR is told.',
+    at: 9, workingDaysOnly: false, defaultOn: true
   }
 };
 const RUN_WINDOW_HOURS = 3; // a job that missed its time (server asleep) still runs within this window
@@ -144,6 +149,44 @@ const RUNNERS = {
       actionUrl: '/app/employee/attendance'
     });
     return `Reminded ${open.length} employee(s)`;
+  },
+
+  async work_anniversary(organizationId) {
+    const today = istDateString(); // YYYY-MM-DD
+    const [y, m, d] = today.split('-').map(Number);
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const [rows] = await db.query(
+      `SELECT id, first_name, last_name, employee_code, DATE_FORMAT(joining_date, '%Y-%m-%d') AS joined
+         FROM employees
+        WHERE organization_id = ? AND deleted_at IS NULL AND joining_date IS NOT NULL
+          AND (status IS NULL OR LOWER(status) NOT IN ('inactive', 'terminated', 'resigned', 'exited', 'offboarded'))`,
+      [organizationId]
+    );
+    const due = rows.map(r => {
+      const [jy, jm, jd] = String(r.joined).split('-').map(Number);
+      // Someone who joined on 29 February is celebrated on 28 February in other years.
+      const sameDay = (jm === m && jd === d) || (!leap && jm === 2 && jd === 29 && m === 2 && d === 28);
+      return sameDay && y - jy >= 1 ? { ...r, years: y - jy } : null;
+    }).filter(Boolean);
+    if (!due.length) return 'No work anniversaries today';
+    for (const e of due) {
+      const n = e.years;
+      await notificationService.notifyEmployee(e.id, {
+        title: `Happy ${n}-year work anniversary!`,
+        message: `Today marks ${n} ${n === 1 ? 'year' : 'years'} since you joined the team. Congratulations, and thank you for everything you do!`,
+        type: 'work_anniversary',
+        actionUrl: '/app/employee/dashboard',
+        email: { rows: [['Milestone', `${n} ${n === 1 ? 'year' : 'years'} with us`, { highlight: true }], ['Joined on', new Date(`${e.joined}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })]] }
+      });
+    }
+    const names = due.map(e => `${[e.first_name, e.last_name].filter(Boolean).join(' ')} (${e.years} yr)`);
+    await notificationService.notifyAdmins(organizationId, {
+      title: `Work anniversar${due.length > 1 ? 'ies' : 'y'} today`,
+      message: `${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}. They have been sent a congratulations note.`,
+      type: 'work_anniversary_admin',
+      actionUrl: '/app/employees'
+    });
+    return `Wished ${due.length} employee(s)`;
   }
 };
 

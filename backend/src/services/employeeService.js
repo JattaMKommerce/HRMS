@@ -736,6 +736,7 @@ class EmployeeService {
           token: rawToken,
           appDownloadUrl,
           organizationName: orgName,
+          organizationId,
           temporaryPassword: tempPassword
         });
         gmailComposeUrl = emailResult?.gmailComposeUrl || null;
@@ -834,6 +835,7 @@ class EmployeeService {
         token: rawToken,
         appDownloadUrl,
         organizationName: emp.organization_name || 'Jatta M Kommerce',
+        organizationId: emp.organization_id || null,
         temporaryPassword: tempPassword
       });
     } catch (err) {

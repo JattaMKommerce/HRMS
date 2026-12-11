@@ -197,7 +197,7 @@ class CareersController {
         actionUrl: `/app/recruitment?candidate=${candidateId}`
       });
 
-      emailService.sendCareerApplicationEmails({ ...data, reference, resume_url: resumeUrl }).catch(() => {});
+      emailService.sendCareerApplicationEmails({ ...data, reference, resume_url: resumeUrl, organization_id: orgId, candidate_id: candidateId, source }).catch(() => {});
 
       res.status(201).json({ success: true, message: 'Application received', reference, updated: Boolean(dupe) });
     } catch (err) {

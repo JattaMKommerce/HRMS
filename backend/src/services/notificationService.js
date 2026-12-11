@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const eventEmails = require('./email/eventEmails');
 
 /**
  * Notification delivery.
@@ -114,6 +115,7 @@ class NotificationService {
         return false;
       }
       await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
+      eventEmails.maybeEmail(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
       return true;
     } catch (err) {
       console.warn('[NotificationService] Failed to notify employee:', err.message);
@@ -130,6 +132,7 @@ class NotificationService {
         if (found && !seen.has(found.userId)) {
           seen.add(found.userId);
           await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
+          eventEmails.maybeEmail(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
         }
       } catch (err) {
         console.warn('[NotificationService] Failed to notify employee in batch:', err.message);
@@ -147,6 +150,7 @@ class NotificationService {
         return false;
       }
       await this._insert(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
+      eventEmails.maybeEmail(found.orgId, found.userId, { actionUrl: '/app/employee/dashboard', ...payload });
       return true;
     } catch (err) {
       console.warn('[NotificationService] Failed to notify user:', err.message);
