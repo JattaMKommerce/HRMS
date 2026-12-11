@@ -6,6 +6,7 @@ import {
   Sparkles, ExternalLink, Laptop, Apple
 } from 'lucide-react';
 import '../../styles/components.css';
+import { getApiBaseUrl } from '../../services/api';
 
 export default function AppDownload() {
   const navigate = useNavigate();
@@ -13,6 +14,15 @@ export default function AppDownload() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [activeTab, setActiveTab] = useState('auto'); // 'android' | 'ios' | 'desktop'
   const [detectedOS, setDetectedOS] = useState('unknown');
+  // Latest release from the server, so the button always names the current version and file.
+  const [release, setRelease] = useState({ version: '', apkUrl: 'https://hrms.jattamkommerce.com/jmk-hrms.apk' });
+  useEffect(() => {
+    fetch(`${getApiBaseUrl()}/app-version`, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => setRelease(prev => ({ version: d.latestVersion || '', apkUrl: d.apkUrl || prev.apkUrl })))
+      .catch(() => {});
+  }, []);
+  const versionLabel = release.version ? ` v${release.version}` : '';
 
   useEffect(() => {
     // 1. Detect OS (query parameter takes precedence)
@@ -171,7 +181,7 @@ export default function AppDownload() {
           ) : (
             <div style={{ marginBottom: '22px' }}>
               <a
-                href="/jmk-hrms.apk"
+                href={release.apkUrl}
                 download="jmk-hrms.apk"
                 style={{
                   width: '100%',
@@ -193,7 +203,7 @@ export default function AppDownload() {
                 }}
               >
                 <Download size={22} />
-                Download Android App (APK v1.0)
+                Download Android App{versionLabel}
               </a>
               <div style={{ fontSize: '12px', color: '#059669', fontWeight: 600, marginTop: '8px' }}>
                 ✓ Production Android APK File • Instant 1-Tap Direct Download
@@ -343,7 +353,7 @@ export default function AppDownload() {
                 textAlign: 'center'
               }}>
                 <a
-                  href="/jmk-hrms.apk"
+                  href={release.apkUrl}
                   download="jmk-hrms.apk"
                   className="btn"
                   style={{
@@ -361,7 +371,7 @@ export default function AppDownload() {
                   }}
                 >
                   <Download size={18} />
-                  Download Production APK (v1.0)
+                  Download Android App{versionLabel}
                 </a>
                 <div style={{ fontSize: '12px', color: '#64748b', marginTop: '8px' }}>
                   Direct APK Download • Verified Release Build • Target Android 16 (API 36)
