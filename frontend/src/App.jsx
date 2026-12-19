@@ -49,6 +49,10 @@ import {
 // Management Modules
 import ManagementDashboard from './pages/management/dashboard/Dashboard';
 import Recruitment from './pages/management/recruitment/Recruitment';
+// AI Interviews (admin portal) and the public page candidates open from their invite
+const AiInterviews = React.lazy(() => import('./pages/aiInterviews/AiInterviews'));
+const CandidateInterviewPage = React.lazy(() => import('./pages/aiInterviews/CandidateInterviewPage'));
+const lazyPage = (el) => <React.Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}>{el}</React.Suspense>;
 import Onboarding from './pages/management/onboarding/Onboarding';
 import Performance from './pages/management/performance/Performance';
 
@@ -205,6 +209,7 @@ const AppRoutes = () => {
       <Route path="/activate" element={<ActivateAccount />} />
       <Route path="/download" element={<AppDownload />} />
       <Route path="/jobs/:id" element={<JobApply />} />
+      <Route path="/interview/:token" element={lazyPage(<CandidateInterviewPage />)} />
       <Route path="/install" element={<AppDownload />} />
       <Route path="/qr/attendance" element={<QrPunchLandingPage />} />
       <Route path="/qr" element={<QrPunchLandingPage />} />
@@ -239,6 +244,7 @@ const AppRoutes = () => {
           </Route>
           <Route path="management" element={<ManagementDashboard />} />
           <Route path="recruitment" element={<Recruitment />} />
+          <Route path="ai-interviews/*" element={lazyPage(<AiInterviews />)} />
           <Route path="onboarding" element={<Onboarding />} />
           <Route path="performance" element={<Performance />} />
           <Route path="assets" element={<Assets />} />

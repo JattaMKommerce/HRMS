@@ -83,7 +83,8 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Actor-Name']
+  // X-Interview-Session, X-Chunk-SHA256, X-Recording-Mime: the AI interview page (candidate session and recording upload)
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Actor-Name', 'X-Interview-Session', 'X-Chunk-SHA256', 'X-Recording-Mime']
 }));
 
 // Keep the raw body so webhooks can verify HMAC signatures.
@@ -285,6 +286,9 @@ routeList.forEach(([prefix, router]) => {
   app.use(prefix, router);
   app.use(`/api${prefix}`, router);
 });
+
+// AI Interviews (admin portal pages, recording playback, and the public interview page candidates open)
+require('./modules/aiInterview').mount(app, { authenticate: require('./middleware/authMiddleware').authenticate });
 
 // Static SPA serving for unified deployment (cPanel Node.js App or local production)
 const potentialDistPaths = [

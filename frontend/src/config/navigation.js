@@ -43,6 +43,7 @@ import {
   Wallet,
   FolderOpen,
   Inbox,
+  Video
 } from 'lucide-react';
 
 // ── Employee Portal Navigation (Mobile Bottom Nav) ─────────────────────────
@@ -73,6 +74,7 @@ export const organizationNavigation = [
     group: 'Hire & Join',
     items: [
       { label: 'Recruitment',  path: '/app/recruitment', icon: Search,          roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'AI Interviews', path: '/app/ai-interviews', icon: Video,         roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Onboarding',   path: '/app/onboarding',  icon: UserPlus,        roles: ['ORG_ADMIN', 'HR_ADMIN'] },
       { label: 'Employees',    path: '/app/employees',   icon: Users,           roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Documents',    path: '/app/documents',   icon: FolderOpen,      roles: ['ORG_ADMIN', 'HR_ADMIN'] },

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, Mail, Phone, FileText, Link2, ArrowRight, Ban, CheckCircle2, AlertTriangle, Users, CalendarClock, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { recruitmentApi } from '../../../services/recruitmentApi';
+import AiInterviewPanel from './AiInterviewPanel';
 import { getFileUrl } from '../../../services/api';
 import { Avatar, Stars, StagePill, STAGE_INFO, stageVar, nextStage, displayName, firstName, dateTime, money, copyText } from './parts';
 
@@ -144,6 +145,8 @@ export default function CandidateDrawer({ candidate, onClose, onDecide, onChange
               <div style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--rq-ink-2)', whiteSpace: 'pre-wrap' }}>{candidate.cover_note || candidate.notes}</div>
             </section>
           )}
+
+          <AiInterviewPanel candidate={candidate} />
 
           <section>
             <h4 className="rq-section-title" style={{ marginBottom: 12 }}>Timeline and proof</h4>

@@ -102,6 +102,11 @@ server = app.listen(PORT, () => {
         logStartup(`[AutoMigrate Warning] ${migErr.message}`);
       });
 
+      // AI Interviews: its own aib_* tables (Knex migrations), then its email/AI-rating/retention jobs.
+      require('./modules/aiInterview').start().catch(aibErr => {
+        logStartup(`[AI Interviews Warning] ${aibErr.message}`);
+      });
+
       // Start proactive HR intelligence insight scheduler
       if (process.env.NODE_ENV !== 'test') {
         insightScheduler.startScheduler();
