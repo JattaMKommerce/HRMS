@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, Camera, CheckCircle2, Clock, Coffee, HelpCircle, Keyboard, Mic, RotateCcw, ShieldAlert, Video, Volume2, XCircle } from 'lucide-react';
+import {
+  ArrowRight, CalendarClock, Camera, Check, Clock, Coffee, HelpCircle, Keyboard, ListChecks, Lock, Mic, Monitor, RotateCcw,
+  ScanFace, ShieldAlert, Sun, Video, VolumeX, Volume2, Wifi, XCircle,
+} from 'lucide-react';
 import { candidateApi } from '../../lib/api';
 import { LANG_LABEL, fmtDateTime, fmtSec } from '../../lib/format';
 import { AnswerRecorder, micLevel, pickMime } from '../../lib/recorder';
@@ -164,21 +167,43 @@ export default function CandidateInterview() {
   }, [capi, handleError, route]);
 
   const company = info?.company || '';
+  const stage = { welcome: 0, consent: 1, check: 2, interview: 3, between: 3, break: 3, submit: 3, done: 4, ended: 4 }[step];
+  const wide = ['check', 'interview'].includes(step);
   return (
     <div className="cand">
-      <div className="cand-top">
-        <b>{company}</b>
-        {info && <span className="small muted">{info.role}</span>}
-      </div>
-      <div className="cand-main">
-        {monitored && (
-          <div className="notice warn" style={{ marginBottom: 14 }}>
-            <AlertTriangle size={17} />
-            <div>
-              <b>Stay on this page until you finish.</b> If you open another tab or app, or minimise this window, your interview ends.
-            </div>
+      <header className="cand-top">
+        <div className="cand-brand">
+          <div className="cand-logo" aria-hidden="true">{(company || 'A').trim().charAt(0).toUpperCase()}</div>
+          <div style={{ minWidth: 0 }}>
+            <b>{company || 'Online interview'}</b>
+            {info && <span>Online interview · {info.role}</span>}
           </div>
+        </div>
+        {stage != null && (
+          <>
+            <ol className="journey" aria-label="Your progress">
+              {JOURNEY.map((label, i) => (
+                <li key={label} className={i < stage ? 'done' : i === stage ? 'now' : ''}>
+                  <span className="d">{i < stage ? <Check size={12} /> : i + 1}</span>
+                  {label}
+                </li>
+              ))}
+            </ol>
+            <span className="journey-mini">
+              Step {stage + 1}/{JOURNEY.length} · {JOURNEY[stage]}
+            </span>
+          </>
         )}
+      </header>
+      {monitored && (
+        <div className="stay-bar" role="note">
+          <Lock size={14} />
+          <span>
+            <b>Stay on this page until you finish.</b> Opening another tab or app ends the interview.
+          </span>
+        </div>
+      )}
+      <main className={`cand-main ${wide ? 'wide' : ''}`}>
         {fatal ? (
           <div className="cand-card stack">
             <h1>Something went wrong</h1>
@@ -186,7 +211,7 @@ export default function CandidateInterview() {
             <button className="btn" onClick={() => window.location.reload()}>Try again</button>
           </div>
         ) : step === 'loading' ? (
-          <div className="center"><Spinner label="Loading your interview…" /></div>
+          <div className="center" style={{ padding: '120px 0' }}><Spinner label="Loading your interview…" /></div>
         ) : step === 'blocked' ? (
           <Blocked blocked={blocked} onRetry={() => setStep('welcome')} />
         ) : step === 'welcome' ? (
@@ -239,11 +264,11 @@ export default function CandidateInterview() {
             }}
           />
         ) : step === 'break' ? (
-          <div className="cand-card stack">
-            <Coffee size={30} color="var(--brand)" />
+          <div className="cand-card result">
+            <div className="badge-ic info"><Coffee size={34} /></div>
             <h1>Take your time</h1>
-            <p className="lead">Your answers so far are saved. You can close this page and come back with the same link before {fmtDateTime(info.expires_at)}.</p>
-            <div><button className="btn primary lg" onClick={() => setStep('check')}>Continue the interview</button></div>
+            <p className="lead" style={{ marginTop: 8 }}>Your answers so far are saved. You can close this page and come back with the same link before {fmtDateTime(info.expires_at)}.</p>
+            <div style={{ marginTop: 20 }}><button className="btn primary lg" onClick={() => setStep('check')}>Continue the interview</button></div>
           </div>
         ) : step === 'submit' ? (
           <Submit
@@ -255,36 +280,52 @@ export default function CandidateInterview() {
             onError={(err) => handleError(err) || setFatal(err.message)}
           />
         ) : step === 'ended' ? (
-          <div className="cand-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <ShieldAlert size={44} color="var(--amber)" />
+          <div className="cand-card result">
+            <div className="badge-ic warn"><ShieldAlert size={36} /></div>
             <h1>Your interview has ended</h1>
-            <p className="lead">
+            <p className="lead" style={{ marginTop: 8 }}>
               You left the interview page, so the interview was closed, as explained in the terms. Your answers until then have been sent to the hiring team at {company}. Thank you for your time.
             </p>
-            <p className="small muted">You can close this page now.</p>
+            <p className="small muted" style={{ marginTop: 14 }}>You can close this page now.</p>
           </div>
         ) : step === 'done' ? (
-          <div className="cand-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <CheckCircle2 size={44} color="var(--green)" />
+          <div className="cand-card result">
+            <div className="badge-ic ok"><Check size={38} strokeWidth={3} /></div>
             <h1>Thank you, {info.candidate_first_name}!</h1>
-            <p className="lead">Your interview has been submitted. The hiring team at {company} will review it and contact you about the next steps.</p>
-            <p className="small muted">You can close this page now.</p>
+            <p className="lead" style={{ marginTop: 8 }}>Your interview for <b>{info.role}</b> has been submitted successfully.</p>
+            <ol className="next-steps">
+              <li><span className="n">1</span> The hiring team at {company} reviews your answers.</li>
+              <li><span className="n">2</span> They will contact you by email or phone about the next step.</li>
+              <li><span className="n">3</span> You can close this page now.</li>
+            </ol>
           </div>
         ) : null}
-      </div>
+      </main>
+      {info && (
+        <footer className="cand-foot">
+          <Lock size={12} style={{ verticalAlign: -1 }} /> Your answers are private and seen only by the hiring team at {company}.
+          {info.hr_contact && (
+            <>
+              {' '}Questions? <a href={`mailto:${info.hr_contact}`}>{info.hr_contact}</a>
+            </>
+          )}
+        </footer>
+      )}
     </div>
   );
 }
 
+const JOURNEY = ['Welcome', 'Terms', 'Setup', 'Interview', 'Done'];
+
 function Blocked({ blocked, onRetry }) {
   return (
-    <div className="cand-card stack">
-      {blocked.done ? <CheckCircle2 size={36} color="var(--green)" /> : <XCircle size={36} color="var(--ink-3)" />}
+    <div className="cand-card result">
+      <div className={`badge-ic ${blocked.done ? 'ok' : 'warn'}`}>{blocked.done ? <Check size={36} strokeWidth={3} /> : <XCircle size={34} />}</div>
       <h1>{blocked.title}</h1>
-      <p className="lead">{blocked.text}</p>
+      <p className="lead" style={{ marginTop: 8 }}>{blocked.text}</p>
       {blocked.retry && (
-        <div>
-          <button className="btn primary" onClick={onRetry}>Continue on this device</button>
+        <div style={{ marginTop: 20 }}>
+          <button className="btn primary lg" onClick={onRetry}>Continue on this device</button>
         </div>
       )}
     </div>
@@ -325,9 +366,10 @@ function Welcome({ info, capi, onVerified, onError }) {
 
   if (phase === 'code') {
     return (
-      <div className="cand-card stack">
+      <div className="cand-card stack" style={{ maxWidth: 520, margin: '0 auto' }}>
+        <div className="eyebrow">Verify it’s you</div>
         <h1>Check your email</h1>
-        <p className="lead">We sent a 6-digit code to {masked}. It works for {10} minutes.</p>
+        <p className="lead">We sent a 6-digit code to <b>{masked}</b>. It works for 10 minutes.</p>
         {error && <Notice tone="error">{error}</Notice>}
         <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
         <button className="btn primary lg" disabled={busy || code.length !== 6} onClick={verify}>Verify</button>
@@ -337,23 +379,41 @@ function Welcome({ info, capi, onVerified, onError }) {
   }
 
   return (
-    <div className="cand-card stack">
-      <h1>Hi {info.candidate_first_name}, welcome to your interview</h1>
-      <p className="lead">
-        This is the first interview round for <b>{info.role}</b> at {info.company}. You answer {info.question_count} question{info.question_count === 1 ? '' : 's'} in your own time; it takes about {info.minutes} minutes.
-      </p>
-      <ul className="list">
-        <li>Use Chrome or Edge on a laptop or phone, somewhere quiet.</li>
-        <li>Each question is shown and read aloud. You get a little time to think, then answer by speaking{info.allow_text_mode ? ' (or typing, if you prefer)' : ''}.</li>
-        <li>You can take a break between questions. If your connection drops, open this link again and continue where you were.</li>
-        <li>Please finish by {fmtDateTime(info.expires_at)}.</li>
-      </ul>
-      {info.instructions && <Notice tone="info">{info.instructions}</Notice>}
+    <div className="cand-card stack" style={{ gap: 20 }}>
+      <div>
+        <div className="eyebrow">Online interview</div>
+        <h1 style={{ marginTop: 6 }}>Hi {info.candidate_first_name}, welcome to your interview</h1>
+        <p className="lead" style={{ marginTop: 8 }}>
+          This is the first interview round for <b>{info.role}</b> at {info.company}. Answer in your own time, in one sitting.
+        </p>
+      </div>
+      <div className="facts">
+        <div className="fact"><ListChecks size={20} /><b>{info.question_count} question{info.question_count === 1 ? '' : 's'}</b><span>spoken{info.question_count > 1 ? ' or multiple choice' : ''}</span></div>
+        <div className="fact"><Clock size={20} /><b>About {info.minutes} min</b><span>in one sitting</span></div>
+        <div className="fact"><Video size={20} /><b>{info.face_tracking ? 'On video' : 'Video or voice'}</b><span>camera and microphone</span></div>
+        <div className="fact"><CalendarClock size={20} /><b>{fmtDateTime(info.expires_at)}</b><span>please finish by</span></div>
+      </div>
+      <div className="stack tight">
+        <h3>Before you start</h3>
+        <ul className="prep">
+          <li><span className="ic"><Monitor size={17} /></span><span><b>Chrome or Edge</b>On a laptop or phone, with the latest version.</span></li>
+          <li><span className="ic"><VolumeX size={17} /></span><span><b>A quiet place</b>Alone, where you won’t be disturbed.</span></li>
+          <li><span className="ic"><Sun size={17} /></span><span><b>Good light on your face</b>Sit facing a window or lamp.</span></li>
+          <li><span className="ic"><Wifi size={17} /></span><span><b>Stable internet</b>Wi-Fi or good mobile data.</span></li>
+        </ul>
+      </div>
+      {info.instructions && (
+        <div className="hr-note">
+          <b>A note from the hiring team</b>
+          {info.instructions}
+        </div>
+      )}
       {!recorderOk && <Notice tone="warn">This browser cannot record answers. Please open this link in the latest Chrome or Edge.</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
-      <div>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <span className="small muted">Each question is read aloud. You get a moment to think before you answer.</span>
         <button className="btn primary lg" disabled={busy} onClick={info.otp_required ? sendCode : verify}>
-          {info.otp_required ? `Email me a code to start` : 'Continue'}
+          {info.otp_required ? 'Email me a code to start' : 'Get started'} <ArrowRight size={17} />
         </button>
       </div>
       {info.otp_required && <p className="small muted">To make sure it is you, we send a one-time code to {masked}.</p>}
@@ -386,34 +446,58 @@ function Consent({ info, capi, onDone, onError }) {
   };
 
   return (
-    <div className="cand-card stack">
-      <h1>Terms and conditions</h1>
-      <p className="lead">Please read these carefully. You can start the interview only after you accept them.</p>
-      <ol className="list terms">
+    <div className="cand-card stack" style={{ gap: 18 }}>
+      <div>
+        <div className="eyebrow">Step 2 of 5</div>
+        <h1 style={{ marginTop: 6 }}>Terms and conditions</h1>
+        <p className="lead" style={{ marginTop: 6 }}>Please read these carefully. You can start the interview only after you accept them.</p>
+      </div>
+      <ol className="terms-list">
         <li>
+          <span className="n">✓</span>
+          <span>
           <b>Do the interview yourself.</b> Answer on your own, without help from another person, notes, other websites or AI tools.
+          </span>
         </li>
         {info.end_on_tab_switch && (
           <li>
+            <span className="n">✓</span>
+            <span>
             <b>Stay on this page until you finish.</b> If you open another tab or app, minimise the browser, or close or reload this page while answering, the interview ends at once and cannot be restarted. Your answers until then are sent to the hiring team.
+            </span>
           </li>
         )}
         {info.face_tracking && (
           <li>
+            <span className="n">✓</span>
+            <span>
             <b>Face and eye tracking.</b> Your camera stays on while you answer. Your browser checks that your face is visible, that you are alone, and whether you are looking at the screen. A short check at the start (looking at the screen for 3 seconds) sets this up for you. The results are shown to the hiring team with your video; looking away for a moment while thinking is normal and does not count against you.
+            </span>
           </li>
         )}
         <li>
+          <span className="n">✓</span>
+          <span>
           <b>Your answers are recorded</b>: {mode === 'video' ? 'video and voice' : mode === 'audio' ? 'voice' : 'the text you type'}, and a written transcript of what you say. We also note when each answer starts and if you lose your connection.
+          </span>
         </li>
         <li>
+          <span className="n">✓</span>
+          <span>
           <b>An AI suggests a rating</b> for each answer, based only on what you say, using the same guide for every candidate. It does not look at your face, expressions, voice tone or background. People from the hiring team check every interview and make all decisions.
+          </span>
         </li>
         <li>
+          <span className="n">✓</span>
+          <span>
           <b>Your data is kept private.</b> Only the hiring team at {info.company} can see your answers. Recordings are deleted {info.media_retention_days} days after the hiring decision.
+          </span>
         </li>
         <li>
+          <span className="n">✓</span>
+          <span>
           <b>You can take the interview once.</b> The link is only for you; please do not share it.
+          </span>
         </li>
       </ol>
       <p className="small muted">
@@ -445,12 +529,14 @@ function Consent({ info, capi, onDone, onError }) {
         </div>
       )}
 
-      <label className="check">
+      <label className={`accept ${agree ? 'on' : ''}`}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I have read and I accept the terms and conditions.
       </label>
       {error && <Notice tone="error">{error}</Notice>}
-      <div>
-        <button className="btn primary lg" disabled={!agree || busy} onClick={submit}>I accept, continue</button>
+      <div className="row end">
+        <button className="btn primary lg" disabled={!agree || busy} onClick={submit}>
+          I accept, continue <ArrowRight size={17} />
+        </button>
       </div>
     </div>
   );
@@ -539,72 +625,111 @@ function DeviceCheck({ state, streamRef, trackerRef, logEvent, onReady }) {
   };
   const faceDone = !faceTracking || face.step === 'ok' || face.step === 'unavailable';
   const ready = status === 'ok' && (mode === 'text' || heard) && faceDone;
+  const bars = 10;
+  const lit = Math.round(Math.min(1, level * 1.6) * bars);
+  const start = async () => {
+    setBusy(true);
+    logEvent('device_check_passed');
+    await onReady();
+    setBusy(false);
+  };
+
+  if (mode === 'text') {
+    return (
+      <div className="cand-card stack">
+        <div className="eyebrow">Step 3 of 5</div>
+        <h1>{resuming ? 'Welcome back' : 'Ready to begin'}</h1>
+        {resuming && <p className="lead">You are at question {Math.min(state.current_position + 1, state.question_count)} of {state.question_count}. Your earlier answers are saved.</p>}
+        <p className="lead">You chose to type your answers. Each question has a time limit, shown on screen.</p>
+        <div className="row end">
+          <button className="btn primary lg" disabled={busy} onClick={start}>
+            {resuming ? 'Continue' : 'Start the interview'} <ArrowRight size={17} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const row = (ok, bad, icon, title, text, extra) => (
+    <div className={`check-row ${ok ? 'ok' : bad ? 'bad' : ''}`}>
+      <span className="st">{ok ? <Check size={16} strokeWidth={3} /> : icon}</span>
+      <div className="tx">
+        <b>{title}</b>
+        <span>{text}</span>
+        {extra}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="cand-card stack">
-      <h1>{resuming ? 'Welcome back' : 'Quick check'}</h1>
-      {resuming && <p className="lead">You are at question {Math.min(state.current_position + 1, state.question_count)} of {state.question_count}. Your earlier answers are saved.</p>}
-      {mode !== 'text' && (
-        <>
+    <div className="cand-card stack" style={{ gap: 18 }}>
+      <div>
+        <div className="eyebrow">Step 3 of 5</div>
+        <h1 style={{ marginTop: 6 }}>{resuming ? 'Welcome back' : 'Let’s check your setup'}</h1>
+        <p className="lead" style={{ marginTop: 6 }}>
+          {resuming
+            ? `You are at question ${Math.min(state.current_position + 1, state.question_count)} of ${state.question_count}. Your earlier answers are saved.`
+            : 'This takes less than a minute. Nothing is recorded yet.'}
+        </p>
+      </div>
+      <div className="setup">
+        <div>
           {mode === 'video' ? (
-            <div className="preview">
+            <div className="cam">
               <video ref={videoRef} autoPlay muted playsInline />
+              {faceTracking && <div className={`guide ${face.step === 'ok' ? 'ok' : ''}`} />}
+              <span className="cam-label">{faceTracking ? 'Keep your face inside the oval' : 'Your camera'}</span>
             </div>
           ) : (
-            <div className="preview audio-only"><Mic size={36} /></div>
+            <div className="cam audio-only"><Mic size={40} /></div>
           )}
+        </div>
+        <div className="checks">
           {status === 'asking' && <Notice tone="info">Please allow access to your {mode === 'video' ? 'camera and microphone' : 'microphone'} when your browser asks.</Notice>}
           {status === 'denied' && <Notice tone="error">{error}</Notice>}
-          {status === 'ok' && (
-            <div className="stack tight">
-              <span className="small">Say a few words to test your microphone:</span>
-              <div className="meter"><span style={{ width: `${Math.round(level * 100)}%` }} /></div>
-              <ul className="check-list small">
-                {mode === 'video' && <li><CheckCircle2 size={17} className="ok-ic" /> Camera works. Make sure your face is lit and visible.</li>}
-                <li>{heard ? <CheckCircle2 size={17} className="ok-ic" /> : <Spinner />} {heard ? 'We can hear you.' : 'Waiting to hear you…'}</li>
-                {!speechSupported() && <li><HelpCircle size={17} className="muted" /> Live captions are not available in this browser; your recording is still saved.</li>}
-              </ul>
-              {faceTracking && (
-                <div className="stack tight" style={{ marginTop: 6 }}>
-                  <b>Face and eye check</b>
-                  {face.step === 'ok' ? (
-                    <div className="row small" style={{ color: 'var(--green)' }}>
-                      <CheckCircle2 size={17} /> Done. Keep looking at the screen while you answer.
-                    </div>
-                  ) : face.step === 'unavailable' ? (
-                    <Notice tone="warn">Face tracking could not start in this browser. You can still do the interview; the hiring team will see that it was not available.</Notice>
-                  ) : face.step === 'checking' || face.step === 'loading' ? (
-                    <div className="stack tight">
-                      <span className="small">{face.step === 'loading' ? 'Getting ready…' : 'Look at the centre of the screen and keep still…'}</span>
-                      <div className="meter"><span style={{ width: `${Math.round(face.progress * 100)}%`, background: 'var(--brand)' }} /></div>
-                    </div>
-                  ) : (
-                    <>
-                      {face.problem && <Notice tone="warn">{face.problem}</Notice>}
-                      <span className="small">Sit so your whole face is in the picture, look at the centre of the screen, then start the 3-second check.</span>
-                      <div>
-                        <button className="btn" onClick={runFaceCheck}>{face.problem ? 'Try the check again' : 'Start the face and eye check'}</button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+          {mode === 'video' && row(status === 'ok', status === 'denied', <Camera size={16} />, 'Camera', status === 'ok' ? 'Working. Make sure your face is well lit.' : 'Waiting for your camera…')}
+          {row(
+            status === 'ok' && heard,
+            status === 'denied',
+            <Mic size={16} />,
+            'Microphone',
+            heard ? 'We can hear you clearly.' : 'Say a few words, for example your name.',
+            status === 'ok' && (
+              <div className="lvl" aria-hidden="true">
+                {Array.from({ length: bars }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} style={{ height: `${6 + i * 1.3}px` }} />)}
+              </div>
+            ),
           )}
-        </>
-      )}
-      {mode === 'text' && <p className="lead">You chose to type your answers. Each question has a time limit, shown on screen.</p>}
-      <div>
-        <button
-          className="btn primary lg"
-          disabled={!ready || busy}
-          onClick={async () => {
-            setBusy(true);
-            logEvent('device_check_passed');
-            await onReady();
-            setBusy(false);
-          }}
-        >
-          {resuming ? 'Continue' : "I'm ready, start the interview"}
+          {faceTracking &&
+            row(
+              face.step === 'ok',
+              face.step === 'failed',
+              <ScanFace size={16} />,
+              'Face and eye check',
+              face.step === 'ok'
+                ? 'Done. Keep looking at the screen while you answer.'
+                : face.step === 'unavailable'
+                  ? 'Not available in this browser. You can still continue.'
+                  : face.step === 'loading'
+                    ? 'Getting ready…'
+                    : face.step === 'checking'
+                      ? 'Look at the centre of the screen and keep still…'
+                      : face.problem || 'Look at the centre of the screen for 3 seconds.',
+              face.step === 'checking' || face.step === 'loading' ? (
+                <div className="meter" style={{ marginTop: 8 }}><span style={{ width: `${Math.round(face.progress * 100)}%`, background: 'var(--c-brand)' }} /></div>
+              ) : face.step === 'idle' || face.step === 'failed' ? (
+                <div style={{ marginTop: 8 }}>
+                  <button className="btn sm" disabled={status !== 'ok'} onClick={runFaceCheck}>{face.problem ? 'Try again' : 'Start the check'}</button>
+                </div>
+              ) : null,
+            )}
+          {!speechSupported() && <p className="small muted"><HelpCircle size={14} style={{ verticalAlign: -2 }} /> Live captions are not available in this browser; your recording is still saved.</p>}
+        </div>
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <span className="small muted">{ready ? 'All set.' : 'Finish the checks above to continue.'}</span>
+        <button className="btn primary lg" disabled={!ready || busy} onClick={start}>
+          {resuming ? 'Continue' : 'Start the interview'} <ArrowRight size={17} />
         </button>
       </div>
     </div>
@@ -613,14 +738,17 @@ function DeviceCheck({ state, streamRef, trackerRef, logEvent, onReady }) {
 
 function Between({ state, onNext, onBreak, canBreak }) {
   return (
-    <div className="cand-card stack">
-      <CheckCircle2 size={30} color="var(--green)" />
+    <div className="cand-card result">
+      <div className="badge-ic ok"><Check size={36} strokeWidth={3} /></div>
       <h1>Answer saved</h1>
-      <p className="lead">
+      <p className="lead" style={{ marginTop: 8 }}>
         {state.current_position} of {state.question_count} done. Next is question {state.current_position + 1}.
       </p>
-      <div className="row">
-        <button className="btn primary lg" onClick={onNext}>Next question</button>
+      <div className="q-progress" style={{ maxWidth: 360, margin: '18px auto 0' }}>
+        {Array.from({ length: state.question_count }, (_, i) => <span key={i} className={i < state.current_position ? 'done' : ''} />)}
+      </div>
+      <div className="row" style={{ justifyContent: 'center', marginTop: 22 }}>
+        <button className="btn primary lg" onClick={onNext}>Next question <ArrowRight size={17} /></button>
         {canBreak && <button className="btn lg" onClick={onBreak}><Coffee size={17} /> Take a break</button>}
       </div>
     </div>
@@ -630,10 +758,11 @@ function Between({ state, onNext, onBreak, canBreak }) {
 function Submit({ capi, onDone, onError }) {
   const [busy, setBusy] = useState(false);
   return (
-    <div className="cand-card stack">
+    <div className="cand-card result">
+      <div className="badge-ic info"><ListChecks size={34} /></div>
       <h1>All questions answered</h1>
-      <p className="lead">Submit your interview to send it to the hiring team. You cannot change your answers after this.</p>
-      <div>
+      <p className="lead" style={{ marginTop: 8 }}>Submit your interview to send it to the hiring team. You cannot change your answers after this.</p>
+      <div style={{ marginTop: 22 }}>
         <button
           className="btn primary lg"
           disabled={busy}
@@ -660,32 +789,8 @@ function Submit({ capi, onDone, onError }) {
 function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEvent, onError, onSaved }) {
   const [liveFace, setLiveFace] = useState('ok');
   const [noSound, setNoSound] = useState(false);
+  const [micLvl, setMicLvl] = useState(0);
   const sound = useRef(null);
-  // Microphone level during the answer: warn the candidate when nothing is heard, and send a summary.
-  useEffect(() => {
-    if (phase !== 'answer' || !q || !recorded || !streamRef.current) return undefined;
-    const a = { n: 0, heard: 0, peak: 0, t0: performance.now(), last: performance.now() };
-    sound.current = a;
-    setNoSound(false);
-    const stop = micLevel(streamRef.current, (level) => {
-      a.n += 1;
-      if (level > a.peak) a.peak = level;
-      if (level > 0.06) {
-        a.heard += 1;
-        a.last = performance.now();
-      }
-    });
-    const t = setInterval(() => setNoSound(performance.now() - a.last > 8000), 1000);
-    return () => {
-      stop();
-      clearInterval(t);
-      setNoSound(false);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, q]);
-
-  // Stop measuring if this screen goes away in the middle of an answer.
-  useEffect(() => () => trackerRef.current?.stopLoop(), [trackerRef]);
   const [q, setQ] = useState(null);
   const [phase, setPhase] = useState('loading'); // loading | intro | answer | saving | save_problem
   const [prepLeft, setPrepLeft] = useState(0);
@@ -709,6 +814,36 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
 
   const mode = q?.mode;
   const recorded = mode === 'video' || mode === 'audio';
+
+  // Microphone level during the answer: warn the candidate when nothing is heard, and send a summary.
+  useEffect(() => {
+    if (phase !== 'answer' || !q || !recorded || !streamRef.current) return undefined;
+    const a = { n: 0, heard: 0, peak: 0, t0: performance.now(), last: performance.now() };
+    sound.current = a;
+    setNoSound(false);
+    const stop = micLevel(streamRef.current, (level) => {
+      a.level = level;
+      a.n += 1;
+      if (level > a.peak) a.peak = level;
+      if (level > 0.06) {
+        a.heard += 1;
+        a.last = performance.now();
+      }
+    });
+    const t = setInterval(() => {
+      setNoSound(performance.now() - a.last > 8000);
+      setMicLvl(a.level || 0);
+    }, 200);
+    return () => {
+      stop();
+      clearInterval(t);
+      setNoSound(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, q]);
+
+  // Stop measuring if this screen goes away in the middle of an answer.
+  useEffect(() => () => trackerRef.current?.stopLoop(), [trackerRef]);
 
   // Load the current question (this also starts the attempt on the server).
   useEffect(() => {
@@ -884,153 +1019,198 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
     }
   };
 
-  if (phase === 'loading' || !q) return <div className="center"><Spinner label="Loading the question…" /></div>;
+  if (phase === 'loading' || !q) return <div className="center" style={{ padding: '100px 0' }}><Spinner label="Loading the question…" /></div>;
   const question = q.question;
   const low = timeLeft <= 15;
+  const showCam = recorded && mode === 'video';
+  const bars = 6;
+  const lit = Math.round(Math.min(1, micLvl * 1.6) * bars);
 
+  const tools = (
+    <div className="q-tools">
+      {mode !== 'choice' && (
+        <button className="btn sm" disabled={speaking} onClick={() => { logEvent('question_repeated'); readAloud(question.prompt); }}>
+          <Volume2 size={14} /> {speaking ? 'Reading…' : 'Hear again'}
+        </button>
+      )}
+      {question.clarifications > 0 && !clar && ['intro', 'answer'].includes(phase) && (
+        <button className="btn sm" onClick={askClarification}>
+          <HelpCircle size={14} /> I don’t understand the question
+        </button>
+      )}
+    </div>
+  );
+
+  const questionCard = (
+    <div className="cand-card stack" style={{ gap: 16 }}>
+      {q.attempt_no > 1 && <Notice tone="warn">Your earlier try at this question was interrupted, so it starts again.</Notice>}
+      <div>
+        <div className="q-label">Question {question.position + 1}{mode === 'choice' ? ' · choose one answer' : ''}</div>
+        <div className="question-text">{question.prompt}</div>
+      </div>
+      {tools}
+      {clar && <Notice tone="info">{clar}</Notice>}
+
+      {phase === 'intro' && (
+        <div className="stack">
+          <div className="timer-row">
+            <Ring value={prepLeft} max={question.prep_sec || 1} label={`${prepLeft}s`} />
+            <div className="tx">
+              <b>Take a moment to think</b>
+              <span>Your answer starts automatically. Recording begins then.</span>
+            </div>
+          </div>
+          <div><button className="btn primary lg" onClick={() => setPhase('answer')}>Start answering now <ArrowRight size={17} /></button></div>
+        </div>
+      )}
+
+      {phase === 'answer' && (
+        <div className="stack">
+          <div className="timer-row">
+            <Ring value={timeLeft} max={question.time_limit_sec} label={fmtSec(timeLeft)} low={low} />
+            <div className="tx">
+              <b>{recorded ? 'Answer now. You are being recorded.' : mode === 'choice' ? 'Choose the best answer' : 'Type your answer'}</b>
+              <span>You have {fmtSec(question.time_limit_sec)} for this answer.</span>
+            </div>
+          </div>
+          {recorded && (
+            <>
+              {noSound && (
+                <Notice tone="warn">
+                  <b>We can’t hear you.</b> Check that your microphone is on and not muted, and speak a little louder.
+                </Notice>
+              )}
+              {speechSupported() && (
+                <div className="captions" aria-live="polite">
+                  {captions.segments.map((x) => x.text).join(' ')} <span className="interim">{captions.interim}</span>
+                  {!captions.segments.length && !captions.interim && <span className="muted">Start speaking. What you say appears here.</span>}
+                </div>
+              )}
+              {upload.retrying && <Notice tone="warn">Your connection is slow. Keep going; we keep saving in the background.</Notice>}
+              <div><button className="btn primary lg" onClick={() => finish(false)}><Check size={17} /> I’ve finished my answer</button></div>
+            </>
+          )}
+          {mode === 'text' && (
+            <>
+              <textarea className="input" rows={8} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your answer here" autoFocus />
+              <div><button className="btn primary lg" disabled={!typed.trim()} onClick={() => finish(false)}>Save answer</button></div>
+            </>
+          )}
+          {mode === 'choice' && (
+            <>
+              <div className="stack tight">
+                {question.options.map((o, k) => (
+                  <button key={k} type="button" className={`mcq-opt ${choice === k ? 'on' : ''}`} onClick={() => setChoice(k)}>
+                    <span className="key">{String.fromCharCode(65 + k)}</span>
+                    {o}
+                  </button>
+                ))}
+              </div>
+              <div><button className="btn primary lg" disabled={choice == null} onClick={() => finish(false)}>Save answer</button></div>
+            </>
+          )}
+        </div>
+      )}
+
+      {phase === 'saving' && (
+        <div className="stack">
+          {timedOut.current && <Notice tone="info">Time is up for this question. Saving what you have.</Notice>}
+          <Spinner label={recorded ? 'Saving your recording… please keep this page open.' : 'Saving…'} />
+        </div>
+      )}
+
+      {phase === 'save_problem' && (
+        <div className="stack">
+          <Notice tone="warn">{problem?.text} Check your internet connection, then try again.</Notice>
+          <div className="row">
+            <button
+              className="btn primary"
+              onClick={async () => {
+                setPhase('saving');
+                if (rec.current) await rec.current.finish(60000);
+                await submitAnswer(finalPayload.current);
+              }}
+            >
+              <RotateCcw size={15} /> Try again
+            </button>
+            {problem?.missing && (
+              <button
+                className="btn"
+                onClick={async () => {
+                  setPhase('saving');
+                  await submitAnswer({ ...finalPayload.current, give_up_missing: true });
+                }}
+              >
+                Continue with what was saved
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const single = !(showCam || (recorded && phase === 'answer'));
   return (
-    <div className="stack">
-      <div className="row between">
-        <div className="progress-dots" aria-label={`Question ${question.position + 1} of ${q.total}`}>
+    <div className={single ? 'q-narrow' : ''}>
+      <div className="q-head">
+        <span className="lbl">Question {question.position + 1} of {q.total}</span>
+        <div className="q-progress" aria-hidden="true">
           {Array.from({ length: q.total }, (_, i) => (
             <span key={i} className={i < question.position ? 'done' : i === question.position ? 'now' : ''} />
           ))}
         </div>
-        <span className="small muted">Question {question.position + 1} of {q.total}</span>
       </div>
-
-      <div className="cand-card stack">
-        {q.attempt_no > 1 && <Notice tone="warn">Your earlier try at this question was interrupted, so it starts again.</Notice>}
-        <div className="question-text">{question.prompt}</div>
-        <div className="row">
-          {mode !== 'choice' && (
-            <button className="btn sm" disabled={speaking} onClick={() => { logEvent('question_repeated'); readAloud(question.prompt); }}>
-              <Volume2 size={15} /> Hear again
-            </button>
-          )}
-          {question.clarifications > 0 && !clar && ['intro', 'answer'].includes(phase) && (
-            <button className="btn sm" onClick={askClarification}>
-              <HelpCircle size={15} /> I don't understand the question
-            </button>
-          )}
-        </div>
-        {clar && <Notice tone="info">{clar}</Notice>}
-
-        {phase === 'intro' && (
-          <div className="stack">
-            <div className="row between">
-              <span className="lead">Take a moment to think. Your answer starts in</span>
-              <span className="timer">{prepLeft}s</span>
-            </div>
-            <div className="bar"><span style={{ width: `${100 - (100 * prepLeft) / question.prep_sec}%` }} /></div>
-            <div><button className="btn primary lg" onClick={() => setPhase('answer')}>Start answering now</button></div>
-          </div>
-        )}
-
-        {phase === 'answer' && (
-          <div className="stack">
-            <div className="row between">
-              <span className="small muted">
-                <Clock size={14} style={{ verticalAlign: -2 }} /> You have {fmtSec(question.time_limit_sec)} for this answer
-              </span>
-              <span className={`timer ${low ? 'low' : ''}`}>{fmtSec(timeLeft)}</span>
-            </div>
-            {recorded && (
-              <>
-                {mode === 'video' ? (
-                  <div className="preview">
-                    <video ref={videoRef} autoPlay muted playsInline />
-                    <span className="rec"><i /> Recording</span>
-                    {['no_face', 'multiple_faces', 'looking_away'].includes(liveFace) && (
-                      <span className="face-warn">
-                        {liveFace === 'no_face' ? 'We cannot see your face' : liveFace === 'multiple_faces' ? 'Only you should be in front of the camera' : 'Please look at the screen'}
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="preview audio-only">
-                    <span className="rec"><i /> Recording</span>
-                    <Mic size={34} />
-                  </div>
-                )}
-                {noSound && (
-                  <Notice tone="warn">
-                    <b>We can't hear you.</b> Check that your microphone is on and not muted, and speak a little louder.
-                  </Notice>
-                )}
-                {speechSupported() && (
-                  <div className="captions" aria-live="polite">
-                    {captions.segments.map((s) => s.text).join(' ')} <span className="interim">{captions.interim}</span>
-                    {!captions.segments.length && !captions.interim && <span className="muted">Start speaking. What you say appears here.</span>}
-                  </div>
-                )}
-                {upload.retrying && <Notice tone="warn">Your connection is slow. Keep going; we keep saving in the background.</Notice>}
-                <div><button className="btn primary lg" onClick={() => finish(false)}>I've finished my answer</button></div>
-              </>
-            )}
-            {mode === 'text' && (
-              <>
-                <textarea className="input" rows={8} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your answer here" autoFocus />
-                <div><button className="btn primary lg" disabled={!typed.trim()} onClick={() => finish(false)}>Save answer</button></div>
-              </>
-            )}
-            {mode === 'choice' && (
-              <>
-                <div className="stack tight">
-                  {question.options.map((o, k) => (
-                    <button key={k} type="button" className={`mcq-opt ${choice === k ? 'on' : ''}`} onClick={() => setChoice(k)}>
-                      <span className="key">{String.fromCharCode(65 + k)}</span>
-                      {o}
-                    </button>
-                  ))}
-                </div>
-                <div><button className="btn primary lg" disabled={choice == null} onClick={() => finish(false)}>Save answer</button></div>
-              </>
-            )}
-          </div>
-        )}
-
-        {phase === 'saving' && (
-          <div className="stack">
-            {timedOut.current && <Notice tone="info">Time is up for this question. Saving what you have.</Notice>}
-            <Spinner label={recorded ? 'Saving your recording… please keep this page open.' : 'Saving…'} />
-          </div>
-        )}
-
-        {phase === 'save_problem' && (
-          <div className="stack">
-            <Notice tone="warn">{problem?.text} Check your internet connection, then try again.</Notice>
-            <div className="row">
-              <button
-                className="btn primary"
-                onClick={async () => {
-                  setPhase('saving');
-                  if (rec.current) await rec.current.finish(60000);
-                  await submitAnswer(finalPayload.current);
-                }}
-              >
-                <RotateCcw size={15} /> Try again
-              </button>
-              {problem?.missing && (
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    setPhase('saving');
-                    await submitAnswer({ ...finalPayload.current, give_up_missing: true });
-                  }}
-                >
-                  Continue with what was saved
-                </button>
+      <div className={`q-layout ${single ? 'single' : ''}`}>
+        {questionCard}
+        {recorded && (showCam ? (
+          <div className="live-wrap">
+            <div className="live">
+              <video ref={videoRef} autoPlay muted playsInline />
+              {phase === 'answer' ? (
+                <span className="rec"><i /> Recording</span>
+              ) : (
+                <span className="rec" style={{ background: 'rgba(13,17,34,0.55)' }}><Camera size={13} /> Preview</span>
+              )}
+              {phase === 'answer' && (
+                <span className="mic" aria-hidden="true">
+                  <Mic size={13} />
+                  <span className="lvl">{Array.from({ length: bars }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} style={{ height: `${5 + i * 1.6}px` }} />)}</span>
+                </span>
+              )}
+              {phase === 'answer' && ['no_face', 'multiple_faces', 'looking_away'].includes(liveFace) && (
+                <span className="face-warn">
+                  {liveFace === 'no_face' ? 'We cannot see your face' : liveFace === 'multiple_faces' ? 'Only you should be in front of the camera' : 'Please look at the screen'}
+                </span>
               )}
             </div>
+            <p className="live-note">{phase === 'answer' ? 'Look at the screen and speak clearly.' : 'Recording starts when your answer starts.'}</p>
           </div>
-        )}
+        ) : phase === 'answer' ? (
+          <div>
+            <div className="live audio-only">
+              <span className="rec"><i /> Recording voice</span>
+              <Mic size={38} />
+            </div>
+          </div>
+        ) : null)}
       </div>
-      {recorded && phase === 'intro' && (
-        <p className="small muted" style={{ textAlign: 'center' }}>
-          <Camera size={13} style={{ verticalAlign: -2 }} /> Recording starts when your answer starts.
-        </p>
-      )}
+    </div>
+  );
+}
+
+/** A countdown ring: the coloured part shrinks as time runs out. */
+function Ring({ value, max, label, low }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const frac = Math.max(0, Math.min(1, max ? value / max : 0));
+  return (
+    <div className={`ring ${low ? 'low' : ''}`} role="timer" aria-label={label}>
+      <svg viewBox="0 0 78 78">
+        <circle className="bg" cx="39" cy="39" r={r} fill="none" strokeWidth="7" />
+        <circle className="fg" cx="39" cy="39" r={r} fill="none" strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
+      </svg>
+      <span className="val">{label}</span>
     </div>
   );
 }
