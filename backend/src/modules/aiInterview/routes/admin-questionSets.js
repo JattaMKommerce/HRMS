@@ -38,6 +38,7 @@ function normalizeSet(body) {
     allow_text_mode: body.allow_text_mode !== false,
     end_on_tab_switch: body.end_on_tab_switch !== false,
     face_tracking: body.face_tracking !== false,
+    answer_redos: intIn(body.answer_redos, 0, 2, 1),
     prep_sec: intIn(body.prep_sec, 0, 120, 15),
     thresholds_json: toJson({
       low_match: num(body.thresholds?.low_match, DEFAULT_THRESHOLDS.low_match),

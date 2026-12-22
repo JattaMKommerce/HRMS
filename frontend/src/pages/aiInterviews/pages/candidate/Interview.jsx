@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  ArrowRight, CalendarClock, Camera, Check, Clock, Coffee, HelpCircle, Keyboard, ListChecks, Lock, Mic, Monitor, RotateCcw,
+  ArrowRight, Bot, CalendarClock, Camera, Check, Clock, Coffee, HelpCircle, Keyboard, ListChecks, Lock, Mic, Monitor, Play, RotateCcw,
   ScanFace, ShieldAlert, Sun, Video, VolumeX, Volume2, Wifi, XCircle,
 } from 'lucide-react';
 import { candidateApi } from '../../lib/api';
@@ -402,6 +402,14 @@ function Welcome({ info, capi, onVerified, onError }) {
           <li><span className="ic"><Wifi size={17} /></span><span><b>Stable internet</b>Wi-Fi or good mobile data.</span></li>
         </ul>
       </div>
+      <div className="stack tight">
+        <h3>How it works</h3>
+        <ol className="how">
+          <li><span className="n">1</span><span><b>An AI interviewer asks</b>Each question is shown on screen and read aloud by an automated interviewer, not a person.</span></li>
+          <li><span className="n">2</span><span><b>You answer, then check</b>Take a moment to think and answer. You see your recorded answer before you submit it.</span></li>
+          <li><span className="n">3</span><span><b>People decide</b>The AI only suggests a rating from what you say. The hiring team reviews every interview and makes every decision.</span></li>
+        </ol>
+      </div>
       {info.instructions && (
         <div className="hr-note">
           <b>A note from the hiring team</b>
@@ -411,7 +419,7 @@ function Welcome({ info, capi, onVerified, onError }) {
       {!recorderOk && <Notice tone="warn">This browser cannot record answers. Please open this link in the latest Chrome or Edge.</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <span className="small muted">Each question is read aloud. You get a moment to think before you answer.</span>
+        <span className="small muted">You can try a practice question before the real ones.</span>
         <button className="btn primary lg" disabled={busy} onClick={info.otp_required ? sendCode : verify}>
           {info.otp_required ? 'Email me a code to start' : 'Get started'} <ArrowRight size={17} />
         </button>
@@ -726,12 +734,122 @@ function DeviceCheck({ state, streamRef, trackerRef, logEvent, onReady }) {
           {!speechSupported() && <p className="small muted"><HelpCircle size={14} style={{ verticalAlign: -2 }} /> Live captions are not available in this browser; your recording is still saved.</p>}
         </div>
       </div>
+      {ready && !resuming && <Practice streamRef={streamRef} lang={state.language} logEvent={logEvent} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <span className="small muted">{ready ? 'All set.' : 'Finish the checks above to continue.'}</span>
         <button className="btn primary lg" disabled={!ready || busy} onClick={start}>
           {resuming ? 'Continue' : 'Start the interview'} <ArrowRight size={17} />
         </button>
       </div>
+    </div>
+  );
+}
+
+const PRACTICE_Q = 'This is a practice question. Please tell us your name, and one thing you enjoy about your work.';
+const PRACTICE_SEC = 30;
+
+/**
+ * An optional practice question (blueprint §15: "allow device check and practice question"). It works
+ * like a real question, with the voice, the timer and live captions, but nothing is recorded or sent.
+ */
+function Practice({ streamRef, lang, logEvent }) {
+  const [phase, setPhase] = useState('idle'); // idle | asking | answer | done
+  const [left, setLeft] = useState(PRACTICE_SEC);
+  const [captions, setCaptions] = useState({ segments: [], interim: '' });
+  const cap = useRef(null);
+  const live = useRef(true);
+
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      stopSpeaking();
+      cap.current?.stop();
+    };
+  }, []);
+
+  const end = useCallback(() => {
+    cap.current?.stop();
+    cap.current = null;
+    setPhase('done');
+    logEvent('practice_done');
+  }, [logEvent]);
+
+  useEffect(() => {
+    if (phase !== 'answer') return undefined;
+    if (left <= 0) {
+      end();
+      return undefined;
+    }
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, left, end]);
+
+  const asking = useRef(false);
+  const beginAnswer = () => {
+    if (!live.current || !asking.current) return;
+    asking.current = false;
+    stopSpeaking();
+    const t0 = performance.now();
+    cap.current = new Captions({ lang, clock: () => performance.now() - t0, onChange: (segs, interim) => setCaptions({ segments: [...segs], interim }) });
+    cap.current.start();
+    setPhase('answer');
+  };
+  const start = async () => {
+    setCaptions({ segments: [], interim: '' });
+    setLeft(PRACTICE_SEC);
+    setPhase('asking');
+    asking.current = true;
+    await speak(PRACTICE_Q, ttsLang(PRACTICE_Q, lang));
+    beginAnswer();
+  };
+
+  return (
+    <div className="practice">
+      <div className="practice-head">
+        <span className="av" aria-hidden="true"><Bot size={16} /></span>
+        <div>
+          <b>Practice question</b>
+          <span>Optional. Not recorded and not scored. Try it to see how the interview works.</span>
+        </div>
+        {phase === 'idle' && <button className="btn sm" onClick={start}><Play size={14} /> Try it</button>}
+        {phase === 'done' && <button className="btn sm" onClick={start}><RotateCcw size={14} /> Try again</button>}
+      </div>
+      {phase !== 'idle' && (
+        <div className="practice-body">
+          <div className="question-text" style={{ fontSize: 18 }}>{PRACTICE_Q}</div>
+          {phase === 'asking' && (
+            <div className="row" style={{ alignItems: 'center' }}>
+              <span className="small muted"><Volume2 size={14} style={{ verticalAlign: -2 }} /> The interviewer is reading the question…</span>
+              <button className="btn sm" onClick={beginAnswer}>Skip to answering</button>
+            </div>
+          )}
+          {phase === 'answer' && (
+            <>
+              <div className="timer-row">
+                <Ring value={left} max={PRACTICE_SEC} label={`${left}s`} low={left <= 5} />
+                <div className="tx">
+                  <b>Answer out loud now</b>
+                  <span>In the real interview this is when recording happens.</span>
+                </div>
+              </div>
+              {speechSupported() && (
+                <div className="captions" aria-live="polite">
+                  {captions.segments.map((x) => x.text).join(' ')} <span className="interim">{captions.interim}</span>
+                  {!captions.segments.length && !captions.interim && <span className="muted">Start speaking. What you say appears here.</span>}
+                </div>
+              )}
+              <div><button className="btn" onClick={end}><Check size={15} /> I’ve finished</button></div>
+            </>
+          )}
+          {phase === 'done' && (
+            <Notice tone="ok">
+              Well done, that is how it works. In the real interview you then see your answer and choose to submit it{' '}
+              or record it again (when allowed). Nothing from this practice was saved.
+            </Notice>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -792,7 +910,7 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
   const [micLvl, setMicLvl] = useState(0);
   const sound = useRef(null);
   const [q, setQ] = useState(null);
-  const [phase, setPhase] = useState('loading'); // loading | intro | answer | saving | save_problem
+  const [phase, setPhase] = useState('loading'); // loading | intro | answer | saving | review | save_problem
   const [prepLeft, setPrepLeft] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [captions, setCaptions] = useState({ segments: [], interim: '' });
@@ -802,6 +920,8 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
   const [upload, setUpload] = useState({});
   const [problem, setProblem] = useState(null);
   const [speaking, setSpeaking] = useState(false);
+  const [review, setReview] = useState(null); // after a spoken answer: { seconds, text, timedOut }
+  const [redoing, setRedoing] = useState(false);
   const videoRef = useRef(null);
   const rec = useRef(null);
   const cap = useRef(null);
@@ -845,26 +965,37 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
   // Stop measuring if this screen goes away in the middle of an answer.
   useEffect(() => () => trackerRef.current?.stopLoop(), [trackerRef]);
 
-  // Load the current question (this also starts the attempt on the server).
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const r = await capi.call('/questions/current', { method: 'POST' });
-        if (!alive) return;
-        if (r.done) return onSaved({ done: true, next_position: r.total });
-        attemptRef.current = r.attempt_id;
-        setQ(r);
-        const hasPrep = r.mode !== 'choice' && r.mode !== 'text' && r.question.prep_sec > 0;
-        setPrepLeft(hasPrep ? r.question.prep_sec : 0);
-        setPhase(hasPrep ? 'intro' : 'answer');
-      } catch (err) {
-        onError(err);
+  // Load the current question (this also starts the attempt on the server). After "Record again" the
+  // same question opens as a fresh attempt and the answer starts straight away (no second thinking time).
+  const alive = useRef(true);
+  const loadQuestion = useCallback(
+    async (again = false) => {
+      const r = await capi.call('/questions/current', { method: 'POST' });
+      if (!alive.current) return;
+      if (r.done) {
+        onSaved({ done: true, next_position: r.total });
+        return;
       }
-      return undefined;
-    })();
+      attemptRef.current = r.attempt_id;
+      finishing.current = false;
+      timedOut.current = false;
+      finalPayload.current = null;
+      setCaptions({ segments: [], interim: '' });
+      setUpload({});
+      setProblem(null);
+      setReview(null);
+      setQ(r);
+      const hasPrep = !again && r.mode !== 'choice' && r.mode !== 'text' && r.question.prep_sec > 0;
+      setPrepLeft(hasPrep ? r.question.prep_sec : 0);
+      setPhase(hasPrep ? 'intro' : 'answer');
+    },
+    [capi, attemptRef, onSaved],
+  );
+  useEffect(() => {
+    alive.current = true;
+    loadQuestion().catch(onError);
     return () => {
-      alive = false;
+      alive.current = false;
       stopSpeaking();
       rec.current?.abort();
       cap.current?.stop();
@@ -932,10 +1063,14 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
       stopSpeaking();
       setPhase('saving');
       let payload = { timed_out: isTimeout, language: state.language };
+      let heardText = null;
+      let seconds = 0;
       if (mode === 'choice') payload.selected_option = choice;
       else if (mode === 'text') payload.transcript = typed;
       else {
+        seconds = Math.round((rec.current?.elapsedMs() || 0) / 1000);
         const segments = (await cap.current?.stop()) || [];
+        heardText = segments.map((x) => x.text).join(' ').trim();
         const r = await rec.current.finish(90000);
         payload = { ...payload, segments, expected_chunks: r.expected };
         if (sound.current) {
@@ -946,10 +1081,34 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
         if (r.failed) logEvent('recorder_error', { message: String(r.failed.message || '').slice(0, 200) });
       }
       finalPayload.current = payload;
+      if (recorded) {
+        // Review before submit (blueprint §15): the candidate confirms the recording or records it again.
+        setReview({ seconds, text: heardText, timedOut: isTimeout });
+        setPhase('review');
+        return;
+      }
       await submitAnswer(payload);
     },
-    [mode, choice, typed, state.language, submitAnswer, logEvent],
+    [mode, recorded, choice, typed, state.language, submitAnswer, logEvent],
   );
+
+  const submitReviewed = async () => {
+    setPhase('saving');
+    await submitAnswer(finalPayload.current);
+  };
+
+  const recordAgain = async () => {
+    setRedoing(true);
+    try {
+      await capi.call(`/attempts/${q.attempt_id}/redo`, { method: 'POST' });
+      await loadQuestion(true);
+    } catch (err) {
+      if (err.code === 'NO_REDO_LEFT') setQ((x) => ({ ...x, redos_left: 0 }));
+      else onError(err);
+    } finally {
+      setRedoing(false);
+    }
+  };
 
   // Answer phase: start recording and the countdown.
   useEffect(() => {
@@ -1043,9 +1202,14 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
 
   const questionCard = (
     <div className="cand-card stack" style={{ gap: 16 }}>
-      {q.attempt_no > 1 && <Notice tone="warn">Your earlier try at this question was interrupted, so it starts again.</Notice>}
+      {q.interrupted && <Notice tone="warn">Your earlier try at this question was interrupted, so it starts again.</Notice>}
+      <div className="ai-who">
+        <span className="av" aria-hidden="true"><Bot size={16} /></span>
+        <span><b>AI interviewer</b> · automated, not a person</span>
+        <span className="qn">Q {String(question.position + 1).padStart(2, '0')} of {q.total}</span>
+      </div>
       <div>
-        <div className="q-label">Question {question.position + 1}{mode === 'choice' ? ' · choose one answer' : ''}</div>
+        {mode === 'choice' && <div className="q-label">Choose one answer</div>}
         <div className="question-text">{question.prompt}</div>
       </div>
       {tools}
@@ -1112,10 +1276,47 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
         </div>
       )}
 
+      {phase === 'review' && review && (
+        <div className="stack">
+          <div className="review-box">
+            <span className="st"><Check size={18} strokeWidth={3} /></span>
+            <div className="tx">
+              <b>Your answer is recorded</b>
+              <span>{fmtSec(review.seconds)} {mode === 'video' ? 'of video' : 'of voice'} · saved safely</span>
+            </div>
+          </div>
+          {review.timedOut && <Notice tone="info">The time for this question ran out, so the recording stopped there.</Notice>}
+          {review.text ? (
+            <div>
+              <div className="small muted" style={{ marginBottom: 6 }}>What we heard (written automatically, may have small mistakes)</div>
+              <div className="captions done">{review.text}</div>
+            </div>
+          ) : (
+            speechSupported() && <p className="small muted">We could not show your words here, but your recording is saved and the hiring team can listen to it.</p>
+          )}
+          <p className="small muted">
+            Happy with it? Submit it to go on.{' '}
+            {q.redos_left > 0
+              ? `If not, you can record it again${q.redos_left === 1 ? ' once' : ` up to ${q.redos_left} times`}. The hiring team can also see earlier recordings.`
+              : 'This answer cannot be recorded again.'}
+          </p>
+          <div className="row">
+            <button className="btn primary lg" disabled={redoing} onClick={submitReviewed}>
+              <Check size={17} /> Submit this answer
+            </button>
+            {q.redos_left > 0 && (
+              <button className="btn lg" disabled={redoing} onClick={recordAgain}>
+                <RotateCcw size={16} /> {redoing ? 'Getting ready…' : 'Record again'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {phase === 'saving' && (
         <div className="stack">
-          {timedOut.current && <Notice tone="info">Time is up for this question. Saving what you have.</Notice>}
-          <Spinner label={recorded ? 'Saving your recording… please keep this page open.' : 'Saving…'} />
+          {timedOut.current && !recorded && <Notice tone="info">Time is up for this question. Saving what you have.</Notice>}
+          <Spinner label={recorded ? (finalPayload.current ? 'Sending your answer…' : 'Finishing your recording… please keep this page open.') : 'Saving…'} />
         </div>
       )}
 
@@ -1169,6 +1370,8 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
               <video ref={videoRef} autoPlay muted playsInline />
               {phase === 'answer' ? (
                 <span className="rec"><i /> Recording</span>
+              ) : phase === 'review' || phase === 'saving' ? (
+                <span className="rec" style={{ background: 'rgba(13,17,34,0.55)' }}><Check size={13} /> Recording stopped</span>
               ) : (
                 <span className="rec" style={{ background: 'rgba(13,17,34,0.55)' }}><Camera size={13} /> Preview</span>
               )}
@@ -1184,7 +1387,7 @@ function QuestionRunner({ capi, state, streamRef, trackerRef, attemptRef, logEve
                 </span>
               )}
             </div>
-            <p className="live-note">{phase === 'answer' ? 'Look at the screen and speak clearly.' : 'Recording starts when your answer starts.'}</p>
+            <p className="live-note">{phase === 'answer' ? 'Look at the screen and speak clearly.' : phase === 'review' ? 'Nothing is being recorded now.' : 'Recording starts when your answer starts.'}</p>
           </div>
         ) : phase === 'answer' ? (
           <div>

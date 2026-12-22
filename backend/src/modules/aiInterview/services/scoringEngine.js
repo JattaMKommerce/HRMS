@@ -121,8 +121,8 @@ function validateForPublish(set, questions) {
       if (!Number.isInteger(q.correct_option) || q.correct_option < 0 || q.correct_option >= opts.length) problems.push(`${label}: mark the correct choice (click the circle next to it).`);
     }
     if (q.scored) {
-      if (!String(q.competency || '').trim()) problems.push(`${label}: say which skill it checks (under More options).`);
-      if (!(Number(q.weight) > 0)) problems.push(`${label}: give it some marks, or untick “Gives marks” under More options.`);
+      if (!String(q.competency || '').trim()) problems.push(`${label}: say which skill it checks.`);
+      if (!(Number(q.weight) > 0)) problems.push(`${label}: give it some marks, or untick “Counts toward the score”.`);
       // A spoken answer is rated against the answer the admin expects, or against level descriptions.
       if (q.type === 'spoken' && !String(q.expected_answer || '').trim()) {
         const a = q.anchors || {};

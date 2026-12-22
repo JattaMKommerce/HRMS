@@ -340,12 +340,20 @@ test('typed answers: invented quotes are rejected and HR must rate before review
   assert.equal(report.questions[0].ai.status, 'NOT_ASSESSED');
   assert.ok(report.questions[0].ai.flags.includes('needs_human_rating'));
 
+  // The admin decides before the answers are checked; checking them afterwards still works and keeps the decision.
+  await api.post(`${A}/interviews/${id}/decision`).set(auth('admin')).send({ decision: 'selected', reason: 'Decided in person.' }).expect(200);
   const blocked = await api.post(`${A}/interviews/${id}/complete-review`).set(auth('hr')).expect(422);
   assert.deepEqual(blocked.body.not_assessed.map(Number), [0]);
   await api.post(`${A}/interviews/${id}/ratings`).set(auth('hr')).send({ position: 0, rating: 2, reason: 'Short but relevant.' }).expect(200);
   const ok = await api.post(`${A}/interviews/${id}/complete-review`).set(auth('hr')).expect(200);
   assert.equal(ok.body.score.validated.overall, 24);
   assert.equal(ok.body.score.validated.routing, 'LOW_MATCH_REVIEW');
+  const after = await db('aib_interviews').where({ id }).first();
+  assert.equal(after.status, 'closed');
+  assert.equal(after.decision, 'selected');
+  assert.ok(after.reviewed_at);
+  const again = await api.post(`${A}/interviews/${id}/complete-review`).set(auth('hr')).expect(409);
+  assert.match(again.body.error?.message || again.body.message || JSON.stringify(again.body), /already marked as checked/);
 });
 
 test('with AI rating off, multiple choice is still marked and spoken answers wait for HR', async () => {
@@ -662,6 +670,107 @@ test('face and eye tracking: camera required, results stored with each answer an
   await jobs.drain();
   const after = (await api.get(`${A}/interviews/${sent.interview_id}`).set(auth('hr')).expect(200)).body;
   assert.equal(after.score.ai.overall, 80); // 4/5 x 100, whatever the tracking says
+});
+
+test('review before submit: record an answer again within the role\'s limit, earlier recordings kept', async () => {
+  const set = (
+    await api
+      .post(`${A}/question-sets`)
+      .set(auth('hr'))
+      .send({ title: 'Redo role', job_role: 'Redo role', face_tracking: false, answer_redos: 1, questions: [{ type: 'spoken', prompt: 'Tell us about your last job.', expected_answer: 'What they did.', competency: 'General', weight: 100, time_limit_sec: 120 }] })
+      .expect(201)
+  ).body.set;
+  assert.equal(set.answer_redos, 1);
+  const person = (await api.post(`${A}/candidates/people`).set(auth('hr')).send({ name: 'Rita Redo', email: 'rita@example.com', applied_role: 'Redo role' }).expect(201)).body;
+  const sent = (await api.post(`${A}/candidates/people/invite`).set(auth('hr')).send({ candidate_ids: [person.candidate_id], question_set_id: set.id, send_email: false }).expect(201)).body.sent[0];
+  const base = `/api/ai-interview/${sent.link.split('/interview/')[1]}`;
+  const S = { 'X-Interview-Session': (await api.post(`${base}/verify`).send({}).expect(200)).body.session_key };
+  await api.post(`${base}/consent`).set(S).send({ agree: true, terms: true, mode: 'video', language: 'en-IN' }).expect(200);
+  await api.post(`${base}/start`).set(S).expect(200);
+  const put = (attemptId, bytes) =>
+    api.put(`${base}/attempts/${attemptId}/chunks/0`).set(S).set('Content-Type', 'application/octet-stream').set('X-Chunk-SHA256', sha(bytes)).set('X-Recording-Mime', 'video/webm').send(bytes).expect(200);
+
+  const first = (await api.post(`${base}/questions/current`).set(S).expect(200)).body;
+  assert.equal(first.redos_left, 1);
+  assert.equal(first.interrupted, false);
+  await put(first.attempt_id, Buffer.from('first-try'));
+  assert.equal((await api.post(`${base}/attempts/${first.attempt_id}/redo`).set(S).expect(200)).body.redos_left, 0);
+  // The old attempt is closed: no more pieces, no finalize.
+  await api.post(`${base}/attempts/${first.attempt_id}/finalize`).set(S).send({ expected_chunks: 1 }).expect(409);
+
+  const second = (await api.post(`${base}/questions/current`).set(S).expect(200)).body;
+  assert.equal(second.attempt_no, 2);
+  assert.equal(second.interrupted, false, 'recording again is not an interruption');
+  assert.equal(second.redos_left, 0);
+  await put(second.attempt_id, Buffer.from('second-try'));
+  assert.equal((await api.post(`${base}/attempts/${second.attempt_id}/redo`).set(S).expect(409)).body.code, 'NO_REDO_LEFT');
+  await api.post(`${base}/attempts/${second.attempt_id}/finalize`).set(S).send({ expected_chunks: 1, segments: [{ start_ms: 0, end_ms: 3000, text: 'I ran the front desk.' }] }).expect(200);
+  await api.post(`${base}/submit`).set(S).expect(200);
+
+  const rep = (await api.get(`${A}/interviews/${sent.interview_id}`).set(auth('hr')).expect(200)).body;
+  const attempts = rep.questions[0].attempts;
+  assert.deepEqual(attempts.map((a) => [a.attempt_no, a.status, a.is_final]), [[1, 'redone', false], [2, 'submitted', true]]);
+  assert.ok(attempts[0].media_url, 'the earlier recording stays playable for the hiring team');
+  assert.ok(rep.events.some((e) => e.type === 'answer_recorded_again'));
+
+  // A role that allows no second recording.
+  const strict = (await api.post(`${A}/question-sets`).set(auth('hr')).send({ title: 'Strict role', answer_redos: 0, face_tracking: false, questions: [{ type: 'spoken', prompt: 'Why this job?', expected_answer: 'A reason.', competency: 'General', weight: 100 }] }).expect(201)).body.set;
+  assert.equal(strict.answer_redos, 0);
+});
+
+test('next round: the candidate is emailed automatically, can be skipped, sent again or shared on WhatsApp', async () => {
+  const emailService = require('../../../services/emailService');
+  const sent = [];
+  const realTransporter = emailService.getTransporter;
+  emailService.getTransporter = () => ({ sendMail: async (m) => (sent.push(m), { messageId: `m${sent.length}`, response: '250 OK' }) });
+  try {
+    const add = await api.post(`${A}/candidates`).set(auth('admin')).send({ name: 'Meera Nair', email: 'meera@example.com', question_set_id: setId, send_email: false }).expect(201);
+    const id = add.body.interview_id;
+    // The candidate flow itself is covered above; here the interview only needs to be finished.
+    await db('aib_interviews').where({ id }).update({ status: 'review_required', submitted_at: new Date() });
+    sent.length = 0;
+
+    // Only an admin decides; "next round" with details queues the email, which then goes out.
+    const next = { round: 'Founder interview', when: 'Monday 29 Dec, 11:00 am', where: 'Office, 2nd floor', note: 'Please bring a copy of your CV.' };
+    await api.post(`${A}/interviews/${id}/decision`).set(auth('hr')).send({ decision: 'shortlisted', reason: 'Good answers.', next_round: next }).expect(403);
+    const d = await api.post(`${A}/interviews/${id}/decision`).set(auth('admin')).send({ decision: 'shortlisted', reason: 'Good answers.', next_round: next }).expect(200);
+    assert.equal(d.body.next_round_email, 'pending');
+    await jobs.drain();
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'meera@example.com');
+    assert.match(sent[0].subject, /through to the Founder interview/);
+    for (const part of ['Hi Meera', 'Monday 29 Dec, 11:00 am', 'Office, 2nd floor', 'Please bring a copy of your CV.']) assert.ok(sent[0].text.includes(part), part);
+    let r = (await api.get(`${A}/interviews/${id}`).set(auth('admin')).expect(200)).body.interview;
+    assert.equal(r.next_round_email_status, 'sent');
+    assert.ok(r.next_round_email_sent_at);
+    assert.deepEqual(r.next_round, next);
+
+    // HR can choose not to email (e.g. they will phone), then send it later with changed details.
+    await api.post(`${A}/interviews/${id}/decision`).set(auth('admin')).send({ decision: 'shortlisted', reason: 'Calling first.', notify: false, next_round: next }).expect(200);
+    await jobs.drain();
+    assert.equal(sent.length, 1);
+    r = (await api.get(`${A}/interviews/${id}`).set(auth('admin')).expect(200)).body.interview;
+    assert.equal(r.next_round_email_status, 'skipped');
+    await api.post(`${A}/interviews/${id}/next-round-email`).set(auth('admin')).send({ next_round: { ...next, when: 'Tuesday 30 Dec, 3:00 pm' } }).expect(200);
+    await jobs.drain();
+    assert.equal(sent.length, 2);
+    assert.ok(sent[1].text.includes('Tuesday 30 Dec, 3:00 pm'));
+
+    const wa = (await api.post(`${A}/interviews/${id}/next-round-whatsapp`).set(auth('admin')).expect(200)).body;
+    assert.match(wa.text, /^Hi Meera, good news/);
+    assert.ok(wa.text.includes('When: Tuesday 30 Dec, 3:00 pm.'));
+
+    // Another decision: no next-round message, and a queued one is not sent.
+    await api.post(`${A}/interviews/${id}/next-round-email`).set(auth('admin')).send({}).expect(200);
+    await api.post(`${A}/interviews/${id}/decision`).set(auth('admin')).send({ decision: 'on_hold', reason: 'Waiting for budget.' }).expect(200);
+    await jobs.drain();
+    assert.equal(sent.length, 2);
+    r = (await api.get(`${A}/interviews/${id}`).set(auth('admin')).expect(200)).body.interview;
+    assert.equal(r.next_round_email_status, 'skipped');
+    await api.post(`${A}/interviews/${id}/next-round-email`).set(auth('admin')).send({}).expect(409);
+  } finally {
+    emailService.getTransporter = realTransporter;
+  }
 });
 
 test('admin-only areas and the dashboard', async () => {

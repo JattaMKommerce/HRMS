@@ -105,7 +105,56 @@ async function inviteText({ organizationId, candidateName, role, link, expiresAt
   return `Hi ${firstNameOf(candidateName)}, thank you for applying for ${role || 'the role'} at ${brand.company}. Please take your short online interview before ${fmtDate(expiresAt)} (India time), on a laptop or phone with Chrome or Edge: ${link}  This link is personal to you.`;
 }
 
+/** The rows shown for the next round: only the details HR filled in. */
+function nextRoundRows(next) {
+  return [
+    ['Next round', next.round],
+    ['When', next.when],
+    ['Where / how', next.where],
+  ].filter(([, v]) => String(v || '').trim());
+}
+
+/** "You are through to the next round": { subject, text, html }. */
+async function nextRoundEmail({ organizationId, candidateName, role, next }) {
+  const brand = await brandFor(organizationId);
+  const roleText = role || 'the role you applied for';
+  const round = String(next?.round || '').trim() || 'the next round';
+  const subject = `Good news: you are through to ${round.toLowerCase().startsWith('the ') ? round : `the ${round}`} for ${roleText} at ${brand.company}`;
+  const rows = nextRoundRows(next || {});
+  const mail = renderEmail({
+    event: 'recruit_screening',
+    audience: 'candidate',
+    brand,
+    title: subject,
+    poster: { headline: 'You’re through to the next round!', sub: `${roleText} · ${brand.company}` },
+    preheader: `Thank you for your online interview. Here is what happens next.`,
+    greeting: `Hi ${firstNameOf(candidateName)},`,
+    paragraphs: [
+      `Thank you for taking the online interview for ${roleText}. Our hiring team has reviewed your answers, and we are happy to tell you that you are through to ${round.toLowerCase().startsWith('the ') ? round : `the ${round}`}.`,
+      ...(String(next?.note || '').trim() ? [String(next.note).trim()] : []),
+    ],
+    details: rows.length ? { title: 'Your next round', rows } : undefined,
+    note: {
+      tone: 'info',
+      text: rows.some(([k]) => k === 'When')
+        ? 'Please reply to this email to confirm, or if you need another time.'
+        : 'We will contact you soon with the date and time. You can reply to this email if you have any questions.',
+    },
+  });
+  return { subject, text: mail.text, html: mail.html };
+}
+
+/** The same news as plain text, for HR to send from their own WhatsApp. */
+async function nextRoundText({ organizationId, candidateName, role, next }) {
+  const brand = await brandFor(organizationId);
+  const round = String(next?.round || '').trim() || 'the next round';
+  const parts = [`Hi ${firstNameOf(candidateName)}, good news from ${brand.company}! You are through to ${round.toLowerCase().startsWith('the ') ? round : `the ${round}`} for ${role || 'the role you applied for'}.`];
+  for (const [label, value] of nextRoundRows(next || {}).slice(1)) parts.push(`${label}: ${String(value).trim()}.`);
+  if (String(next?.note || '').trim()) parts.push(String(next.note).trim());
+  return parts.join(' ');
+}
+
 const companyName = async (organizationId) => (await brandFor(organizationId)).company;
 const mailStatus = (opts) => emailService.mailStatus(opts);
 
-module.exports = { isConfigured, inviteEmail, otpEmail, inviteText, sendMail, companyName, mailStatus };
+module.exports = { isConfigured, inviteEmail, otpEmail, inviteText, nextRoundEmail, nextRoundText, sendMail, companyName, mailStatus };

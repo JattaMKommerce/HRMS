@@ -21,6 +21,8 @@ const EVENT_LABEL = {
   paused: 'Paused between questions',
   resumed: 'Resumed',
   question_restarted: 'A question was interrupted and restarted',
+  answer_recorded_again: 'The candidate recorded an answer again',
+  practice_done: 'Tried the practice question',
   restart_limit_reached: 'Stopped: too many interruptions on one question',
   clarification_given: 'Asked for a clarification',
   recording_incomplete: 'Part of a recording did not arrive',
@@ -165,7 +167,7 @@ export default function InterviewReport() {
       ) : !reviewed ? (
         <div className="next-step">
           <div className="ns-text">
-            <b>Step 1 of 2: check the answers</b>
+            <b>{decided ? 'The decision is recorded, but the answers are not marked as checked yet' : 'Step 1 of 2: check the answers'}</b>
             <span>
               {iv.ai_status === 'failed'
                 ? 'The AI could not rate this interview, so please rate the answers yourself. '
@@ -224,7 +226,7 @@ export default function InterviewReport() {
         <QuestionCard key={q.position} q={q} iv={iv} canReview={can('review') && submitted} onRated={load} mediaDeleted={!!iv.media_deleted_at} />
       ))}
 
-      {submitted && <DecisionPanel data={data} post={post} busy={busy} />}
+      {submitted && <DecisionPanel data={data} post={post} busy={busy} reload={load} />}
 
       <More title="More details (activity during the interview, candidate details, AI runs)">
         <div className="grid2">
@@ -423,14 +425,131 @@ function ScoreCard({ data }) {
   );
 }
 
-function DecisionPanel({ data, post, busy }) {
+const ROUNDS = ['Founder interview', 'Practical task', 'In-person interview', 'Phone call with HR'];
+
+/** The next round's details; they go into the email the candidate gets automatically. */
+function NextRoundForm({ next, setNext, notify, setNotify, email, first }) {
+  const set = (k) => (e) => setNext({ ...next, [k]: e.target.value });
+  return (
+    <div className="next-round">
+      <b className="small">Tell {first} about the next round</b>
+      <div className="grid2">
+        <label className="field">
+          <span>Next round</span>
+          <input className="input sm" list="aib-rounds" value={next.round} onChange={set('round')} placeholder="e.g. Founder interview" />
+          <datalist id="aib-rounds">
+            {ROUNDS.map((r) => (
+              <option key={r} value={r} />
+            ))}
+          </datalist>
+        </label>
+        <label className="field">
+          <span>
+            When <span className="hint">optional</span>
+          </span>
+          <input className="input sm" value={next.when} onChange={set('when')} placeholder="e.g. Monday 29 Dec, 11:00 am" />
+        </label>
+      </div>
+      <label className="field">
+        <span>
+          Where or how <span className="hint">optional: office address, video-call link or phone</span>
+        </span>
+        <input className="input sm" value={next.where} onChange={set('where')} placeholder="e.g. Head office, 2nd floor  or  a Google Meet link" />
+      </label>
+      <label className="field">
+        <span>
+          Message <span className="hint">optional</span>
+        </span>
+        <textarea className="input sm" rows={2} value={next.note} onChange={set('note')} placeholder="e.g. Please bring a copy of your CV and an ID proof." />
+      </label>
+      {email ? (
+        <label className="check small">
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email {first} now ({email})
+        </label>
+      ) : (
+        <p className="help">No email address is saved for {first}, so no email is sent. After saving, use “WhatsApp” to send the message.</p>
+      )}
+    </div>
+  );
+}
+
+const NR_STATUS = {
+  pending: ['blue', 'Sending the email…'],
+  sent: ['green', 'Emailed'],
+  failed: ['red', 'The email could not be sent'],
+  not_configured: ['amber', 'Not emailed: email is not set up on the server'],
+  skipped: ['grey', 'Not emailed'],
+};
+
+/** Whether the next-round message reached the candidate, with "email again" and WhatsApp. */
+function NextRoundStatus({ iv, candidate, post, busy }) {
+  const toast = useToast();
+  const [tone, label] = NR_STATUS[iv.next_round_email_status] || NR_STATUS.skipped;
+  const whatsapp = async () => {
+    try {
+      const r = await api(`/admin/interviews/${iv.id}/next-round-whatsapp`, { method: 'POST' });
+      if (r.whatsapp_url) window.open(r.whatsapp_url, '_blank', 'noopener');
+      else {
+        await copyText(r.text);
+        toast('No mobile number saved. The message was copied: paste it into WhatsApp.');
+      }
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  };
+  return (
+    <div className={`nr-status ${tone}`}>
+      <div>
+        <b>
+          <Mail size={14} /> Next-round message: {label}
+          {iv.next_round_email_status === 'sent' && iv.next_round_email_sent_at ? ` on ${fmtDateTime(iv.next_round_email_sent_at)}` : ''}
+        </b>
+        {iv.next_round?.round && (
+          <span>
+            {[iv.next_round.round, iv.next_round.when, iv.next_round.where].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {iv.next_round_email_status === 'failed' && iv.next_round_email_error && <span className="err">{iv.next_round_email_error}</span>}
+      </div>
+      <div className="row">
+        {candidate.email && iv.next_round_email_status !== 'pending' && (
+          <button className="btn sm" disabled={busy} onClick={() => post('next-round-email', {}, `Emailing ${candidate.email} again`)}>
+            <Mail size={14} /> {iv.next_round_email_status === 'sent' ? 'Email again' : 'Send email'}
+          </button>
+        )}
+        <button className="btn sm" disabled={busy} onClick={whatsapp}>
+          <MessageCircle size={14} /> WhatsApp
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DecisionPanel({ data, post, busy, reload }) {
   const { can } = useAuth();
   const { interview: iv, score, set, stages } = data;
   const [stage, setStage] = useState({ founder: '', practical: '', founderNotes: '', practicalNotes: '' });
   const [decision, setDecision] = useState({ decision: iv.decision && iv.decision !== 'pending' ? iv.decision : '', reason: '' });
   const [notes, setNotes] = useState(iv.recruiter_notes || '');
+  const [next, setNext] = useState({ round: 'Founder interview', when: '', where: '', note: '', ...(iv.next_round || {}) });
+  const [notify, setNotify] = useState(true);
   const [run, savingNotes] = useAction();
   const sw = set.stage_weights;
+  const first = String(data.candidate.name || '').split(/\s+/)[0] || 'the candidate';
+  const nextRound = decision.decision === 'shortlisted';
+  const emailOn = nextRound && notify && !!data.candidate.email;
+
+  // While the email is on its way, look again in a few seconds.
+  useEffect(() => {
+    if (iv.next_round_email_status !== 'pending') return undefined;
+    const t = setTimeout(() => reload?.(), 4000);
+    return () => clearTimeout(t);
+  }, [iv.next_round_email_status]);
+
+  const save = () =>
+    post('decision', { ...decision, ...(nextRound ? { next_round: next, notify: emailOn } : {}) }, emailOn ? `Decision saved. ${first} is being emailed about the next round.` : 'Decision saved').then(() =>
+      setDecision({ ...decision, reason: '' }),
+    );
 
   return (
     <div className="grid2" id="decision">
@@ -443,6 +562,7 @@ function DecisionPanel({ data, post, busy }) {
             <span className="muted">{iv.decision_reason}</span>
           </p>
         )}
+        {iv.decision === 'shortlisted' && <NextRoundStatus iv={iv} candidate={data.candidate} post={post} busy={busy} />}
         {can('decide') ? (
           <>
             <div className="seg">
@@ -453,10 +573,11 @@ function DecisionPanel({ data, post, busy }) {
               ))}
             </div>
             <textarea className="input" rows={2} placeholder="Why? A short note for the record (needed)" value={decision.reason} onChange={(e) => setDecision({ ...decision, reason: e.target.value })} />
+            {nextRound && <NextRoundForm next={next} setNext={setNext} notify={notify} setNotify={setNotify} email={data.candidate.email} first={first} />}
             <div className="row between">
               <span className="tiny muted">{!iv.reviewed_at ? 'Tip: check the answers first.' : ''}</span>
-              <button className="btn primary" disabled={busy || !decision.decision || decision.reason.trim().length < 5} onClick={() => post('decision', decision, 'Decision saved').then(() => setDecision({ ...decision, reason: '' }))}>
-                Save decision
+              <button className="btn primary" disabled={busy || !decision.decision || decision.reason.trim().length < 5} onClick={save}>
+                {emailOn ? 'Save and email the candidate' : 'Save decision'}
               </button>
             </div>
           </>
@@ -638,12 +759,19 @@ function QuestionCard({ q, iv, canReview, onRated, mediaDeleted }) {
             {earlier.length > 0 && (
               <details className="small">
                 <summary className="muted" style={{ cursor: 'pointer' }}>
-                  <AlertTriangle size={13} style={{ verticalAlign: -2, color: 'var(--amber)' }} /> {earlier.length} earlier attempt{earlier.length > 1 ? 's' : ''} interrupted
+                  {earlier.some((a) => a.status !== 'redone') && <AlertTriangle size={13} style={{ verticalAlign: -2, color: 'var(--amber)' }} />}{' '}
+                  {earlier.length} earlier recording{earlier.length > 1 ? 's' : ''}
+                  {' ('}
+                  {[
+                    earlier.filter((a) => a.status === 'redone').length && `${earlier.filter((a) => a.status === 'redone').length} recorded again by the candidate`,
+                    earlier.filter((a) => a.status !== 'redone').length && `${earlier.filter((a) => a.status !== 'redone').length} interrupted`,
+                  ].filter(Boolean).join(', ')}
+                  {')'}
                 </summary>
                 <ul className="timeline" style={{ marginTop: 6 }}>
                   {earlier.map((a) => (
                     <li key={a.id}>
-                      Attempt {a.attempt_no}: {a.status} · started {fmtDateTime(a.started_at)} · {fmtBytes(a.recording_bytes)} received
+                      Try {a.attempt_no}: {a.status === 'redone' ? 'the candidate chose to record it again' : 'interrupted'} · started {fmtDateTime(a.started_at)} · {fmtBytes(a.recording_bytes)} received
                       {a.media_url && videoUnlocked && (
                         <>
                           {' · '}

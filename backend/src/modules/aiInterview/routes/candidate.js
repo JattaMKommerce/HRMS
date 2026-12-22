@@ -24,7 +24,7 @@ const otpLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeade
 const ALLOWED_EVENTS = new Set([
   'tab_hidden', 'tab_visible', 'window_blur', 'window_focus', 'offline', 'online', 'recorder_error', 'speech_error',
   'speech_unavailable', 'tts_unavailable', 'permission_denied', 'upload_retry', 'question_repeated', 'device_check_passed',
-  'calibration_done', 'calibration_failed', 'face_tracking_unavailable',
+  'calibration_done', 'calibration_failed', 'face_tracking_unavailable', 'practice_done',
 ]);
 const STARTED_GRACE_HOURS = 24; // an interview already under way can be finished a day past the deadline
 
@@ -304,7 +304,15 @@ router.post(
       const previous = await trx('aib_answer_attempts').where({ interview_id: iv.id, position }).orderBy('attempt_no');
       const latest = previous.at(-1);
       if (latest?.status === 'recording' && !latest.chunks_received && Date.now() - new Date(latest.started_at).getTime() < 10000) {
-        return { attemptId: latest.id, attemptNo: latest.attempt_no, mode: latest.mode };
+        const redone = previous.filter((a) => a.status === 'redone').length;
+        const before = previous.at(-2);
+        return {
+          attemptId: latest.id,
+          attemptNo: latest.attempt_no,
+          mode: latest.mode,
+          interrupted: !!before && before.status !== 'redone',
+          redosLeft: Math.max(0, redoAllowance(snapshot) - redone),
+        };
       }
       const abandoned = previous.filter((a) => a.status === 'abandoned').length + previous.filter((a) => a.status === 'recording').length;
       if (abandoned > config.maxQuestionRestarts) {
@@ -318,6 +326,7 @@ router.post(
       }
       const mode = q.type === 'mcq' ? 'choice' : iv.answer_mode;
       const attemptNo = (latest?.attempt_no || 0) + 1;
+      const interrupted = !!latest && latest.status !== 'redone';
       const attemptId = await insertId(trx, 'aib_answer_attempts', {
         interview_id: iv.id,
         position,
@@ -328,20 +337,58 @@ router.post(
         language: iv.language,
         started_at: new Date(),
       });
-      return { attemptId, attemptNo, mode };
+      const redone = previous.filter((a) => a.status === 'redone').length;
+      return { attemptId, attemptNo, mode, interrupted, redosLeft: Math.max(0, redoAllowance(snapshot) - redone) };
     });
     if (opened.needsSupport) {
       throw fail(409, 'This question was interrupted several times. The hiring team has been told and will contact you to continue.', { code: 'NEEDS_SUPPORT' });
     }
-    const { attemptId, attemptNo, mode } = opened;
+    const { attemptId, attemptNo, mode, interrupted, redosLeft } = opened;
     res.json({
       attempt_id: attemptId,
       attempt_no: attemptNo,
+      interrupted,
+      redos_left: ['video', 'audio'].includes(mode) ? redosLeft : 0,
       total: snapshot.questions.length,
       mode,
       language: iv.language,
       question: candidateView(q, snapshot),
     });
+  }),
+);
+
+/** How many times the candidate may record one answer again (set per role; interviews started before this existed: none). */
+function redoAllowance(snapshot) {
+  const n = Number(snapshot?.answer_redos);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 2) : 0;
+}
+
+/**
+ * The candidate listened back / looked at their answer and wants to record it again (blueprint §15:
+ * "Review / submit — confirm recording; retry per policy"). The recording so far is kept and linked
+ * (status 'redone'), never overwritten; the next /questions/current opens a fresh attempt.
+ */
+router.post(
+  '/attempts/:attemptId/redo',
+  withSession(async (req, res, iv) => {
+    if (iv.status !== 'in_progress') throw fail(409, 'The interview is not running.');
+    const attempt = await loadAttempt(iv, req.params.attemptId);
+    if (attempt.status !== 'recording') throw fail(409, 'This answer is already finished.', { code: 'ATTEMPT_CLOSED' });
+    if (!['video', 'audio'].includes(attempt.mode)) throw fail(400, 'Only spoken answers can be recorded again.');
+    const snapshot = parseJson(iv.snapshot_json);
+    const left = await db.transaction(async (trx) => {
+      await trx('aib_interviews').where({ id: iv.id }).forUpdate().first('id');
+      const redone = await trx('aib_answer_attempts').where({ interview_id: iv.id, position: attempt.position, status: 'redone' }).count({ n: 'id' }).first();
+      const allowed = redoAllowance(snapshot);
+      if (Number(redone?.n || 0) >= allowed) return -1;
+      const changed = await trx('aib_answer_attempts').where({ id: attempt.id, status: 'recording' }).update({ status: 'redone' });
+      if (!changed) return -2;
+      await trx('aib_interview_events').insert({ interview_id: iv.id, attempt_id: attempt.id, type: 'answer_recorded_again', data_json: toJson({ position: attempt.position, attempt_no: attempt.attempt_no }) });
+      return allowed - Number(redone?.n || 0) - 1;
+    });
+    if (left === -1) throw fail(409, 'You cannot record this answer again. Please submit it.', { code: 'NO_REDO_LEFT' });
+    if (left === -2) throw fail(409, 'This answer is already finished.', { code: 'ATTEMPT_CLOSED' });
+    res.json({ ok: true, redos_left: left });
   }),
 );
 

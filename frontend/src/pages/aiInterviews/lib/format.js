@@ -34,7 +34,7 @@ export const ROUTING_LABEL = {
   INCOMPLETE: 'Needs your rating',
 };
 export const ROUTING_TONE = { PRIORITY_REVIEW: 'green', REVIEW: 'blue', LOW_MATCH_REVIEW: 'amber', INCOMPLETE: 'red' };
-export const DECISION_LABEL = { shortlisted: 'Shortlisted', on_hold: 'On hold', selected: 'Selected', rejected: 'Rejected' };
+export const DECISION_LABEL = { shortlisted: 'Next round', on_hold: 'On hold', selected: 'Selected', rejected: 'Rejected' };
 export const DECISION_TONE = { shortlisted: 'blue', on_hold: 'amber', selected: 'green', rejected: 'red' };
 export const EMAIL_LABEL = { pending: 'Sending email…', sent: 'Email sent', failed: 'Email failed', skipped: 'Link only (no email)', not_configured: 'Email not set up' };
 export const LANG_LABEL = {

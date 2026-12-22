@@ -6,6 +6,7 @@ const { loadSet } = require('../services/questionSets');
 const { recomputeInterview, latestStageScores } = require('../services/evaluation');
 const { queueEvaluation, deleteRecordings } = require('../services/workers');
 const { issueLink, queueInviteEmail, whatsappShare, OPEN } = require('../services/invites');
+const { cleanNextRound, queueNextRoundEmail, nextRoundWhatsapp } = require('../services/nextRound');
 const { auditReq } = require('../services/audit');
 const { fail, asyncRoute, intParam, parseJson, clip, addDays } = require('../lib/util');
 const { candidateName, userName } = require('../lib/hrms');
@@ -86,6 +87,10 @@ router.get(
         decision_reason: iv.decision_reason,
         decision_by: people[iv.decision_by] || null,
         decision_at: iv.decision_at,
+        next_round: parseJson(iv.next_round_json, null),
+        next_round_email_status: iv.next_round_email_status || null,
+        next_round_email_error: iv.next_round_email_error || null,
+        next_round_email_sent_at: iv.next_round_email_sent_at || null,
         recruiter_notes: iv.recruiter_notes,
         media_deleted_at: iv.media_deleted_at,
         snapshot_hash: iv.snapshot_hash,
@@ -189,12 +194,15 @@ router.post(
   requirePermission('review'),
   asyncRoute(async (req, res) => {
     const iv = await getInterview(req.params.id, req);
-    if (!['review_required', 'needs_support'].includes(iv.status)) throw fail(409, 'This interview is not waiting for review.');
+    const open = ['review_required', 'needs_support'].includes(iv.status);
+    // A decision can be recorded before the answers are checked; checking them afterwards keeps the decision.
+    const decidedUnchecked = iv.status === 'closed' && !iv.reviewed_at;
+    if (!open && !decidedUnchecked) throw fail(409, iv.reviewed_at ? 'These answers are already marked as checked.' : 'This interview is not waiting for review.');
     const score = await recomputeInterview(iv.id);
     if (score?.validated?.status !== 'COMPLETE') {
       throw fail(422, 'Rate every required question first. Questions the AI could not assess need your rating.', { not_assessed: score?.validated?.not_assessed || [] });
     }
-    await db('aib_interviews').where({ id: iv.id }).update({ status: 'reviewed', reviewed_at: new Date(), reviewed_by: req.user.id });
+    await db('aib_interviews').where({ id: iv.id }).update({ ...(open ? { status: 'reviewed' } : {}), reviewed_at: new Date(), reviewed_by: req.user.id });
     await auditReq(req, 'review.completed', 'interview', iv.id, { validated_score: score.validated.overall, overrides: score.overrides });
     res.json({ score: await recomputeInterview(iv.id) });
   }),
@@ -229,9 +237,43 @@ router.post(
     const patch = { decision, decision_reason: reason, decision_by: req.user.id, decision_at: new Date() };
     if (['selected', 'rejected'].includes(decision)) patch.status = 'closed';
     else if (iv.status === 'closed') patch.status = iv.reviewed_at ? 'reviewed' : 'review_required';
-    await db('aib_interviews').where({ id: iv.id }).update(patch);
-    await auditReq(req, 'decision.recorded', 'interview', iv.id, { decision });
-    res.json({ ok: true });
+    // "Next round": keep the details and email the candidate automatically, unless HR untick it.
+    const notify = decision === 'shortlisted' && req.body?.notify !== false;
+    if (decision === 'shortlisted') patch.next_round_json = JSON.stringify(cleanNextRound(req.body?.next_round));
+    await db.transaction(async (trx) => {
+      await trx('aib_interviews').where({ id: iv.id }).update(patch);
+      if (notify) await queueNextRoundEmail(iv.id, trx);
+      else if (decision === 'shortlisted') await trx('aib_interviews').where({ id: iv.id }).update({ next_round_email_status: 'skipped', next_round_email_error: null });
+    });
+    await auditReq(req, 'decision.recorded', 'interview', iv.id, { decision, next_round_email: notify });
+    res.json({ ok: true, next_round_email: notify ? 'pending' : null });
+  }),
+);
+
+/** Sends the next-round email again (optionally with changed details). */
+router.post(
+  '/:id/next-round-email',
+  requirePermission('decide'),
+  asyncRoute(async (req, res) => {
+    const iv = await getInterview(req.params.id, req);
+    if (iv.decision !== 'shortlisted') throw fail(409, 'Choose “Next round” as the decision first.');
+    if (req.body?.next_round) await db('aib_interviews').where({ id: iv.id }).update({ next_round_json: JSON.stringify(cleanNextRound(req.body.next_round)) });
+    await queueNextRoundEmail(iv.id);
+    await auditReq(req, 'next_round.email', 'interview', iv.id);
+    res.json({ ok: true, next_round_email: 'pending' });
+  }),
+);
+
+/** The next-round message as a WhatsApp link, for HR to send from their own phone. */
+router.post(
+  '/:id/next-round-whatsapp',
+  requirePermission('decide'),
+  asyncRoute(async (req, res) => {
+    const iv = await getInterview(req.params.id, req);
+    if (iv.decision !== 'shortlisted') throw fail(409, 'Choose “Next round” as the decision first.');
+    const share = await nextRoundWhatsapp(iv.id);
+    await auditReq(req, 'next_round.whatsapp', 'interview', iv.id);
+    res.json(share);
   }),
 );
 

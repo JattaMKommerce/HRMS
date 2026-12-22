@@ -6,6 +6,7 @@ const { runEvaluation } = require('./evaluation');
 const { audit } = require('./audit');
 const { addDays } = require('../lib/util');
 require('./invites'); // registers the invite_email job
+require('./nextRound'); // registers the next_round_email job
 
 /** After submission: evaluate, then put the interview in HR's review queue. */
 jobs.register('evaluate', {
