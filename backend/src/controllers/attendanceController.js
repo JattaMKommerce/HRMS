@@ -95,6 +95,16 @@ class AttendanceController {
     }
   }
 
+  // An employee takes back their own request while it is still pending
+  async cancelRegularizationRequest(req, res, next) {
+    try {
+      await attendanceService.cancelRegularizationRequest(req.user.organization_id, req.params.id, req.user.employee_id);
+      res.json({ success: true, message: 'Request cancelled' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateRegularizationRequest(req, res, next) {
     try {
       const { id } = req.params;

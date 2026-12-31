@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/dateTime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Inbox, Flame, CalendarDays, Trophy, Building2, Home, Search, Mail, Phone, Copy,
@@ -17,14 +18,6 @@ const STATUS_LABEL = Object.fromEntries(STATUSES.map(s => [s.id, s.label]));
 const INTEREST_LABEL = {
   attendance: 'Attendance', payroll: 'Payroll', leave: 'Leave', roster: 'Shifts', ai: 'Stella AI',
   mobile: 'Mobile app', recruitment: 'Hiring', household: 'Home staff'
-};
-
-const timeAgo = (iso) => {
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
 };
 
 export default function LeadsCrm({ title = 'Demo requests' }) {
@@ -208,7 +201,7 @@ export default function LeadsCrm({ title = 'Demo requests' }) {
                 </span>
                 <span className="lc-row-side">
                   <span className={`lc-status lc-status-${l.status}`}>{STATUS_LABEL[l.status]}</span>
-                  <small>{timeAgo(l.created_at)}</small>
+                  <small>{formatDateTime(l.created_at)}</small>
                 </span>
               </button>
             ))
@@ -246,7 +239,7 @@ export default function LeadsCrm({ title = 'Demo requests' }) {
               {(selected.preferred_date || selected.preferred_slot) && (
                 <><dt>Preferred slot</dt><dd>{[selected.preferred_date && new Date(selected.preferred_date).toDateString(), selected.preferred_slot].filter(Boolean).join(' · ')}</dd></>
               )}
-              <dt>Received</dt><dd>{new Date(selected.created_at).toLocaleString('en-IN')}</dd>
+              <dt>Received</dt><dd>{formatDateTime(selected.created_at)}</dd>
               <dt>Source</dt><dd>{selected.source}</dd>
             </dl>
 

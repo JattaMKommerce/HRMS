@@ -40,11 +40,15 @@ async function record(conn, userId, plain, { temporary }) {
   // The time comes from the app (sent as UTC) rather than MySQL's NOW(), so it reads back correctly
   // whatever timezone the database server runs in.
   const now = new Date();
+  // Nobody can look up the developer's password, so no readable copy of it is kept.
+  const [dev] = await (conn || db).query(
+    "SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.name = 'SUPER_ADMIN' LIMIT 1", [userId]);
+  const copy = dev.length ? null : encrypt(plain);
   await (conn || db).query(
     `UPDATE users SET password_enc = ?, must_change_password = ?,
        password_changed_at = ${temporary ? 'password_changed_at' : '?'}, password_set_at = ?
      WHERE id = ?`,
-    temporary ? [encrypt(plain), 1, now, userId] : [encrypt(plain), 0, now, now, userId]
+    temporary ? [copy, 1, now, userId] : [copy, 0, now, now, userId]
   );
 }
 

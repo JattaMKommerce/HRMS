@@ -8,7 +8,7 @@ const PDFDocument = require('pdfkit');
 const notificationService = require('../services/notificationService');
 const punchVerification = require('../services/punchVerificationService');
 const leaveService = require('../services/leaveService');
-const { istDateOf, istTimeString } = require('../utils/istTime');
+const { istDateOf, istNow, istTimeString } = require('../utils/istTime');
 
 // Helper to safely resolve employee_id from user context, DB user_id, or email
 async function resolveEmployeeId(req) {
@@ -31,6 +31,10 @@ async function resolveEmployeeId(req) {
   } catch (e) {}
   return null;
 }
+
+const { niceDate } = require('../utils/notifyText');
+const { monthName: payrollMonthName, monthOrder } = require('../utils/payrollMonth');
+const { payslipLines, amountInWords } = require('../utils/payslipLines');
 
 const PUNCH_SOURCES = ['web', 'mobile', 'biometric', 'manual', 'qr', 'mobile_qr'];
 const LATE_GRACE_MINUTES = 15;
@@ -55,42 +59,64 @@ const secondsOfDay = (hhmmss) => {
 };
 const formatTime = (d) => new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
 
+const hourOf = (hhmmss) => secondsOfDay(hhmmss) / 3600;
+const lastIsOpen = (sessions) => sessions.length > 0 && !sessions[sessions.length - 1].out;
+const PUNCH_COLUMNS = 'id, status, check_in_time, check_out_time, sessions, total_punches, work_duration_minutes, late_minutes';
+
+async function shiftOf(empId, organizationId) {
+  const [[row]] = await db.query(
+    `SELECT e.first_name, e.last_name, e.employee_code,
+       COALESCE(e.shift_start_time, s.start_time, '09:30:00') AS start_time,
+       COALESCE(e.shift_end_time, s.end_time, '18:30:00') AS end_time
+     FROM employees e
+     LEFT JOIN work_schedules ws ON ws.employee_id = e.id AND ws.organization_id = e.organization_id
+     LEFT JOIN shifts s ON s.id = ws.shift_id
+     WHERE e.id = ? AND e.organization_id = ? LIMIT 1`,
+    [empId, organizationId]
+  );
+  return row || {};
+}
+
+/**
+ * Yesterday's record when its last session is still running past midnight: late work until 5 am, a night
+ * shift, or someone who punched in after 8 pm. A punch-out forgotten in the evening is not carried over.
+ */
+async function carriedOver(conn, empId, organizationId, now, shift) {
+  const yesterday = istDateOf(new Date(now.getTime() - 86400000));
+  const [[record]] = await conn.query('SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?', [empId, yesterday]);
+  const sessions = readSessions(record);
+  if (!lastIsOpen(sessions)) return null;
+  const since = new Date(sessions[sessions.length - 1].in);
+  const hours = (now.getTime() - since.getTime()) / 3600000;
+  if (!(hours >= 0 && hours <= 16)) return null;
+  const { start_time: start, end_time: end } = shift || await shiftOf(empId, organizationId);
+  const nightShift = secondsOfDay(end || '18:30:00') < secondsOfDay(start);
+  const lateStart = hourOf(istTimeString(since)) >= 20 && hours <= 12;
+  return nightShift || lateStart || hourOf(istTimeString(now)) < 5 ? record : null;
+}
+
+/** What the punch screens show: today's record, or last night's while that session is still running. */
+async function currentAttendance(empId, organizationId) {
+  const now = new Date();
+  const [[today]] = await db.query('SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?', [empId, istDateOf(now)]);
+  const record = today && readSessions(today).length ? today : (await carriedOver(db, empId, organizationId, now)) || today || null;
+  if (record && typeof record.sessions === 'string') {
+    try { record.sessions = JSON.parse(record.sessions); } catch (e) { /* leave as stored */ }
+  }
+  return record;
+}
+
 /**
  * Punch in or out for the signed-in employee. Time is the server's clock (a phone cannot back-date it),
  * the day is the IST calendar day, and the selfie/GPS proof is checked against the organisation policy
  * before anything is written.
+ *
+ * One punch at a time per employee: a double tap (or two devices) must not open two sessions, so a named
+ * lock serialises them across all app workers. The lock, the log row and the day's record all use one
+ * connection and one transaction. Never call db.query while holding it: with a whole office punching at
+ * 9:30 every connection would be holding a lock and waiting for a second one, and the server would hang.
  */
-// One punch at a time per employee: a double tap (or two devices) must not open two sessions or
-// hit the one-record-per-day key. MySQL/MariaDB named locks serialise them across all app workers.
 async function punch(req, res, next, type) {
-  let conn = null;
-  let lockName = null;
-  try {
-    const empId = await resolveEmployeeId(req);
-    if (empId) {
-      conn = await db.getConnection();
-      lockName = `jmk_punch_${empId}`;
-      const [[lock]] = await conn.query("SELECT GET_LOCK(?, 8) AS got", [lockName]);
-      if (!lock || !lock.got) {
-        conn.release();
-        return res.status(429).json({ success: false, message: "Your last punch is still being saved. Please try again in a moment." });
-      }
-    }
-  } catch (error) {
-    if (conn) conn.release();
-    return next(error);
-  }
-  try {
-    return await punchNow(req, res, next, type);
-  } finally {
-    if (conn) {
-      try { await conn.query("SELECT RELEASE_LOCK(?)", [lockName]); } catch (e) { /* lock ends with the session anyway */ }
-      conn.release();
-    }
-  }
-}
-
-async function punchNow(req, res, next, type) {
   try {
     const organizationId = req.user.organization_id;
     const empId = await resolveEmployeeId(req);
@@ -98,94 +124,95 @@ async function punchNow(req, res, next, type) {
 
     const body = req.body || {};
     const source = PUNCH_SOURCES.includes(body.source) ? body.source : 'mobile';
-    const now = new Date();
-    const date = istDateOf(now);
+    const [policy, shift] = await Promise.all([punchVerification.getPolicy(organizationId), shiftOf(empId, organizationId)]);
+    const punchData = { req, type, organizationId, empId, source, shift, proof: punchVerification.check(policy, body, { source, userAgent: req.headers['user-agent'] }) };
 
-    const [[existing]] = await db.query(
-      `SELECT id, status, check_in_time, check_out_time, sessions, total_punches, work_duration_minutes, late_minutes
-       FROM attendance_records WHERE employee_id = ? AND date = ?`,
+    let result;
+    for (let attempt = 1; !result; attempt++) {
+      try {
+        result = await savePunch(punchData);
+      } catch (err) {
+        if (!['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(err.code) || attempt >= 3) throw err;
+      }
+    }
+    if (result.late) notifyLate(punchData, result);
+    return res.json({ success: true, message: result.message, data: result.record });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+    return next(error);
+  }
+}
+
+const refuse = (message, status = 400) => Object.assign(new Error(message), { status });
+
+async function savePunch({ req, type, organizationId, empId, source, shift, proof }) {
+  const conn = await db.getConnection();
+  const lockName = `jmk_punch_${empId}`;
+  let locked = false;
+  let selfiePath = null;
+  let broken = false;
+  try {
+    const [[lock]] = await conn.query('SELECT GET_LOCK(?, 8) AS got', [lockName]);
+    if (!lock || !lock.got) throw refuse('Your last punch is still being saved. Please try again in a moment.', 429);
+    locked = true;
+    await conn.beginTransaction();
+
+    const now = new Date();
+    let date = istDateOf(now);
+    let [[existing]] = await conn.query(
+      `SELECT ${PUNCH_COLUMNS} FROM attendance_records WHERE employee_id = ? AND date = ?`,
       [empId, date]
     );
-    const sessions = readSessions(existing);
-    const open = sessions.length > 0 && !sessions[sessions.length - 1].out;
-    if (type === 'check_in' && open) {
-      return res.status(400).json({ success: false, message: 'You are already punched in. Punch out before starting a new session.' });
+    let sessions = readSessions(existing);
+    if (type === 'check_out' && !sessions.length) {
+      const lastNight = await carriedOver(conn, empId, organizationId, now, shift);
+      if (lastNight) {
+        existing = lastNight;
+        sessions = readSessions(lastNight);
+        date = istDateOf(new Date(now.getTime() - 86400000));
+      }
     }
+    const open = lastIsOpen(sessions);
+    if (type === 'check_in' && open) throw refuse('You are already punched in. Punch out before starting a new session.');
     if (type === 'check_out' && !open) {
-      return res.status(400).json({ success: false, message: sessions.length ? 'Already punched out. Punch in to start a new session.' : 'You have not punched in today yet' });
+      throw refuse(sessions.length ? 'Already punched out. Punch in to start a new session.' : 'You have not punched in today yet');
     }
+    if (proof.error) throw proof.error;
+    selfiePath = await punchVerification.saveSelfie(organizationId, empId, proof.image);
 
-    let proof;
-    try {
-      proof = await punchVerification.prepare(organizationId, empId, body, { source, userAgent: req.headers['user-agent'] });
-    } catch (err) {
-      if (err.status) return res.status(err.status).json({ success: false, message: err.message });
-      throw err;
-    }
-
-    await db.query(
+    await conn.query(
       `INSERT INTO attendance_logs (organization_id, employee_id, log_time, log_type, source, ip_address,
          location_lat, location_lng, location_accuracy_m, selfie_path, device_info)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [organizationId, empId, now, type, source, String(req.ip || '').slice(0, 45) || null,
-        proof.location_lat, proof.location_lng, proof.location_accuracy_m, proof.selfie_path, proof.device_info]
+        proof.location_lat, proof.location_lng, proof.location_accuracy_m, selfiePath, proof.device_info]
     );
 
     let message;
+    let lateMinutes = 0;
     if (type === 'check_in') {
       sessions.push({ in: now.toISOString(), out: null, duration_minutes: 0 });
       const firstOfDay = sessions.length === 1;
-      let lateMinutes = 0;
-      let emp = {};
-      if (firstOfDay) {
-        const [[row]] = await db.query(
-          `SELECT e.first_name, e.last_name, e.employee_code,
-             COALESCE(e.shift_start_time, s.start_time, '09:30:00') AS start_time
-           FROM employees e
-           LEFT JOIN work_schedules ws ON ws.employee_id = e.id AND ws.organization_id = e.organization_id
-           LEFT JOIN shifts s ON s.id = ws.shift_id
-           WHERE e.id = ? AND e.organization_id = ? LIMIT 1`,
-          [empId, organizationId]
-        );
-        emp = row || {};
+      const halfDay = existing?.status === 'half_day'; // approved half-day leave stays half a day
+      if (firstOfDay && !halfDay) {
         const punchSec = secondsOfDay(istTimeString(now));
-        const shiftSec = secondsOfDay(emp.start_time);
+        const shiftSec = secondsOfDay(shift.start_time);
         if (punchSec > shiftSec + LATE_GRACE_MINUTES * 60) lateMinutes = Math.round((punchSec - shiftSec) / 60);
       }
-      const status = firstOfDay ? (lateMinutes > 0 ? 'late' : 'present') : (existing?.status || 'present');
+      const status = firstOfDay && !halfDay ? (lateMinutes > 0 ? 'late' : 'present') : (existing?.status || 'present');
 
       if (existing) {
-        await db.query(
+        await conn.query(
           `UPDATE attendance_records SET check_in_time = COALESCE(check_in_time, ?), check_out_time = NULL, status = ?,
              late_minutes = ?, sessions = ?, total_punches = ? WHERE id = ?`,
           [now, status, firstOfDay ? lateMinutes : (existing.late_minutes || 0), JSON.stringify(sessions), sessions.length, existing.id]
         );
       } else {
-        await db.query(
+        await conn.query(
           `INSERT INTO attendance_records (organization_id, employee_id, date, status, check_in_time, check_out_time, late_minutes, sessions, total_punches)
            VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
           [organizationId, empId, date, status, now, lateMinutes, JSON.stringify(sessions), sessions.length]
         );
-      }
-
-      if (lateMinutes > 0) {
-        const empName = `${emp.first_name || 'Employee'} ${emp.last_name || ''}`.trim();
-        const at = formatTime(now);
-        const shiftAt = formatTime(new Date(`${date}T${String(emp.start_time || '09:30:00').slice(0, 8)}+05:30`));
-        Promise.all([
-          notificationService.notifyAdmins(organizationId, {
-            title: `Late arrival: ${empName}`,
-            message: `${empName} (${emp.employee_code || 'EMP'}) punched in at ${at}, ${lateMinutes} min after the ${shiftAt} shift start.`,
-            type: 'attendance_late',
-            actionUrl: `/app/field-team?date=${date}`
-          }),
-          notificationService.notifyEmployee(empId, {
-            title: 'Marked late today',
-            message: `You punched in at ${at}, ${lateMinutes} min after your ${shiftAt} shift start. If this is wrong, request an attendance correction.`,
-            type: 'attendance_late',
-            actionUrl: '/app/employee/attendance'
-          })
-        ]).catch(err => console.warn('[Attendance] Late notification error:', err.message));
       }
       message = lateMinutes > 0
         ? `Punched in at ${formatTime(now)} (${lateMinutes} min late)`
@@ -195,7 +222,7 @@ async function punchNow(req, res, next, type) {
       active.out = now.toISOString();
       active.duration_minutes = Math.floor(Math.max(0, now.getTime() - new Date(active.in).getTime()) / 60000);
       const total = sessions.reduce((sum, x) => sum + (x.duration_minutes || 0), 0);
-      await db.query(
+      await conn.query(
         `UPDATE attendance_records SET check_out_time = ?, work_duration_minutes = ?, sessions = ?,
            status = CASE WHEN status IN ('late', 'half_day') THEN status ELSE 'present' END
          WHERE id = ?`,
@@ -204,15 +231,58 @@ async function punchNow(req, res, next, type) {
       message = `Punched out at ${formatTime(now)} — ${Math.floor(active.duration_minutes / 60)}h ${active.duration_minutes % 60}m this session`;
     }
 
-    const [[record]] = await db.query('SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?', [empId, date]);
+    const [[record]] = await conn.query('SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?', [empId, date]);
+    await conn.commit();
     if (record) record.sessions = readSessions(record);
-    res.json({ success: true, message, data: record });
+    return { message, record, late: lateMinutes, now, date };
   } catch (error) {
-    next(error);
+    try { await conn.rollback(); } catch (e) { broken = true; }
+    punchVerification.removeSelfie(selfiePath);
+    throw error;
+  } finally {
+    if (locked && !broken) {
+      try { await conn.query('SELECT RELEASE_LOCK(?)', [lockName]); } catch (e) { broken = true; }
+    }
+    if (broken) conn.destroy(); // the lock ends with the connection
+    else conn.release();
   }
 }
 
+function notifyLate({ organizationId, empId, shift }, { late, now, date }) {
+  const empName = `${shift.first_name || 'Employee'} ${shift.last_name || ''}`.trim();
+  const at = formatTime(now);
+  const shiftAt = formatTime(new Date(`${date}T${String(shift.start_time || '09:30:00').slice(0, 8)}+05:30`));
+  Promise.all([
+    notificationService.notifyAdmins(organizationId, {
+      title: `Late arrival: ${empName}`,
+      message: `${empName} (${shift.employee_code || 'EMP'}) punched in at ${at}, ${late} min after the ${shiftAt} shift start.`,
+      type: 'attendance_late',
+      actionUrl: `/app/field-team?date=${date}`
+    }),
+    notificationService.notifyEmployee(empId, {
+      title: 'Marked late today',
+      message: `You punched in at ${at}, ${late} min after your ${shiftAt} shift start. If this is wrong, request an attendance correction.`,
+      type: 'attendance_late',
+      actionUrl: '/app/employee/attendance'
+    })
+  ]).catch(err => console.warn('[Attendance] Late notification error:', err.message));
+}
+
+/** Punch for a signed-in person outside the punch screen (Stella), with the same rules. Resolves to { ok, message }. */
+function punchFor(user, type) {
+  return new Promise((resolve, reject) => {
+    let code = 200;
+    const res = { status(c) { code = c; return this; }, json(body) { resolve({ ok: code < 400, message: body.message }); } };
+    const req = { user, body: { source: 'web' }, headers: {}, ip: null };
+    punch(req, res, reject, type).catch(reject);
+  });
+}
+
 class EmployeePortalController {
+  punchFor(user, type) {
+    return punchFor(user, type);
+  }
+
   async resolveEmployeeId(req) {
     return await resolveEmployeeId(req);
   }
@@ -224,7 +294,7 @@ class EmployeePortalController {
       const empId = await resolveEmployeeId(req);
       const userId = req.user?.id;
       const today = istDateOf();
-      const year = new Date().getFullYear();
+      const year = istNow().getFullYear();
 
       let todayAttendance = null;
       let balances = [];
@@ -236,19 +306,10 @@ class EmployeePortalController {
 
       if (empId) {
         // 1. Today's attendance
-        const [attendance] = await db.query(
-          `SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?`,
-          [empId, today]
-        );
-        if (attendance.length > 0) {
-          todayAttendance = attendance[0];
-          if (typeof todayAttendance.sessions === 'string') {
-            try { todayAttendance.sessions = JSON.parse(todayAttendance.sessions); } catch (e) {}
-          }
-        }
+        todayAttendance = await currentAttendance(empId, organizationId);
 
         // 2. Leave balances
-        const [balRows] = await db.query(
+        const loadBalances = () => db.query(
           `SELECT lb.id, lb.allocated, lb.used, lb.carried_forward,
                   (lb.allocated - lb.used + lb.carried_forward) as remaining,
                   lt.name, lt.color_code
@@ -257,6 +318,13 @@ class EmployeePortalController {
            WHERE lb.employee_id = ? AND lb.year = ?`,
           [empId, year]
         );
+        let [balRows] = await loadBalances();
+        if (!balRows.length) { // first visit of a new year
+          // The punch button is on this screen: a leave balance problem must not stop it from opening.
+          await leaveService.ensureYearBalances(organizationId, { year, employeeId: empId })
+            .catch(err => console.warn('[EmployeePortal] leave balances:', err.message));
+          [balRows] = await loadBalances();
+        }
         balances = balRows;
 
         // 3. Shift (from employee record or work schedule)
@@ -313,7 +381,7 @@ class EmployeePortalController {
            FROM payslips p
            JOIN payroll_runs r ON p.payroll_run_id = r.id
            WHERE p.user_id = ? AND p.organization_id = ?
-           ORDER BY r.run_year DESC, r.run_month DESC
+           ORDER BY r.run_year DESC, ${monthOrder('r.run_month')} DESC
            LIMIT 1`,
           [userId, organizationId]
         );
@@ -345,18 +413,7 @@ class EmployeePortalController {
       if (!empId) {
         return res.json({ success: true, data: null });
       }
-      const today = istDateOf();
-
-      const [records] = await db.query(
-        `SELECT * FROM attendance_records WHERE employee_id = ? AND date = ?`,
-        [empId, today]
-      );
-
-      const record = records.length > 0 ? records[0] : null;
-      if (record && typeof record.sessions === 'string') {
-        try { record.sessions = JSON.parse(record.sessions); } catch (e) {}
-      }
-
+      const record = await currentAttendance(empId, req.user.organization_id);
       res.json({ success: true, data: record });
     } catch (error) {
       next(error);
@@ -465,13 +522,13 @@ class EmployeePortalController {
     try {
       // Only the signed-in person's own balances; an admin without an employee record has none.
       const empId = await resolveEmployeeId(req);
-      const year = new Date().getFullYear();
+      const year = istNow().getFullYear();
 
       if (!empId) {
         return res.json({ success: true, data: [] });
       }
 
-      const [balances] = await db.query(
+      const loadBalances = () => db.query(
         `SELECT lb.id, lb.allocated, lb.used, lb.carried_forward,
                 (lb.allocated - lb.used + lb.carried_forward) as remaining,
                 (lb.allocated - lb.used + lb.carried_forward) as available_days,
@@ -490,6 +547,11 @@ class EmployeePortalController {
          WHERE lb.employee_id = ? AND lb.year = ?`,
         [empId, year]
       );
+      let [balances] = await loadBalances();
+      if (!balances.length) { // first visit of a new year
+        await leaveService.ensureYearBalances(req.user.organization_id, { year, employeeId: empId });
+        [balances] = await loadBalances();
+      }
 
       res.json({ success: true, data: balances });
     } catch (error) {
@@ -645,9 +707,9 @@ class EmployeePortalController {
       try {
         const emp = requests[0];
         const empName = `${emp.first_name} ${emp.last_name || ''}`.trim();
-        await notificationService.notifyAdmins(organizationId, {
+        await notificationService.notifyAdmins(req.user.organization_id, {
           title: `Leave Cancelled: ${empName}`,
-          message: `${empName} (${emp.employee_code}) cancelled their ${emp.leave_type_name || 'leave'} request (${emp.start_date} to ${emp.end_date}).`,
+          message: `${empName} (${emp.employee_code}) cancelled their ${emp.leave_type_name || 'leave'} request (${niceDate(emp.start_date)} to ${niceDate(emp.end_date)}).`,
           type: 'leave_request',
           actionUrl: '/app/leave?tab=requests'
         });
@@ -681,7 +743,7 @@ class EmployeePortalController {
         params.push(year);
       }
 
-      query += ` ORDER BY r.run_year DESC, r.run_month DESC`;
+      query += ` ORDER BY r.run_year DESC, ${monthOrder('r.run_month')} DESC`;
 
       const [payslips] = await db.query(query, params);
 
@@ -694,7 +756,11 @@ class EmployeePortalController {
         return {
           ...ps,
           breakdown,
-          monthName: new Date(2000, ps.run_month - 1).toLocaleString('en-US', { month: 'long' })
+          gross_salary: Number(ps.gross_pay) || 0,
+          total_deductions: Number(ps.deductions) || 0,
+          net_salary: Number(ps.net_pay) || 0,
+          lines: payslipLines(ps),
+          monthName: payrollMonthName(ps.run_month)
         };
       });
 
@@ -736,7 +802,7 @@ class EmployeePortalController {
         breakdown = typeof p.breakdown === 'string' ? JSON.parse(p.breakdown) : (p.breakdown || {});
       } catch (_) {}
 
-      const monthName = new Date(2000, p.run_month - 1).toLocaleString('en-US', { month: 'long' });
+      const monthName = payrollMonthName(p.run_month);
 
       // Generate PDF
       const doc = new PDFDocument({ margin: 50 });
@@ -759,21 +825,24 @@ class EmployeePortalController {
       doc.text(`Payment Status: ${p.status}`, 350, 145);
       doc.moveDown(3);
 
-      doc.fontSize(12).text('Earnings & Deductions Summary', 50, 210, { underline: true });
-      doc.moveDown();
-
-      let y = 235;
-      doc.fontSize(10);
-      doc.text('Gross Pay:', 50, y);
-      doc.text(`INR ${parseFloat(p.gross_pay || 0).toLocaleString()}`, 200, y);
-
-      y += 20;
-      doc.text('Total Deductions:', 50, y);
-      doc.text(`INR ${parseFloat(p.deductions || 0).toLocaleString()}`, 200, y);
-
-      y += 25;
-      doc.fontSize(12).text('Net Pay:', 50, y);
-      doc.fontSize(12).text(`INR ${parseFloat(p.net_pay || 0).toLocaleString()}`, 200, y);
+      const { earnings, deductions } = payslipLines(p);
+      const inr = (v) => `INR ${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      let y = 210;
+      const line = (label, value, size = 10) => {
+        doc.fontSize(size).text(label, 50, y).text(value, 330, y, { width: 200, align: 'right' });
+        y += size + 9;
+      };
+      const heading = (label) => { doc.fontSize(12).text(label, 50, y, { underline: true }); y += 22; };
+      heading('Earnings');
+      earnings.forEach(e => line(e.label, inr(e.amount)));
+      line('Gross pay', inr(p.gross_pay), 11);
+      y += 8;
+      heading('Deductions');
+      deductions.forEach(d => line(d.label, inr(d.amount)));
+      line('Total deductions', inr(p.deductions), 11);
+      y += 8;
+      line('Net pay', inr(p.net_pay), 13);
+      doc.fontSize(10).text(amountInWords(p.net_pay), 50, y);
 
       doc.moveDown(4);
       doc.fontSize(9).text('This is a system-generated document and does not require a physical signature.', 50, y + 60, { align: 'center', color: '#666' });
@@ -943,11 +1012,16 @@ class EmployeePortalController {
         passport_number,
         blood_group,
         marital_status,
+        wedding_anniversary,
         bank_name,
         account_number,
         ifsc_code,
         uan_number
       } = req.body;
+
+      if (wedding_anniversary && !/^\d{4}-\d{2}-\d{2}$/.test(wedding_anniversary)) {
+        return res.status(400).json({ success: false, message: 'Please enter a valid wedding anniversary date.' });
+      }
 
       if (!empId) {
         return res.status(404).json({ success: false, message: 'No employee profile is linked to your account.' });
@@ -991,6 +1065,7 @@ class EmployeePortalController {
            passport_number = COALESCE(?, passport_number),
            blood_group = COALESCE(?, blood_group),
            marital_status = COALESCE(?, marital_status),
+           wedding_anniversary = COALESCE(?, wedding_anniversary),
            bank_name = COALESCE(?, bank_name),
            account_number = COALESCE(?, account_number),
            ifsc_code = COALESCE(?, ifsc_code),
@@ -1014,6 +1089,7 @@ class EmployeePortalController {
           passport_number ? passport_number.trim().toUpperCase() : null,
           blood_group || null,
           marital_status || null,
+          wedding_anniversary || null,
           bank_name || null,
           account_number || null,
           ifsc_code ? ifsc_code.trim().toUpperCase() : null,

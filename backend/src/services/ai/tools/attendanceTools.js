@@ -6,7 +6,7 @@
  */
 
 const db = require('../../../config/db');
-const { istDateOf } = require('../../../utils/istTime');
+const { istDateOf, istTimeString } = require('../../../utils/istTime');
 const attendanceService = require('../../attendanceService');
 
 /**
@@ -191,7 +191,7 @@ async function getDepartmentAttendance(organizationId, department, dateStr = ist
     if (isPresent) presentCount++;
     else absentCount++;
 
-    const statusBadge = isPresent ? `✓ Present (${r.check_in_time ? String(r.check_in_time).slice(0, 5) : 'Checked in'})` : '✗ Absent';
+    const statusBadge = isPresent ? `✓ Present (${r.check_in_time ? istTimeString(new Date(r.check_in_time)).slice(0, 5) : 'Checked in'})` : '✗ Absent';
     return `• **${r.first_name} ${r.last_name}** (${r.employee_code}): ${statusBadge}`;
   }).join('\n');
 
@@ -207,80 +207,20 @@ ${list}`;
   };
 }
 
-/**
- * Check-in self
- */
-async function checkIn(organizationId, userContext) {
+/** Punch in or out through the same code as the punch screen, so selfie, location and late rules all apply. */
+async function punchSelf(organizationId, userContext, type) {
   if (!userContext.employee_id) {
     return { success: false, message: 'No employee record is linked to your account.' };
   }
-
-  const today = istDateOf();
-  const now = new Date().toTimeString().split(' ')[0];
-
-  const [existing] = await db.query(
-    'SELECT * FROM attendance_records WHERE employee_id = ? AND organization_id = ? AND date = ?',
-    [userContext.employee_id, organizationId, today]
-  );
-
-  if (existing.length > 0 && existing[0].check_in_time) {
-    return {
-      success: true,
-      message: `You are already checked in today at ${existing[0].check_in_time.slice(0, 5)}.`
-    };
-  }
-
-  if (existing.length > 0) {
-    await db.query(
-      'UPDATE attendance_records SET check_in_time = ?, status = "present" WHERE id = ? AND organization_id = ?',
-      [now, existing[0].id, organizationId]
-    );
-  } else {
-    await db.query(
-      'INSERT INTO attendance_records (organization_id, employee_id, date, check_in_time, status) VALUES (?, ?, ?, ?, "present")',
-      [organizationId, userContext.employee_id, today, now]
-    );
-  }
-
-  return {
-    success: true,
-    message: `Done. You have been checked in successfully at ${now.slice(0, 5)}.`
-  };
+  const user = { ...userContext, organization_id: organizationId };
+  const { ok, message } = await require('../../../controllers/employeePortalController').punchFor(user, type);
+  if (ok) return { success: true, message };
+  const needsProof = /selfie|location/i.test(message || '');
+  return { success: false, message: needsProof ? `${message} Please punch from the Attendance page, where this can be captured.` : message };
 }
 
-/**
- * Check-out self
- */
-async function checkOut(organizationId, userContext) {
-  if (!userContext.employee_id) {
-    return { success: false, message: 'No employee record is linked to your account.' };
-  }
-
-  const today = istDateOf();
-  const now = new Date().toTimeString().split(' ')[0];
-
-  const [existing] = await db.query(
-    'SELECT * FROM attendance_records WHERE employee_id = ? AND organization_id = ? AND date = ?',
-    [userContext.employee_id, organizationId, today]
-  );
-
-  if (existing.length === 0 || !existing[0].check_in_time) {
-    return {
-      success: false,
-      message: 'You have not checked in today yet.'
-    };
-  }
-
-  await db.query(
-    'UPDATE attendance_records SET check_out_time = ? WHERE id = ? AND organization_id = ?',
-    [now, existing[0].id, organizationId]
-  );
-
-  return {
-    success: true,
-    message: `Done. You have been checked out successfully at ${now.slice(0, 5)}. Have a wonderful evening!`
-  };
-}
+const checkIn = (organizationId, userContext) => punchSelf(organizationId, userContext, 'check_in');
+const checkOut = (organizationId, userContext) => punchSelf(organizationId, userContext, 'check_out');
 
 module.exports = {
   getMyAttendance,

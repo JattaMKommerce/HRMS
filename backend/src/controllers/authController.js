@@ -77,7 +77,7 @@ class AuthController {
         data: result
       });
     } catch (error) {
-      if (error.message.includes('invalid') || error.message.includes('expired') || error.message.includes('revoked')) {
+      if (error.message.includes('invalid') || error.message.includes('expired') || error.message.includes('revoked') || error.message.includes('not active')) {
         return res.status(401).json({ success: false, message: error.message });
       }
       next(error);
@@ -120,6 +120,10 @@ class AuthController {
 
       if (!orgName || !email || !password || !firstName || !lastName) {
          return res.status(400).json({ success: false, message: 'All fields are required' });
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+         return res.status(400).json({ success: false, message: 'Please enter a valid email address' });
       }
 
       // Basic password validation

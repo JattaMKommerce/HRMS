@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React from 'react';
 import { 
   BarChart2, 
@@ -333,7 +334,7 @@ export default function AnalyticsDataCard({ data }) {
                     </td>
                     <td>{e.department_name || 'Unassigned'}</td>
                     <td>{e.designation_name || 'Associate'}</td>
-                    <td>{new Date(e.joining_date).toLocaleDateString()}</td>
+                    <td>{formatDay(e.joining_date)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -384,7 +385,7 @@ export default function AnalyticsDataCard({ data }) {
                     <td>
                       <span className="ai-streak-pill">{e.streakDays} Days</span>
                     </td>
-                    <td style={{ fontSize: '12px' }}>{e.startDate} to {e.endDate}</td>
+                    <td style={{ fontSize: '12px' }}>{formatDay(e.startDate, e.startDate)} to {formatDay(e.endDate, e.endDate)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { formatDay, toYmd } from '../../utils/dateTime';
 import {
   BarChart3, Calendar, Filter, RefreshCw, ArrowLeft,
   Users, Clock, Umbrella, IndianRupee, ChevronDown, CheckCircle, X, Star
@@ -14,21 +15,21 @@ function Toast({ msg, type = 'success', onClose }) {
   useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
   return (
     <div style={{ position:'fixed', top:'20px', right:'24px', zIndex:9999, padding:'12px 20px',
-      borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor: type === 'success' ? '#dcfce7' : '#fee2e2',
-      color: type === 'success' ? '#059669' : '#ef4444', boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
-      display:'flex', alignItems:'center', gap:'8px', border:`1px solid ${type === 'success' ? '#6ee7b7' : '#fca5a5'}` }}>
+      borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor: type === 'success' ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)',
+      color: type === 'success' ? 'var(--ink-059669)' : 'var(--ink-ef4444)', boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
+      display:'flex', alignItems:'center', gap:'8px', border:`1px solid ${type === 'success' ? '#6ee7b7' : 'var(--line-fca5a5)'}` }}>
       <CheckCircle size={16} /> {msg}
     </div>
   );
 }
 
 const REPORT_TYPES = [
-  { id: 'attendance', label: 'Attendance Report', icon: Clock, color: '#2563eb', bg: '#eff6ff', description: 'Daily attendance, absences, late arrivals & working hours' },
-  { id: 'leave', label: 'Leave Report', icon: Umbrella, color: '#059669', bg: '#dcfce7', description: 'Leave requests, approvals, types & balances' },
-  { id: 'payroll', label: 'Payroll Report', icon: IndianRupee, color: '#7c3aed', bg: '#ede9fe', description: 'Monthly payslips, gross, deductions & net pay' },
-  { id: 'headcount', label: 'Headcount Report', icon: Users, color: '#d97706', bg: '#fef3c7', description: 'Department-wise headcount, joinings & attrition' },
-  { id: 'performance', label: 'Performance Report', icon: Star, color: '#f59e0b', bg: '#fef3c7', description: 'Ratings & review completion by department' },
-  { id: 'employees', label: 'Employee Directory', icon: Users, color: '#ef4444', bg: '#fee2e2', description: 'Complete employee list with CTC, department & status' },
+  { id: 'attendance', label: 'Attendance Report', icon: Clock, color: '#2563eb', bg: 'var(--bg-eff6ff)', description: 'Daily attendance, absences, late arrivals & working hours' },
+  { id: 'leave', label: 'Leave Report', icon: Umbrella, color: '#059669', bg: 'var(--bg-dcfce7)', description: 'Leave requests, approvals, types & balances' },
+  { id: 'payroll', label: 'Payroll Report', icon: IndianRupee, color: '#7c3aed', bg: 'var(--bg-ede9fe)', description: 'Monthly payslips, gross, deductions & net pay' },
+  { id: 'headcount', label: 'Headcount Report', icon: Users, color: '#d97706', bg: 'var(--bg-fef3c7)', description: 'Department-wise headcount, joinings & attrition' },
+  { id: 'performance', label: 'Performance Report', icon: Star, color: '#f59e0b', bg: 'var(--bg-fef3c7)', description: 'Ratings & review completion by department' },
+  { id: 'employees', label: 'Employee Directory', icon: Users, color: '#ef4444', bg: 'var(--bg-fee2e2)', description: 'Complete employee list with CTC, department & status' },
 ];
 
 export default function Reports() {
@@ -41,8 +42,8 @@ export default function Reports() {
 
   // Filters
   const today = new Date();
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
-  const todayStr = today.toISOString().split('T')[0];
+  const firstOfMonth = toYmd(new Date(today.getFullYear(), today.getMonth(), 1));
+  const todayStr = toYmd(today);
 
   const [filters, setFilters] = useState({
     from_date: firstOfMonth,
@@ -103,7 +104,7 @@ export default function Reports() {
   useEffect(() => { fetchReport(); }, [fetchReport]);
 
   const fmtCurrency = (n) => n != null ? `₹${Number(n).toLocaleString('en-IN')}` : '—';
-  const fmtDate = (d) => { try { return d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'; } catch { return d || '—'; } };
+  const fmtDate = (d) => { try { return d ? formatDay(d) : '—'; } catch { return d || '—'; } };
 
   // Column definitions per report type
   const columnDefs = {
@@ -180,18 +181,18 @@ export default function Reports() {
       {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'24px', flexWrap:'wrap', gap:'16px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
-          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'7px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', fontSize:'13px' }}>
+          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'7px 14px', border:'1px solid var(--line-e2e8f0)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer', fontSize:'13px' }}>
             <ArrowLeft size={14} /> Back
           </button>
           <div>
-            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'var(--text-primary, #0f172a)', display:'flex', alignItems:'center', gap:'10px' }}>
+            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'var(--text-primary, var(--ink-0f172a))', display:'flex', alignItems:'center', gap:'10px' }}>
               <BarChart3 size={24} color="#2563eb" /> Reports
             </h1>
-            <p style={{ margin:0, color:'#64748b', fontSize:'14px' }}>Generate and export reports across all HR modules.</p>
+            <p style={{ margin:0, color:'var(--ink-64748b)', fontSize:'14px' }}>Generate and export reports across all HR modules.</p>
           </div>
         </div>
         <div style={{ display:'flex', gap:'8px' }}>
-          <button onClick={fetchReport} style={{ padding:'9px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', fontSize:'13px' }}>
+          <button onClick={fetchReport} style={{ padding:'9px 14px', border:'1px solid var(--line-e2e8f0)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', fontSize:'13px' }}>
             <RefreshCw size={14} /> Refresh
           </button>
           <ExportMenu
@@ -212,13 +213,13 @@ export default function Reports() {
           <div style={{ fontSize:'11px', fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:'4px' }}>Report Type</div>
           {REPORT_TYPES.map(r => (
             <button key={r.id} onClick={() => setActiveReport(r.id)}
-              style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px', border:`1px solid ${activeReport === r.id ? r.color : 'var(--border, #e5e7eb)'}`,
-                borderRadius:'10px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface, #fff)', cursor:'pointer', textAlign:'left', transition:'all 0.15s' }}>
-              <div style={{ width:'36px', height:'36px', borderRadius:'8px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface-hover, #f8fafc)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px', border:`1px solid ${activeReport === r.id ? r.color : 'var(--border, var(--line-e5e7eb))'}`,
+                borderRadius:'10px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface, var(--bg-ffffff))', cursor:'pointer', textAlign:'left', transition:'all 0.15s' }}>
+              <div style={{ width:'36px', height:'36px', borderRadius:'8px', background: activeReport === r.id ? r.color + '1a' : 'var(--bg-surface-hover, var(--bg-f8fafc))', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                 <r.icon size={18} color={activeReport === r.id ? r.color : '#94a3b8'} />
               </div>
               <div>
-                <div style={{ fontSize:'13px', fontWeight:600, color: activeReport === r.id ? r.color : 'var(--text-primary, #374151)' }}>{r.label}</div>
+                <div style={{ fontSize:'13px', fontWeight:600, color: activeReport === r.id ? r.color : 'var(--text-primary, var(--ink-374151))' }}>{r.label}</div>
                 <div style={{ fontSize:'11px', color:'#94a3b8', marginTop:'2px' }}>{r.description}</div>
               </div>
             </button>
@@ -229,34 +230,34 @@ export default function Reports() {
         <div>
           {/* Filters */}
           {!['headcount', 'performance'].includes(activeReport) && (
-          <div style={{ background:'var(--bg-surface, #fff)', border:'1px solid var(--border, #e5e7eb)', borderRadius:'12px', padding:'16px', marginBottom:'16px', display:'flex', gap:'12px', flexWrap:'wrap', alignItems:'flex-end' }}>
+          <div style={{ background:'var(--bg-surface, var(--bg-ffffff))', border:'1px solid var(--border, var(--line-e5e7eb))', borderRadius:'12px', padding:'16px', marginBottom:'16px', display:'flex', gap:'12px', flexWrap:'wrap', alignItems:'flex-end' }}>
             {['attendance', 'leave', 'employees'].includes(activeReport) && (
               <>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>From Date</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>From Date</label>
                   <input type="date" value={filters.from_date} onChange={e => setF('from_date', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }} />
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }} />
                 </div>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>To Date</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>To Date</label>
                   <input type="date" value={filters.to_date} onChange={e => setF('to_date', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }} />
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }} />
                 </div>
               </>
             )}
             {activeReport === 'payroll' && (
               <>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Month</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Month</label>
                   <select value={filters.month} onChange={e => setF('month', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                     {['January','February','March','April','May','June','July','August','September','October','November','December'].map(m => <option key={m}>{m}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Year</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Year</label>
                   <select value={filters.year} onChange={e => setF('year', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                     {[2024,2025,2026,2027].map(y => <option key={y}>{y}</option>)}
                   </select>
                 </div>
@@ -264,9 +265,9 @@ export default function Reports() {
             )}
             {departments.length > 0 && !['headcount', 'performance'].includes(activeReport) && (
               <div>
-                <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Department</label>
+                <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Department</label>
                 <select value={filters.department_id} onChange={e => setF('department_id', e.target.value)}
-                  style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                  style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                   <option value="">All Departments</option>
                   {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
@@ -274,9 +275,9 @@ export default function Reports() {
             )}
             {activeReport === 'leave' && (
               <div>
-                <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Status</label>
+                <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Status</label>
                 <select value={filters.status} onChange={e => setF('status', e.target.value)}
-                  style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                  style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                   <option value="">All</option>
                   <option>pending</option><option>approved</option><option>rejected</option>
                 </select>
@@ -285,16 +286,16 @@ export default function Reports() {
             {activeReport === 'employees' && (
               <>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Status</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Status</label>
                   <select value={filters.status} onChange={e => setF('status', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                     <option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize:'12px', fontWeight:600, color:'#374151', display:'block', marginBottom:'4px' }}>Type</label>
+                  <label style={{ fontSize:'12px', fontWeight:600, color:'var(--ink-374151)', display:'block', marginBottom:'4px' }}>Type</label>
                   <select value={filters.employment_type} onChange={e => setF('employment_type', e.target.value)}
-                    style={{ padding:'8px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px' }}>
+                    style={{ padding:'8px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px' }}>
                     <option value="">All</option><option>full_time</option><option>part_time</option><option>contract</option><option>intern</option>
                   </select>
                 </div>
@@ -307,13 +308,13 @@ export default function Reports() {
           {!loading && <ReportInsights type={activeReport} rows={data} raw={raw} />}
 
           {/* Results */}
-          <div style={{ background:'var(--bg-surface, #fff)', border:'1px solid var(--border, #e5e7eb)', borderRadius:'12px', overflow:'hidden' }}>
-            <div style={{ padding:'14px 16px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center', background:'var(--bg-surface-hover, #f9fafb)' }}>
+          <div style={{ background:'var(--bg-surface, var(--bg-ffffff))', border:'1px solid var(--border, var(--line-e5e7eb))', borderRadius:'12px', overflow:'hidden' }}>
+            <div style={{ padding:'14px 16px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'center', background:'var(--bg-surface-hover, var(--bg-f9fafb))' }}>
               <div style={{ display:'flex', alignItems:'center', gap:'10px' }}>
                 <currentReport.icon size={16} color={currentReport.color} />
-                <strong style={{ fontSize:'14px', color:'var(--text-primary, #0f172a)' }}>{currentReport.label}</strong>
+                <strong style={{ fontSize:'14px', color:'var(--text-primary, var(--ink-0f172a))' }}>{currentReport.label}</strong>
               </div>
-              <span style={{ fontSize:'13px', color:'#64748b' }}>{data.length} record{data.length !== 1 ? 's' : ''}</span>
+              <span style={{ fontSize:'13px', color:'var(--ink-64748b)' }}>{data.length} record{data.length !== 1 ? 's' : ''}</span>
             </div>
 
             {/* Standard table */}
@@ -322,8 +323,8 @@ export default function Reports() {
                 <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                   {columns.length > 0 && (
                     <thead>
-                      <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
-                        {columns.map(c => <th key={c.key} style={{ padding:'11px 14px', textAlign:'left', color:'#6b7280', fontWeight:600, whiteSpace:'nowrap' }}>{c.label}</th>)}
+                      <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
+                        {columns.map(c => <th key={c.key} style={{ padding:'11px 14px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600, whiteSpace:'nowrap' }}>{c.label}</th>)}
                       </tr>
                     </thead>
                   )}
@@ -333,10 +334,10 @@ export default function Reports() {
                     ) : data.length === 0 ? (
                       <tr><td colSpan={columns.length} style={{ textAlign:'center', padding:'48px', color:'#94a3b8' }}>No data for the selected filters.</td></tr>
                     ) : data.map((row, i) => (
-                      <tr key={i} style={{ borderBottom:'1px solid #f3f4f6' }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#f9fafb'}
+                      <tr key={i} style={{ borderBottom:'1px solid var(--line-f3f4f6)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-f9fafb)'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        {columns.map(c => <td key={c.key} style={{ padding:'11px 14px', color:'#374151', whiteSpace: c.key === 'employee_code' ? 'nowrap' : undefined }}>{renderCell(c, row)}</td>)}
+                        {columns.map(c => <td key={c.key} style={{ padding:'11px 14px', color:'var(--ink-374151)', whiteSpace: c.key === 'employee_code' ? 'nowrap' : undefined }}>{renderCell(c, row)}</td>)}
                       </tr>
                     ))}
                   </tbody>

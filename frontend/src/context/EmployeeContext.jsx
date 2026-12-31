@@ -8,6 +8,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { AuthContext } from './AuthContext';
 import { employeePortalApi } from '../services/employeePortalApi';
+import { savePunch } from '../services/punch';
 import { Outlet } from 'react-router-dom';
 import { playNotificationSound, isSoundEnabled, toggleSoundEnabled, testChime } from '../utils/soundUtils';
 import { showDeviceNotification, primeDeviceNotifications } from '../utils/deviceNotify';
@@ -123,35 +124,23 @@ export const EmployeeProvider = ({ children }) => {
     }
   }, []);
 
-  // Check-in action
-  const checkIn = useCallback(async (source = 'mobile', proof = {}) => {
+  // Punch in / out
+  const punch = useCallback(async (type, source, proof) => {
     try {
-      const res = await employeePortalApi.checkIn({ source, ...proof });
-      if (res.data?.success) {
-        setTodayAttendance(res.data.data);
+      const result = await savePunch(type, { source, ...proof });
+      if (result?.success) {
+        setTodayAttendance(result.data);
         window.dispatchEvent(new Event('jmk:attendance-changed'));
       }
-      return res.data;
+      return result;
     } catch (err) {
-      console.error('Check-in failed:', err);
+      console.error(`Punch ${type} failed:`, err);
+      loadTodayAttendance(); // the screen may be behind, e.g. punched on another device
       throw err;
     }
-  }, []);
-
-  // Check-out action
-  const checkOut = useCallback(async (source = 'mobile', proof = {}) => {
-    try {
-      const res = await employeePortalApi.checkOut({ source, ...proof });
-      if (res.data?.success) {
-        setTodayAttendance(res.data.data);
-        window.dispatchEvent(new Event('jmk:attendance-changed'));
-      }
-      return res.data;
-    } catch (err) {
-      console.error('Check-out failed:', err);
-      throw err;
-    }
-  }, []);
+  }, [loadTodayAttendance]);
+  const checkIn = useCallback((source = 'mobile', proof = {}) => punch('in', source, proof), [punch]);
+  const checkOut = useCallback((source = 'mobile', proof = {}) => punch('out', source, proof), [punch]);
 
   // Mark notification read
   const markRead = useCallback(async (id) => {
@@ -205,6 +194,7 @@ export const EmployeeProvider = ({ children }) => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         loadNotifications(true);
+        loadTodayAttendance(); // an app left open overnight must not show yesterday
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -213,7 +203,7 @@ export const EmployeeProvider = ({ children }) => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [user, loadNotifications]);
+  }, [user, loadNotifications, loadTodayAttendance]);
 
   const value = {
     employeeRecord,

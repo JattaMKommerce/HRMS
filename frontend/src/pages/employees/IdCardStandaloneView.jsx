@@ -28,7 +28,7 @@ const IdCardStandaloneView = () => {
 
   if (loading) {
     return (
-      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3f4f6' }}>
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-f3f4f6)' }}>
         <p>Loading ID Card...</p>
       </div>
     );
@@ -36,9 +36,9 @@ const IdCardStandaloneView = () => {
 
   if (error || !employee) {
     return (
-      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3f4f6' }}>
-        <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
-          <h2 style={{ color: '#ef4444', margin: '0 0 10px 0' }}>Error</h2>
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-f3f4f6)' }}>
+        <div style={{ padding: '20px', backgroundColor: 'var(--bg-ffffff)', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
+          <h2 style={{ color: 'var(--ink-ef4444)', margin: '0 0 10px 0' }}>Error</h2>
           <p style={{ margin: 0 }}>{error || 'Employee not found.'}</p>
         </div>
       </div>
@@ -46,7 +46,7 @@ const IdCardStandaloneView = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3f4f6', padding: '20px' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-f3f4f6)', padding: '20px' }}>
       <EmployeeIdCard employee={employee} />
     </div>
   );

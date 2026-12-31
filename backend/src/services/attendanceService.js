@@ -1,5 +1,35 @@
 const db = require('../config/db');
-const { istDateOf } = require('../utils/istTime');
+const { istDateOf, istHour, istInstant, istTimeString } = require('../utils/istTime');
+
+const bad = (message, status = 400) => Object.assign(new Error(message), { status });
+const isYmd = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v));
+const STATUSES = ['present', 'absent', 'late', 'half_day', 'leave', 'holiday', 'weekend', 'wfh'];
+const REQUEST_TYPES = ['missed_punch', 'correction', 'other'];
+const LATE_GRACE_MINUTES = 15; // same as the punch screen
+
+/** Late is decided against the person's own shift when they punch (late_minutes), or set by HR. */
+const isLate = (r) => r.status === 'late' || Number(r.late_minutes) > 0;
+
+/** A past day, or today after 6 pm, in India. */
+const dayIsOver = (ymd) => ymd < istDateOf() || (ymd === istDateOf() && istHour() >= 18);
+
+const minutesBetween = (from, to) => (from && to ? Math.max(0, Math.round((new Date(to) - new Date(from)) / 60000)) : 0);
+
+async function assertEmployee(organizationId, employeeId) {
+  const [[emp]] = await db.query('SELECT id FROM employees WHERE id = ? AND organization_id = ? AND deleted_at IS NULL', [employeeId || 0, organizationId]);
+  if (!emp) throw bad('Employee not found', 404);
+}
+
+/** Minutes a check-in is past the employee's shift start, or 0 within the grace period. */
+async function lateMinutesFor(conn, employeeId, checkIn) {
+  const [[row]] = await conn.query(
+    `SELECT COALESCE(e.shift_start_time, s.start_time, '09:30:00') AS start_time FROM employees e
+       LEFT JOIN work_schedules ws ON ws.employee_id = e.id AND ws.organization_id = e.organization_id
+       LEFT JOIN shifts s ON s.id = ws.shift_id WHERE e.id = ? LIMIT 1`, [employeeId]);
+  const minutes = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+  const late = minutes(istTimeString(new Date(checkIn))) - minutes(row?.start_time || '09:30:00');
+  return late > LATE_GRACE_MINUTES ? late : 0;
+}
 
 class AttendanceService {
   _buildEmployeeFilters(filters, alias = '') {
@@ -43,7 +73,7 @@ class AttendanceService {
 
     // Get all attendance records for the date to compute present/late
     const [attendanceRows] = await db.execute(
-      `SELECT a.status, a.check_in_time, e.id as emp_id
+      `SELECT a.status, a.late_minutes, e.id as emp_id
        FROM attendance_records a
        JOIN employees e ON a.employee_id = e.id
        ${wsJoin}
@@ -64,41 +94,14 @@ class AttendanceService {
       else if (row.status === 'absent') absentFromRecords++;
       else {
         present++;
-        // Strict Late logic: check-in > 09:35 AM
-        if (row.check_in_time) {
-          let hours = null;
-          let minutes = null;
-          if (row.check_in_time instanceof Date) {
-            hours = row.check_in_time.getHours();
-            minutes = row.check_in_time.getMinutes();
-          } else if (typeof row.check_in_time === 'string') {
-            if (row.check_in_time.includes('T') || row.check_in_time.includes(' ')) {
-              const d = new Date(row.check_in_time);
-              if (!isNaN(d.getTime())) {
-                hours = d.getHours();
-                minutes = d.getMinutes();
-              }
-            } else {
-              const parts = row.check_in_time.split(':');
-              hours = parseInt(parts[0], 10);
-              minutes = parseInt(parts[1], 10);
-            }
-          }
-          if (hours !== null && !isNaN(hours)) {
-            if (hours > 9 || (hours === 9 && minutes > 35)) late++;
-          }
-        } else if (row.status === 'late') {
-          late++;
-        }
+        if (isLate(row)) late++;
       }
     });
 
-    const dateObj = new Date(date);
-    const today = new Date();
     let calculatedAbsent = absentFromRecords;
     
     // Calculate implicit absents if past date or past cutoff (e.g. 18:00) today
-    if (dateObj < new Date(today.toDateString()) || (dateObj.toDateString() === today.toDateString() && today.getHours() >= 18)) {
+    if (dayIsOver(date)) {
        calculatedAbsent += Math.max(0, totalEmployees - (present + onLeave + absentFromRecords));
     }
 
@@ -188,34 +191,10 @@ class AttendanceService {
     let finalRecords = rows.map(r => {
       let currentStatus = r.record_status || 'absent';
       
-      // Strict late logic for table
-      if (currentStatus === 'present' || currentStatus === 'half_day') {
-        if (r.late_minutes && Number(r.late_minutes) > 0) {
-          currentStatus = 'late';
-        } else if (r.check_in_time) {
-          const dt = new Date(r.check_in_time);
-          if (!isNaN(dt.getTime())) {
-            const hours = dt.getUTCHours();
-            const minutes = dt.getUTCMinutes();
-            // If check in is after 09:35 AM UTC/local
-            if (hours > 9 || (hours === 9 && minutes > 35)) {
-              currentStatus = 'late';
-            }
-          }
-        }
-      }
-      
+      if (['present', 'half_day'].includes(currentStatus) && isLate(r)) currentStatus = 'late';
+
       // Strict absent logic: if it's today and before cutoff, they aren't "absent" yet, just "not punched in"
-      const dateObj = new Date(targetDate);
-      const today = new Date();
-      const isPastDate = dateObj < new Date(today.toDateString());
-      const isPastCutoff = today.getHours() >= 18;
-      
-      if (!r.record_id && currentStatus === 'absent') {
-        if (!isPastDate && !(dateObj.toDateString() === today.toDateString() && isPastCutoff)) {
-          currentStatus = 'not_marked'; 
-        }
-      }
+      if (!r.record_id && currentStatus === 'absent' && !dayIsOver(targetDate)) currentStatus = 'not_marked';
 
       return {
         id: r.record_id,
@@ -305,34 +284,7 @@ class AttendanceService {
     const records = rows.map(r => {
       let currentStatus = r.record_status || 'absent';
       
-      // Strict late logic
-      if (currentStatus === 'present' || currentStatus === 'half_day') {
-        if (r.check_in_time) {
-          let hours, minutes;
-          if (r.check_in_time instanceof Date) {
-            hours = r.check_in_time.getHours();
-            minutes = r.check_in_time.getMinutes();
-          } else if (typeof r.check_in_time === 'string') {
-            if (r.check_in_time.includes('T')) {
-              const d = new Date(r.check_in_time);
-              hours = d.getHours();
-              minutes = d.getMinutes();
-            } else {
-              const timeParts = r.check_in_time.split(':');
-              if (timeParts.length >= 2) {
-                const hourStr = timeParts[0].includes(' ') ? timeParts[0].split(' ')[1] : timeParts[0];
-                hours = parseInt(hourStr, 10);
-                minutes = parseInt(timeParts[1], 10);
-              }
-            }
-          }
-          if (hours !== undefined && minutes !== undefined) {
-            if (hours > 9 || (hours === 9 && minutes > 35)) {
-              currentStatus = 'late';
-            }
-          }
-        }
-      }
+      if (['present', 'half_day'].includes(currentStatus) && isLate(r)) currentStatus = 'late';
 
       return {
         id: r.record_id,
@@ -378,6 +330,13 @@ class AttendanceService {
 
   async addManualRecord(organizationId, data) {
     const { employeeId, date, status, checkInTime, checkOutTime, workDurationMinutes, lateMinutes, earlyLeavingMinutes, overtimeMinutes } = data;
+    if (!employeeId || !isYmd(date)) throw bad('Employee and date are required');
+    if (!STATUSES.includes(status)) throw bad('Choose an attendance status');
+    await assertEmployee(organizationId, employeeId);
+    const checkIn = istInstant(checkInTime, date);
+    const checkOut = istInstant(checkOutTime, date);
+    if (checkIn && checkOut && checkOut < checkIn) throw bad('Check-out cannot be before check-in');
+    const worked = workDurationMinutes || minutesBetween(checkIn, checkOut);
     
     // Check if record exists
     const [existing] = await db.execute(
@@ -389,9 +348,9 @@ class AttendanceService {
       // Update
       await db.execute(
         `UPDATE attendance_records 
-         SET status = ?, check_in_time = ?, check_out_time = ?, work_duration_minutes = ?, late_minutes = ?, early_leaving_minutes = ?, overtime_minutes = ?
+         SET status = ?, check_in_time = ?, check_out_time = ?, work_duration_minutes = ?, late_minutes = ?, early_leaving_minutes = ?, overtime_minutes = ?, sessions = NULL
          WHERE id = ?`,
-        [status, checkInTime || null, checkOutTime || null, workDurationMinutes || 0, lateMinutes || 0, earlyLeavingMinutes || 0, overtimeMinutes || 0, existing[0].id]
+        [status, checkIn, checkOut, worked, lateMinutes || 0, earlyLeavingMinutes || 0, overtimeMinutes || 0, existing[0].id]
       );
     } else {
       // Insert
@@ -399,7 +358,7 @@ class AttendanceService {
         `INSERT INTO attendance_records 
          (organization_id, employee_id, date, status, check_in_time, check_out_time, work_duration_minutes, late_minutes, early_leaving_minutes, overtime_minutes)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [organizationId, employeeId, date, status, checkInTime || null, checkOutTime || null, workDurationMinutes || 0, lateMinutes || 0, earlyLeavingMinutes || 0, overtimeMinutes || 0]
+        [organizationId, employeeId, date, status, checkIn, checkOut, worked, lateMinutes || 0, earlyLeavingMinutes || 0, overtimeMinutes || 0]
       );
     }
 
@@ -407,10 +366,10 @@ class AttendanceService {
     try {
       const notificationService = require('./notificationService');
       const { niceDate, humanize } = require('../utils/notifyText');
-      const hhmm = t => String(t).slice(0, 5);
+      const hhmm = t => istTimeString(t).slice(0, 5);
       const timeDetails = [
-        checkInTime ? `in at ${hhmm(checkInTime)}` : null,
-        checkOutTime ? `out at ${hhmm(checkOutTime)}` : null
+        checkIn ? `in at ${hhmm(checkIn)}` : null,
+        checkOut ? `out at ${hhmm(checkOut)}` : null
       ].filter(Boolean).join(', ');
 
       await notificationService.notifyEmployee(employeeId, {
@@ -429,12 +388,12 @@ class AttendanceService {
   // --- Regularization ---
   async getRegularizationRequests(organizationId, filters = {}) {
     let query = `
-      SELECT r.*, e.first_name, e.last_name, e.employee_code, d.name as department_name, a.first_name as approver_first_name, a.last_name as approver_last_name
+      SELECT r.*, e.first_name, e.last_name, e.employee_code, d.name as department_name, COALESCE(a.first_name, u.first_name) as approver_first_name, COALESCE(a.last_name, u.last_name) as approver_last_name
       FROM attendance_regularization r
       JOIN employees e ON r.employee_id = e.id
       LEFT JOIN departments d ON e.department_id = d.id
       LEFT JOIN users u ON r.approver_id = u.id
-      LEFT JOIN employees a ON u.id = a.id 
+      LEFT JOIN employees a ON a.user_id = u.id
       WHERE r.organization_id = ?
     `;
     const queryParams = [organizationId];
@@ -456,6 +415,13 @@ class AttendanceService {
 
   async createRegularizationRequest(organizationId, data) {
     const { employeeId, attendanceDate, requestType, reason, checkInTime, checkOutTime } = data;
+    if (!isYmd(attendanceDate)) throw bad('Please pick a valid date');
+    if (attendanceDate > istDateOf()) throw bad('Attendance can only be corrected for today or a past day');
+    if (!REQUEST_TYPES.includes(requestType)) throw bad('Choose what needs correcting');
+    await assertEmployee(organizationId, employeeId);
+    const checkIn = istInstant(checkInTime, attendanceDate);
+    const checkOut = istInstant(checkOutTime, attendanceDate);
+    if (checkIn && checkOut && checkOut < checkIn) throw bad('Check-out cannot be before check-in');
     
     const [existing] = await db.execute(
       'SELECT id FROM attendance_regularization WHERE employee_id = ? AND attendance_date = ? AND request_type = ? AND status = "pending"',
@@ -463,14 +429,16 @@ class AttendanceService {
     );
 
     if (existing.length > 0) {
-      throw new Error('A pending regularization request already exists for this date and type');
+      throw bad('A pending regularization request already exists for this date and type', 409);
     }
 
     await db.execute(
       `INSERT INTO attendance_regularization 
        (organization_id, employee_id, attendance_date, request_type, check_in_time, check_out_time, reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [organizationId, employeeId, attendanceDate, requestType, checkInTime || null, checkOutTime || null, reason]
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE check_in_time = VALUES(check_in_time), check_out_time = VALUES(check_out_time), reason = VALUES(reason),
+         status = 'pending', approver_id = NULL, rejection_reason = NULL, created_at = NOW()`, // asking again after an earlier decision
+      [organizationId, employeeId, attendanceDate, requestType, checkIn, checkOut, reason]
     );
 
     try {
@@ -490,7 +458,16 @@ class AttendanceService {
     return { message: 'Regularization request submitted successfully' };
   }
 
+  async cancelRegularizationRequest(organizationId, requestId, employeeId) {
+    const [r] = await db.execute(
+      "UPDATE attendance_regularization SET status = 'cancelled' WHERE id = ? AND organization_id = ? AND employee_id = ? AND status = 'pending'",
+      [Number(requestId) || 0, organizationId, employeeId || 0]
+    );
+    if (!r.affectedRows) throw bad('Only your own pending request can be cancelled', 404);
+  }
+
   async updateRegularizationRequest(organizationId, requestId, status, approverId, rejectionReason = null) {
+    if (!['approved', 'rejected'].includes(status)) throw bad('Status must be approved or rejected');
     const connection = await db.getConnection();
     try {
       await connection.beginTransaction();
@@ -500,10 +477,10 @@ class AttendanceService {
         [requestId, organizationId]
       );
 
-      if (requests.length === 0) throw new Error('Request not found');
+      if (requests.length === 0) throw bad('Request not found', 404);
       
       const req = requests[0];
-      if (req.status !== 'pending') throw new Error('Request is already processed');
+      if (req.status !== 'pending') throw bad('Request is already processed', 409);
 
       await connection.execute(
         'UPDATE attendance_regularization SET status = ?, approver_id = ?, rejection_reason = ? WHERE id = ?',
@@ -511,23 +488,28 @@ class AttendanceService {
       );
 
       if (status === 'approved') {
-        // Update attendance record safely
-        const [existingRec] = await connection.execute(
-          'SELECT id FROM attendance_records WHERE organization_id = ? AND employee_id = ? AND date = ?',
+        // Update the day: corrected times, hours worked, and present/late against the person's shift
+        const [[rec]] = await connection.execute(
+          'SELECT id, status, check_in_time, check_out_time, late_minutes FROM attendance_records WHERE organization_id = ? AND employee_id = ? AND date = ?',
           [organizationId, req.employee_id, req.attendance_date]
         );
+        const checkIn = req.check_in_time || rec?.check_in_time || null;
+        const checkOut = req.check_out_time || rec?.check_out_time || null;
+        const late = req.check_in_time ? await lateMinutesFor(connection, req.employee_id, checkIn) : (rec?.late_minutes || 0);
+        const dayStatus = !rec || ['present', 'late', 'absent'].includes(rec.status) ? (late > 0 ? 'late' : 'present') : rec.status;
 
-        if (existingRec.length > 0) {
-          // Simplistic update for now, ideally recalculate hours
+        if (!rec) {
           await connection.execute(
-            'UPDATE attendance_records SET check_in_time = COALESCE(?, check_in_time), check_out_time = COALESCE(?, check_out_time) WHERE id = ?',
-            [req.check_in_time, req.check_out_time, existingRec[0].id]
+            'INSERT INTO attendance_records (organization_id, employee_id, date, status, check_in_time, check_out_time, work_duration_minutes, late_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [organizationId, req.employee_id, req.attendance_date, dayStatus, checkIn, checkOut, minutesBetween(checkIn, checkOut), late]
           );
-        } else {
+        } else if (req.check_in_time || req.check_out_time) {
           await connection.execute(
-            'INSERT INTO attendance_records (organization_id, employee_id, date, status, check_in_time, check_out_time) VALUES (?, ?, ?, "present", ?, ?)',
-            [organizationId, req.employee_id, req.attendance_date, req.check_in_time, req.check_out_time]
+            'UPDATE attendance_records SET status = ?, check_in_time = ?, check_out_time = ?, work_duration_minutes = ?, late_minutes = ?, sessions = NULL WHERE id = ?',
+            [dayStatus, checkIn, checkOut, minutesBetween(checkIn, checkOut), late, rec.id]
           );
+        } else if (rec.status === 'absent') {
+          await connection.execute("UPDATE attendance_records SET status = 'present' WHERE id = ?", [rec.id]);
         }
       }
 
@@ -567,6 +549,7 @@ class AttendanceService {
 
   async createShift(organizationId, data) {
     const { name, startTime, endTime, breakDurationMinutes } = data;
+    if (!String(name || '').trim() || !startTime || !endTime) throw bad('Shift name, start time and end time are required');
     await db.execute(
       'INSERT INTO shifts (organization_id, name, start_time, end_time, break_duration_minutes) VALUES (?, ?, ?, ?, ?)',
       [organizationId, name, startTime, endTime, breakDurationMinutes || 60]

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/dateTime';
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { 
   Heart, 
@@ -427,24 +428,6 @@ const SocialFeed = () => {
     }
   };
 
-  // Helper for humanized timestamps
-  const formatTimeAgo = (dateString) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    const now = new Date();
-    const seconds = Math.floor((now - date) / 1000);
-
-    if (seconds < 60) return 'Just now';
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
-
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
   return (
     <div className="social-feed-container">
       {/* ── Feed Top Action Bar (Clean, uncluttered) ── */}
@@ -453,7 +436,7 @@ const SocialFeed = () => {
           <button 
             type="button" 
             onClick={() => window.history.back()}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', color: '#334155', fontWeight: 600 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', background: 'var(--bg-ffffff)', cursor: 'pointer', color: 'var(--ink-334155)', fontWeight: 600 }}
             title="Go Back"
           >
             <ArrowLeft size={13} /> Back
@@ -600,7 +583,7 @@ const SocialFeed = () => {
                       </span>
                       <span className="social-bullet">•</span>
                       <span className="social-time">
-                        {formatTimeAgo(post.created_at)}
+                        {formatDateTime(post.created_at)}
                       </span>
                     </div>
                   </div>
@@ -761,7 +744,7 @@ const SocialFeed = () => {
               {isCommentsOpen && (
                 <div className="social-comments-section">
                   {loadingComments && comments.length === 0 ? (
-                    <div style={{ padding: '12px 0', fontSize: '13px', color: '#64748b' }}>
+                    <div style={{ padding: '12px 0', fontSize: '13px', color: 'var(--ink-64748b)' }}>
                       Loading comments...
                     </div>
                   ) : (
@@ -791,7 +774,7 @@ const SocialFeed = () => {
                                 <div className="social-comment-header">
                                   <span className="social-comment-name">{c.first_name} {c.last_name}</span>
                                   <div style={{ display: 'flex', alignItems: 'center' }}>
-                                    <span className="social-comment-time">{formatTimeAgo(c.created_at)}</span>
+                                    <span className="social-comment-time">{formatDateTime(c.created_at)}</span>
                                     {canDelComment && (
                                       <button 
                                         className="social-comment-del"
@@ -848,7 +831,7 @@ const SocialFeed = () => {
         <div style={{ textAlign: 'center', marginTop: '20px' }}>
           <button 
             className="btn-social-create" 
-            style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1' }}
+            style={{ background: 'var(--bg-f1f5f9)', color: 'var(--ink-0f172a)', border: '1px solid var(--line-cbd5e1)' }}
             onClick={() => loadPosts(page + 1)}
           >
             Load Older Moments
@@ -883,10 +866,10 @@ const SocialFeed = () => {
                     </div>
                   )}
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 14.5, color: '#0f172a' }}>
+                    <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--ink-0f172a)' }}>
                       {user?.first_name} {user?.last_name}
                     </div>
-                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                    <div style={{ fontSize: 12, color: 'var(--ink-64748b)' }}>
                       Publishing to JMK Company Feed
                     </div>
                   </div>
@@ -980,7 +963,7 @@ const SocialFeed = () => {
                   </button>
 
                   {selectedFiles.length > 0 && (
-                    <span style={{ fontSize: 12, color: '#64748b' }}>
+                    <span style={{ fontSize: 12, color: 'var(--ink-64748b)' }}>
                       {selectedFiles.length}/5 images
                     </span>
                   )}
@@ -1015,7 +998,7 @@ const SocialFeed = () => {
               </button>
             </div>
             <div className="social-modal-body">
-              <p style={{ fontSize: 13.5, color: '#64748b', marginTop: 0 }}>
+              <p style={{ fontSize: 13.5, color: 'var(--ink-64748b)', marginTop: 0 }}>
                 Please provide a brief reason why this post violates company policies or workspace guidelines:
               </p>
               <textarea 

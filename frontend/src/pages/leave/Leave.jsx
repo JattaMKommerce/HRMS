@@ -39,7 +39,7 @@ const Leave = () => {
         <h1 className="page-title" style={{ margin: 0 }}>Leave Management</h1>
       </div>
 
-      <div className="leave-tabs" style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e5e7eb', paddingBottom: '16px', marginBottom: '24px', overflowX: 'auto' }}>
+      <div className="leave-tabs" style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--line-e5e7eb)', paddingBottom: '16px', marginBottom: '24px', overflowX: 'auto' }}>
         <button 
           className={`tab-btn ${activeTab === 'requests' ? 'active' : ''}`}
           onClick={() => setActiveTab('requests')}

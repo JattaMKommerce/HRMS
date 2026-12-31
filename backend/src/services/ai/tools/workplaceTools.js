@@ -112,7 +112,7 @@ async function getMyExpenses(organizationId, user) {
      WHERE organization_id = ? AND employee_id = ? ORDER BY created_at DESC LIMIT 8`,
     [organizationId, user.employee_id]
   );
-  if (!rows.length) return { success: true, message: 'You have not submitted any expense claims. Use **Expenses › New claim** to add one with a receipt.', data: [] };
+  if (!rows.length) return { success: true, message: 'You have not submitted any expense claims. Please send new claims to HR.', data: [] };
   const pending = rows.filter(r => r.status === 'pending').reduce((s, r) => s + Number(r.amount || 0), 0);
   return {
     success: true,
@@ -132,7 +132,7 @@ async function getPendingExpenses(organizationId) {
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   return {
     success: true,
-    message: `**${rows.length}** expense claim(s) waiting, total **${rupees(total)}**:\n${rows.map(r => `• **${name(r)}** (${r.employee_code || ''}) — ${rupees(r.amount)} — ${r.description || 'Expense'}`).join('\n')}\n\nOpen **Expenses** to approve or reject them.`,
+    message: `**${rows.length}** expense claim(s) waiting, total **${rupees(total)}**:\n${rows.map(r => `• **${name(r)}** (${r.employee_code || ''}) — ${rupees(r.amount)} — ${r.description || 'Expense'}`).join('\n')}`,
     data: rows
   };
 }

@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { monthOrder } = require('../utils/payrollMonth');
 
 class ReportsController {
   // ─── ATTENDANCE REPORT ───────────────────────────────────────────────────
@@ -104,7 +105,7 @@ class ReportsController {
       if (month) { query += ` AND r.run_month = ?`; params.push(month); }
       if (year) { query += ` AND r.run_year = ?`; params.push(year); }
       if (department_id) { query += ` AND e.department_id = ?`; params.push(department_id); }
-      query += ` ORDER BY r.run_year DESC, r.run_month DESC, first_name`;
+      query += ` ORDER BY r.run_year DESC, ${monthOrder('r.run_month')} DESC, first_name`;
 
       const [rows] = await db.query(query, params);
       const totalGross = rows.reduce((s, r) => s + (parseFloat(r.gross_pay) || 0), 0);

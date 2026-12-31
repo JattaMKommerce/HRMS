@@ -54,23 +54,23 @@ const Shifts = () => {
         <div className="metrics-grid">
           {shifts.length > 0 ? shifts.map(shift => (
             <div key={shift.id} className="metric-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#1f2937' }}>{shift.name}</div>
-              <div style={{ fontSize: '14px', color: '#4b5563' }}>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--ink-1f2937)' }}>{shift.name}</div>
+              <div style={{ fontSize: '14px', color: 'var(--ink-4b5563)' }}>
                 <ClockIcon /> {shift.start_time} - {shift.end_time}
               </div>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>
+              <div style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>
                 Break: {shift.break_duration_minutes} mins
               </div>
             </div>
           )) : (
-            <p style={{ color: '#6b7280' }}>No shifts defined for this organization.</p>
+            <p style={{ color: 'var(--ink-6b7280)' }}>No shifts defined for this organization.</p>
           )}
         </div>
       )}
 
       {showModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', padding: '24px', borderRadius: '8px', width: '400px', maxWidth: '90%' }}>
+          <div style={{ background: 'var(--bg-ffffff)', padding: '24px', borderRadius: '8px', width: '400px', maxWidth: '90%' }}>
             <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Create New Shift</h2>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <div>
@@ -92,7 +92,7 @@ const Shifts = () => {
                 <input required type="number" min="0" className="form-input" style={{ width: '100%', boxSizing: 'border-box' }} value={formData.breakDurationMinutes} onChange={e => setFormData({...formData, breakDurationMinutes: e.target.value})} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '8px 16px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '8px 16px', background: 'var(--bg-e5e7eb)', color: 'var(--ink-374151)', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 16px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Save Shift</button>
               </div>
             </form>

@@ -1,7 +1,8 @@
+import { formatDateTime } from '../../utils/dateTime';
 import React, { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import api from '../../services/api';
-import { colourFor, initialsOf, timeAgo, describeAction } from '../../utils/actorIdentity';
+import { colourFor, initialsOf, describeAction } from '../../utils/actorIdentity';
 import './presence.css';
 
 /**
@@ -23,10 +24,10 @@ export default function LastChangedBy({ entityType, entityId, refreshKey }) {
   if (!last) return null;
   const who = last.actor_name || 'System';
   return (
-    <div className="last-changed" title={new Date(last.created_at).toLocaleString('en-IN')}>
+    <div className="last-changed" title={formatDateTime(last.created_at)}>
       <History size={14} />
       <span className="presence-dot presence-dot-sm" style={{ background: colourFor(who) }}>{initialsOf(who)}</span>
-      <span>Last changed by <strong>{who}</strong> · {describeAction(last.action)} · {timeAgo(last.created_at)}</span>
+      <span>Last changed by <strong>{who}</strong> · {describeAction(last.action)} · {formatDateTime(last.created_at)}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { formatDay, formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { 
   Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, 
@@ -455,7 +456,7 @@ export default function EmployeeCalendar() {
               Day Overview
             </div>
             <h3 style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-              {new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+              {formatDay(selectedDate)}
             </h3>
           </div>
 
@@ -512,11 +513,11 @@ export default function EmployeeCalendar() {
               <div style={{ fontSize: '12px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>First Check-In:</span>
-                  <strong>{selectedAttendance.check_in_time ? new Date(selectedAttendance.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</strong>
+                  <strong>{selectedAttendance.check_in_time ? formatTime(selectedAttendance.check_in_time) : '--:--'}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Last Check-Out:</span>
-                  <strong>{selectedAttendance.check_out_time ? new Date(selectedAttendance.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</strong>
+                  <strong>{selectedAttendance.check_out_time ? formatTime(selectedAttendance.check_out_time) : '--:--'}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Total Worked:</span>
@@ -544,7 +545,7 @@ export default function EmployeeCalendar() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         {parsedSessions.map((sess, idx) => (
                           <div key={idx} style={{ fontSize: '11px', background: '#ffffff', padding: '4px 6px', borderRadius: '4px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between' }}>
-                            <span>S#{idx + 1}: {sess.in ? new Date(sess.in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'} - {sess.out ? new Date(sess.out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Active'}</span>
+                            <span>S#{idx + 1}: {sess.in ? formatTime(sess.in) : '--:--'} - {sess.out ? formatTime(sess.out) : 'Active'}</span>
                             <span style={{ fontWeight: 600 }}>{sess.duration_minutes ? `${Math.floor(sess.duration_minutes / 60)}h ${sess.duration_minutes % 60}m` : 'Running'}</span>
                           </div>
                         ))}

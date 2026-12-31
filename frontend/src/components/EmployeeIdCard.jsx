@@ -1,3 +1,4 @@
+import { formatDay } from '../utils/dateTime';
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getIndiaStateName } from '../utils/indiaStates';
@@ -8,7 +9,7 @@ const EmployeeIdCard = ({ employee }) => {
   if (!employee) return null;
 
   const joinDate = employee.joining_date 
-    ? new Date(employee.joining_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? formatDay(employee.joining_date)
     : '';
 
   const qrData = `${window.location.origin}/app/employees/${employee.id}/id-card`;

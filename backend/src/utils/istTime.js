@@ -34,6 +34,21 @@ function istDateOf(instant = new Date()) {
   return istDateString(toIst(instant));
 }
 
+/**
+ * A real instant from what a form sends: "YYYY-MM-DD HH:MM[:SS]" (India wall-clock time), "HH:MM" on the
+ * given date, or a full ISO time with a zone. Returns null when empty and throws a 400 when unreadable.
+ */
+function istInstant(value, date) {
+  if (value === undefined || value === null || value === '') return null;
+  if (value instanceof Date) return value;
+  const text = String(value).trim();
+  const full = /^\d{2}:\d{2}(:\d{2})?$/.test(text) && date ? `${date} ${text}` : text;
+  const wall = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2})?$/.exec(full);
+  const instant = new Date(wall ? `${wall[1]}T${wall[2]}${wall[3] || ':00'}+05:30` : full);
+  if (Number.isNaN(instant.getTime())) throw Object.assign(new Error('Please enter a valid time'), { status: 400 });
+  return instant;
+}
+
 /** Not a Sunday and not an active holiday of the organisation. */
 async function isWorkingDay(organizationId, d = istNow()) {
   if (d.getDay() === 0) return false;
@@ -48,4 +63,4 @@ async function isWorkingDay(organizationId, d = istNow()) {
   }
 }
 
-module.exports = { toIst, istNow, istDateString, istDateOf, istTimeString, istHour, isWorkingDay };
+module.exports = { toIst, istNow, istDateString, istDateOf, istTimeString, istHour, istInstant, isWorkingDay };

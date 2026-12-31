@@ -1,6 +1,6 @@
 .stella-dashboard {
   font-family: 'Inter', -apple-system, sans-serif;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   padding-bottom: 40px;
 }
 
@@ -22,12 +22,12 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e2e8f0);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2563eb;
+  color: var(--ink-2563eb);
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
 }
 
@@ -35,7 +35,7 @@
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ink-1e293b);
 }
 
 .stella-actions {
@@ -57,15 +57,15 @@
 }
 
 .stella-btn.outline {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e2e8f0);
+  color: var(--ink-475569);
   box-shadow: 0 1px 2px rgba(0,0,0,0.02);
 }
 
 .stella-btn.outline:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--bg-f8fafc);
+  border-color: var(--line-cbd5e1);
 }
 
 .stella-btn.primary {
@@ -95,7 +95,7 @@
 }
 
 .stella-modal {
-  background: #ffffff;
+  background: var(--bg-ffffff);
   border-radius: 16px;
   width: 100%;
   max-width: 480px;
@@ -111,7 +111,7 @@
 
 .stella-modal-header {
   padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line-e2e8f0);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -121,13 +121,13 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 
 .stella-close-btn {
   background: transparent;
   border: none;
-  color: #64748b;
+  color: var(--ink-64748b);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -135,7 +135,7 @@
   align-items: center;
   justify-content: center;
 }
-.stella-close-btn:hover { background: #f1f5f9; color: #0f172a; }
+.stella-close-btn:hover { background: var(--bg-f1f5f9); color: var(--ink-0f172a); }
 
 .stella-modal-body {
   padding: 24px;
@@ -153,16 +153,16 @@
 .stella-setting-group label {
   font-size: 13px;
   font-weight: 500;
-  color: #475569;
+  color: var(--ink-475569);
 }
 
 .stella-input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-cbd5e1);
   border-radius: 8px;
   font-size: 14px;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   outline: none;
   transition: border-color 0.2s;
 }
@@ -170,8 +170,8 @@
 
 .stella-modal-footer {
   padding: 20px 24px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: var(--bg-f8fafc);
+  border-top: 1px solid var(--line-e2e8f0);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -186,8 +186,8 @@
   top: calc(100% + 8px);
   right: 0;
   width: 240px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 12px;
   box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
   z-index: 100;
@@ -204,9 +204,9 @@
   padding: 12px 16px;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
-  border-bottom: 1px solid #f1f5f9;
-  background: #f8fafc;
+  color: var(--ink-1e293b);
+  border-bottom: 1px solid var(--line-f1f5f9);
+  background: var(--bg-f8fafc);
 }
 
 .stella-cal-body {
@@ -235,14 +235,14 @@
   justify-content: center;
   height: 28px;
   font-size: 12px;
-  color: #334155;
+  color: var(--ink-334155);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .stella-day:hover:not(.muted) {
-  background: #f1f5f9;
+  background: var(--bg-f1f5f9);
 }
 
 .stella-day.muted {
@@ -257,14 +257,14 @@
 }
 
 .stella-day.range {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--bg-eff6ff);
+  color: var(--ink-2563eb);
   border-radius: 0;
 }
 
 .stella-cal-footer {
   padding: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--line-f1f5f9);
 }
 
 .stella-cal-options {
@@ -280,13 +280,13 @@
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: var(--ink-334155);
   border-radius: 6px;
   cursor: pointer;
 }
 .stella-cal-options button:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--bg-f1f5f9);
+  color: var(--ink-0f172a);
 }
 
 /* Top Grid */
@@ -333,11 +333,11 @@
   margin-bottom: 12px;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ink-1e293b);
 }
 
 .stella-kpi-icon {
-  color: #64748b;
+  color: var(--ink-64748b);
 }
 
 .stella-kpi-value-row {
@@ -350,7 +350,7 @@
   margin: 0;
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 
 .stella-kpi-decimals {
@@ -365,8 +365,8 @@
   font-size: 12px;
   font-weight: 600;
 }
-.stella-badge.green { background: #dcfce7; color: #166534; }
-.stella-badge.red { background: #fee2e2; color: #991b1b; }
+.stella-badge.green { background: var(--bg-dcfce7); color: var(--ink-166534); }
+.stella-badge.red { background: var(--bg-fee2e2); color: var(--ink-991b1b); }
 
 /* Chart Card */
 .stella-chart-card {
@@ -394,12 +394,12 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ink-1e293b);
 }
 
 .stella-toggle-group {
   display: flex;
-  background: #f1f5f9;
+  background: var(--bg-f1f5f9);
   border-radius: 8px;
   padding: 2px;
 }
@@ -410,14 +410,14 @@
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #64748b;
+  color: var(--ink-64748b);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .stella-toggle-group button.active {
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--bg-ffffff);
+  color: var(--ink-2563eb);
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
 }
 
@@ -456,8 +456,8 @@
 .stella-grid-line {
   height: 1px;
   width: 100%;
-  background: #f1f5f9;
-  border-bottom: 1px dashed #e2e8f0;
+  background: var(--bg-f1f5f9);
+  border-bottom: 1px dashed var(--line-e2e8f0);
 }
 
 .stella-bars-container {
@@ -498,7 +498,7 @@
 }
 .s-bar.dark-blue { background: #2563eb; }
 .s-bar.light-blue { background: #93c5fd; }
-.s-bar.gray { background: #f1f5f9; }
+.s-bar.gray { background: var(--bg-f1f5f9); }
 
 .s-bar-label {
   position: absolute;
@@ -520,7 +520,7 @@
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-64748b);
   font-weight: 500;
 }
 
@@ -532,8 +532,8 @@
 
 /* AI Widget */
 .stella-ai-widget {
-  background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 100%);
-  border: 1px solid #bae6fd;
+  background: linear-gradient(135deg, var(--bg-e0f2fe) 0%, var(--bg-ffffff) 100%);
+  border: 1px solid var(--line-bae6fd);
   border-radius: 16px;
   padding: 32px 24px;
   position: relative;
@@ -600,13 +600,13 @@
   margin: 0 0 8px 0;
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 
 .stella-ai-widget p {
   margin: 0 0 24px 0;
   font-size: 13px;
-  color: #64748b;
+  color: var(--ink-64748b);
   line-height: 1.5;
 }
 
@@ -653,7 +653,7 @@
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ink-1e293b);
 }
 
 .stella-table-actions {
@@ -665,10 +665,10 @@
 .stella-search {
   display: flex;
   align-items: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 8px;
   padding: 0 12px;
-  background: #ffffff;
+  background: var(--bg-ffffff);
   height: 36px;
 }
 
@@ -693,24 +693,24 @@
 .stella-table td {
   padding: 16px 24px;
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-f1f5f9);
 }
 
 .stella-table th {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--ink-64748b);
   text-transform: uppercase;
 }
 
 .stella-table td {
   font-size: 13px;
-  color: #334155;
+  color: var(--ink-334155);
   font-weight: 500;
 }
 
 .stella-table tr:hover {
-  background: #f8fafc;
+  background: var(--bg-f8fafc);
 }
 
 .s-emp-cell {
@@ -732,7 +732,7 @@
 }
 
 .s-emp-info strong {
-  color: #0f172a;
+  color: var(--ink-0f172a);
   font-weight: 600;
 }
 
@@ -753,25 +753,25 @@
   font-size: 11px;
   font-weight: 600;
 }
-.s-status-badge.paid { background: #dcfce7; color: #166534; }
-.s-status-badge.pending { background: #fef3c7; color: #92400e; }
-.s-status-badge.paused { background: #e2e8f0; color: #475569; }
-.s-status-badge.delayed { background: #fee2e2; color: #991b1b; }
-.s-status-badge.no-salary-set { background: #f1f5f9; color: #64748b; }
+.s-status-badge.paid { background: var(--bg-dcfce7); color: var(--ink-166534); }
+.s-status-badge.pending { background: var(--bg-fef3c7); color: var(--ink-92400e); }
+.s-status-badge.paused { background: var(--bg-e2e8f0); color: var(--ink-475569); }
+.s-status-badge.delayed { background: var(--bg-fee2e2); color: var(--ink-991b1b); }
+.s-status-badge.no-salary-set { background: var(--bg-f1f5f9); color: var(--ink-64748b); }
 .s-icon-btn {
   background: transparent;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 6px;
-  color: #64748b;
+  color: var(--ink-64748b);
   padding: 6px;
   cursor: pointer;
   margin-left: 8px;
   transition: all 0.2s;
 }
 .s-icon-btn:hover {
-  background: #f1f5f9;
-  color: #2563eb;
-  border-color: #cbd5e1;
+  background: var(--bg-f1f5f9);
+  color: var(--ink-2563eb);
+  border-color: var(--line-cbd5e1);
 }
 
 /* MacOS Calculator */
@@ -858,8 +858,8 @@
 }
 
 .mac-calc-btn.orange.active {
-  background-color: white;
-  color: #ff9f0a;
+  background-color: var(--bg-ffffff);
+  color: var(--ink-ff9f0a);
 }
 
 .mac-calc-btn.zero {
@@ -997,3 +997,17 @@
     min-width: 620px;
   }
 }
+
+/* Payroll by month */
+.pay-history { margin-bottom: 18px; padding: 16px; }
+.pay-history h2 { font-size: 14.5px; }
+.pay-bars { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; overflow-x: auto; }
+.pay-bars button { display: grid; justify-items: center; gap: 6px; min-width: 74px; padding: 0; border: 0; background: none; color: var(--r-ink); font: inherit; cursor: pointer; }
+.pay-bars b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.pay-bars i { display: flex; align-items: flex-end; width: 34px; border-radius: 5px 5px 0 0; overflow: hidden; background: var(--bg-c3d1f5); }
+.pay-bars em { width: 100%; background: #1f4fd8; }
+.pay-bars span { font-size: 12px; color: var(--r-ink-2); white-space: nowrap; }
+.pay-legend { display: flex; align-items: center; gap: 6px; margin-top: 12px !important; font-size: 12px; color: var(--r-ink-2); }
+.pay-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--bg-c3d1f5); }
+.pay-legend i + i, .pay-legend i:last-of-type { margin-left: 10px; }
+.pay-legend i.net { margin-left: 0; background: #1f4fd8; }

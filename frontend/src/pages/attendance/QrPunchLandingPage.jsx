@@ -1,3 +1,4 @@
+import { formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect, useContext } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -15,6 +16,7 @@ import {
   Loader2, 
   ArrowRight
 } from 'lucide-react';
+import { isPunchedIn, punchError as punchErrorText, savePunch } from '../../services/punch';
 import { usePunchProof } from '../../components/attendance/PunchProof';
 import './QrPunchLandingPage.css';
 
@@ -43,7 +45,7 @@ export default function QrPunchLandingPage() {
     if (user) {
       employeePortalApi.getTodayAttendance()
         .then(res => {
-          setTodayAttendance(res.data?.attendance || res.data || null);
+          setTodayAttendance(res.data?.data || null);
         })
         .catch(err => {
           console.warn('Could not fetch attendance:', err);
@@ -51,11 +53,8 @@ export default function QrPunchLandingPage() {
     }
   }, [user]);
 
-  const sessions = Array.isArray(todayAttendance?.sessions) ? todayAttendance.sessions : null;
-  const isCheckedIn = sessions && sessions.length
-    ? !sessions[sessions.length - 1].out
-    : !!(todayAttendance?.check_in_time && !todayAttendance?.check_out_time);
-  const isCheckedOut = !!(todayAttendance && todayAttendance.check_out_time);
+  const isCheckedIn = isPunchedIn(todayAttendance);
+  const isCheckedOut = !isCheckedIn && Boolean(todayAttendance?.check_out_time);
 
   const handlePunch = async () => {
     if (punching) return;
@@ -68,36 +67,31 @@ export default function QrPunchLandingPage() {
       const proof = await capturePunchProof(isCheckedIn ? 'out' : 'in');
       const payload = { source: 'qr', qr_code: qrCodeParam, ...proof };
 
-      let res;
-      if (isCheckedIn) {
-        res = await employeePortalApi.checkOut(payload);
-      } else {
-        res = await employeePortalApi.checkIn(payload);
-      }
+      const result = await savePunch(isCheckedIn ? 'out' : 'in', payload);
 
-      const punchTimeStr = currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const punchTimeStr = formatTime(new Date());
       setPunchSuccess({
         type: punchType,
         time: punchTimeStr,
         location: locationParam,
-        message: res.data?.message || (punchType === 'check-out' ? 'Clocked out successfully!' : 'Clocked in successfully!')
+        message: result?.message || (punchType === 'check-out' ? 'Clocked out successfully!' : 'Clocked in successfully!')
       });
 
       // Update state
-      if (res.data?.data) setTodayAttendance(res.data.data);
+      if (result?.data) setTodayAttendance(result.data);
 
     } catch (err) {
       if (err.cancelled) return;
       console.error('Web QR Punch Error:', err);
-      const msg = err.response?.data?.message || err.message || 'Unable to record attendance. Please try again.';
-      setPunchError(msg);
+      setPunchError(punchErrorText(err));
+      employeePortalApi.getTodayAttendance().then(res => setTodayAttendance(res.data?.data || null)).catch(() => {});
     } finally {
       setPunching(false);
     }
   };
 
-  const formattedTime = currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const formattedDate = currentTime.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+  const formattedTime = currentTime.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const formattedDate = currentTime.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   return (
     <div className="qr-landing-page">
@@ -164,11 +158,12 @@ export default function QrPunchLandingPage() {
               )}
 
               {/* Action Button */}
-              {isCheckedOut ? (
-                <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}>
-                  ✓ You have already clocked out for today. See you tomorrow!
+              {isCheckedOut && (
+                <div style={{ padding: '12px', marginBottom: '12px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}>
+                  ✓ You clocked out at {formatTime(todayAttendance.check_out_time)}. Back at work? You can clock in again.
                 </div>
-              ) : (
+              )}
+              {(
                 <button 
                   className={`btn-punch-action ${isCheckedIn ? 'btn-punch-out' : 'btn-punch-in'}`}
                   onClick={handlePunch}

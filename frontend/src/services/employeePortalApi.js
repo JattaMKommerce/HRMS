@@ -24,8 +24,8 @@ export const employeePortalApi = {
   // ─── ATTENDANCE ────────────────────────────────────────────────────────────
   getTodayAttendance: () => api.get('/employee/attendance/today'),
   getPunchPolicy: () => api.get('/employee/attendance/punch-policy'),
-  checkIn: (data = {}) => api.post('/employee/attendance/check-in', data),
-  checkOut: (data = {}) => api.post('/employee/attendance/check-out', data),
+  checkIn: (data = {}) => api.post('/employee/attendance/check-in', data, { timeout: 45000 }),
+  checkOut: (data = {}) => api.post('/employee/attendance/check-out', data, { timeout: 45000 }),
   getMyAttendance: (params) => api.get('/employee/attendance', { params }),
 
   // ─── SHIFT & HOLIDAYS ──────────────────────────────────────────────────────
@@ -62,6 +62,15 @@ export const employeePortalApi = {
   bulkNotifications: (ids, action) => api.post('/employee/notifications/bulk', { ids, action }),
   deleteNotification: (id) => api.delete(`/employee/notifications/${id}`),
   clearReadNotifications: () => api.delete('/employee/notifications/read'),
+
+  getEmailPreferences: () => api.get('/employee/notification-preferences'),
+  saveEmailPreferences: (data) => api.put('/employee/notification-preferences', data),
+
+  // ─── REQUESTS ──────────────────────────────────────────────────────────────
+  getMyCorrections: () => api.get('/attendance/regularization'),
+  requestCorrection: (data) => api.post('/attendance/regularization', data),
+  cancelCorrection: (id) => api.delete(`/attendance/regularization/${id}`),
+  getMyExpenses: () => api.get('/expenses'),
 
   // ─── DIRECTORY ─────────────────────────────────────────────────────────────
   getDirectory: (params) => api.get('/employee/directory', { params }),

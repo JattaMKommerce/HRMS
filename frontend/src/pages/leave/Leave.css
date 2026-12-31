@@ -7,7 +7,7 @@
 .leave-tabs {
   display: flex;
   gap: 10px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-e5e7eb);
 }
 
 .tab-btn {
@@ -18,18 +18,18 @@
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  color: #6b7280;
+  color: var(--ink-6b7280);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .tab-btn:hover {
-  color: #1f2937;
+  color: var(--ink-1f2937);
 }
 
 .tab-btn.active {
-  color: #0f172a;
+  color: var(--ink-0f172a);
   border-bottom-color: #0f172a;
   font-weight: 700;
 }
@@ -43,7 +43,7 @@
 .leave-table {
   width: 100%;
   border-collapse: collapse;
-  background: rgba(255, 255, 255, 0.60);
+  background: rgb(var(--glass) / 0.60);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1.5px solid rgba(255, 255, 255, 0.85);
@@ -59,9 +59,9 @@
 }
 
 .leave-table th {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgb(var(--glass) / 0.45);
   font-weight: 700;
-  color: #475569;
+  color: var(--ink-475569);
 }
 
 .badge {
@@ -74,18 +74,18 @@
 }
 
 .badge.pending {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--bg-fef3c7);
+  color: var(--ink-d97706);
 }
 
 .badge.approved {
-  background: #d1fae5;
-  color: #059669;
+  background: var(--bg-d1fae5);
+  color: var(--ink-059669);
 }
 
 .badge.rejected {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--bg-fee2e2);
+  color: var(--ink-dc2626);
 }
 
 .btn-icon {
@@ -94,15 +94,15 @@
   cursor: pointer;
   padding: 6px;
   border-radius: 4px;
-  color: #6b7280;
+  color: var(--ink-6b7280);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .btn-icon:hover {
-  background: #f3f4f6;
-  color: #1f2937;
+  background: var(--bg-f3f4f6);
+  color: var(--ink-1f2937);
 }
 
 /* Highlighted Row for Direct Notification Navigation */
@@ -144,6 +144,6 @@
   }
 
   .leave-table {
-    min-width: 600px;
+    min-width: 860px;
   }
 }

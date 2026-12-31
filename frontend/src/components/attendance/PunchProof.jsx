@@ -17,27 +17,50 @@ async function loadPolicy() {
     const res = await employeePortalApi.getPunchPolicy();
     policyCache = { at: Date.now(), value: res.data?.data || { selfie_required: true, location_required: true } };
   } catch {
-    policyCache = { at: Date.now(), value: { selfie_required: true, location_required: true } };
+    // Ask for both this time, and look the setting up again on the next punch.
+    return policyCache?.value || { selfie_required: true, location_required: true };
   }
   return policyCache.value;
 }
 
-function getPosition() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error('This device cannot share its location.')); return; }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve(pos.coords),
-      (err) => reject(new Error(err.code === 1
-        ? 'Location permission is off. Allow location for this app in your phone settings, then try again.'
-        : 'Could not get your location. Turn on GPS / Location and try again.')),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
-    );
-  });
+const askPosition = (options) => new Promise((resolve, reject) => {
+  navigator.geolocation.getCurrentPosition((pos) => resolve(pos.coords), reject, options);
+});
+
+/** GPS first; indoors it often gets no fix, so Wi-Fi / mobile-network location is used instead. */
+async function getPosition() {
+  if (!navigator.geolocation) throw new Error('This device cannot share its location.');
+  try {
+    try {
+      return await askPosition({ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+    } catch (err) {
+      if (err.code === 1) throw err;
+      return await askPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    }
+  } catch (err) {
+    throw new Error(err.code === 1
+      ? 'Location permission is off. Allow location for this app in your phone settings, then try again.'
+      : 'Could not get your location. Turn on GPS / Location and try again.');
+  }
+}
+
+async function openFrontCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
+  const video = { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  } catch (err) {
+    if (err?.name === 'NotAllowedError') throw err;
+    // The QR scanner may still be letting go of the back camera.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
 }
 
 function PunchProofModal({ type, onDone, onCancel }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const closedRef = useRef(false);
   const [policy, setPolicy] = useState(null);
   const [now, setNow] = useState(new Date());
   const [selfie, setSelfie] = useState('');
@@ -57,11 +80,8 @@ function PunchProofModal({ type, onDone, onCancel }) {
     setCamError('');
     stopCamera();
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
-        audio: false
-      });
+      const stream = await openFrontCamera();
+      if (closedRef.current) { stream.getTracks().forEach(t => t.stop()); return; } // closed while opening
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -83,16 +103,18 @@ function PunchProofModal({ type, onDone, onCancel }) {
   }, []);
 
   useEffect(() => {
+    closedRef.current = false;
     loadPolicy().then(setPolicy);
     startCamera();
     locate();
     const t = setInterval(() => setNow(new Date()), 1000);
-    return () => { clearInterval(t); stopCamera(); };
+    return () => { closedRef.current = true; clearInterval(t); stopCamera(); };
   }, [startCamera, locate]);
 
   const snap = () => {
     const video = videoRef.current;
-    if (!video || !video.videoWidth) return;
+    if (!video) return;
+    if (!video.videoWidth) { video.play().catch(() => {}); return; }
     const size = Math.min(video.videoWidth, video.videoHeight);
     const canvas = document.createElement('canvas');
     canvas.width = 480;
@@ -127,7 +149,7 @@ function PunchProofModal({ type, onDone, onCancel }) {
         <div className="pp-head">
           <div>
             <h3>{verb}</h3>
-            <p>{now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · {now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+            <p>{now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', second: '2-digit' })} · {now.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</p>
           </div>
           <button type="button" className="pp-close" onClick={onCancel} aria-label="Close"><X size={20} /></button>
         </div>

@@ -1,9 +1,17 @@
+import { formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect, useRef } from 'react';
-import { Scanner } from '@yudiel/react-qr-scanner';
+import { Scanner, prepareZXingModule } from '@yudiel/react-qr-scanner';
+import qrReaderWasm from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import { X, QrCode, CheckCircle2, AlertCircle, Camera, Loader2, Sparkles, RefreshCw } from 'lucide-react';
-import employeePortalApi from '../../services/employeePortalApi';
+import { punchError, savePunch } from '../../services/punch';
 import { usePunchProof } from './PunchProof';
 import './QrAttendanceScannerModal.css';
+
+// The QR reader ships with the app; by default it is downloaded from an outside website at every scan.
+prepareZXingModule({ overrides: { locateFile: (file, prefix) => (file.endsWith('.wasm') ? qrReaderWasm : prefix + file) } });
+
+// Preferences, not demands: the scanner's own minimum size shuts out cameras with a smaller picture.
+const CAMERA = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
 
 export default function QrAttendanceScannerModal({ 
   isOpen, 
@@ -17,6 +25,7 @@ export default function QrAttendanceScannerModal({
   const [scanResult, setScanResult] = useState(null);
   const [scanError, setScanError] = useState(null);
   const [hasPermissionError, setHasPermissionError] = useState(false);
+  const [cameraProblem, setCameraProblem] = useState('');
   const cameraBoxRef = useRef(null);
 
   // Auto-play enforcement: keep video active and eliminate mobile play button pause
@@ -43,20 +52,10 @@ export default function QrAttendanceScannerModal({
 
   if (!isOpen) return null;
 
-  const requestPermissionManually = async () => {
-    try {
-      setHasPermissionError(false);
-      setScanError(null);
-      if (navigator?.mediaDevices?.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        // Release track so react-qr-scanner can bind cleanly
-        stream.getTracks().forEach(t => t.stop());
-      }
-    } catch (err) {
-      console.warn('Manual camera permission check:', err);
-      setHasPermissionError(true);
-      setScanError('Camera permission was blocked. Please enable camera access in your browser or phone app settings.');
-    }
+  // The scanner opens the camera (and asks for permission) itself when it is shown again.
+  const retryCamera = () => {
+    setScanError(null);
+    setHasPermissionError(false);
   };
 
   const handleContainerTap = () => {
@@ -120,7 +119,6 @@ export default function QrAttendanceScannerModal({
     setScanError(null);
 
     try {
-      let res;
       const punchType = isCheckedIn ? 'check-out' : 'check-in';
       // Release the back camera (scanner) before the selfie opens the front one.
       setAwaitingProof(true);
@@ -131,22 +129,18 @@ export default function QrAttendanceScannerModal({
         setAwaitingProof(false);
       }
 
-      if (isCheckedIn) {
-        res = await employeePortalApi.checkOut({ source: 'qr', qr_code: attendanceCode, ...proof });
-      } else {
-        res = await employeePortalApi.checkIn({ source: 'qr', qr_code: attendanceCode, ...proof });
-      }
+      const result = await savePunch(isCheckedIn ? 'out' : 'in', { source: 'qr', qr_code: attendanceCode, ...proof });
 
-      const punchTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const punchTime = formatTime(new Date());
       setScanResult({
         type: punchType,
         time: punchTime,
         location: locationLabel,
-        message: res.data?.message || (punchType === 'check-out' ? 'Clocked out successfully!' : 'Clocked in successfully!')
+        message: result?.message || (punchType === 'check-out' ? 'Clocked out successfully!' : 'Clocked in successfully!')
       });
 
       if (onSuccess) {
-        onSuccess(res.data);
+        onSuccess(result);
       }
 
       // Auto close after celebration
@@ -157,8 +151,7 @@ export default function QrAttendanceScannerModal({
     } catch (err) {
       if (err.cancelled) { setProcessing(false); return; }
       console.error('QR Punch Error:', err);
-      const msg = err.response?.data?.message || err.message || 'Unable to record attendance punch.';
-      setScanError(msg);
+      setScanError(punchError(err));
       setProcessing(false);
     }
   };
@@ -208,12 +201,12 @@ export default function QrAttendanceScannerModal({
               <div className="qr-permission-icon">
                 <Camera size={28} />
               </div>
-              <div className="qr-permission-title">Camera Permission Needed</div>
+              <div className="qr-permission-title">Camera not available</div>
               <div className="qr-permission-text">
-                Please grant camera access to scan your office attendance standee.
+                {cameraProblem || 'Please allow the camera to scan the office attendance QR.'} You can also close this and use the Clock In / Clock Out button instead.
               </div>
-              <button className="btn-camera-grant" onClick={requestPermissionManually}>
-                <RefreshCw size={16} /> Allow Camera Access
+              <button className="btn-camera-grant" onClick={retryCamera}>
+                <RefreshCw size={16} /> Try again
               </button>
             </div>
           ) : (
@@ -221,14 +214,15 @@ export default function QrAttendanceScannerModal({
               {!awaitingProof && <Scanner
                 onScan={handleScan}
                 onError={(err) => {
-                  console.warn('Scanner warning:', err?.message);
-                  if (err?.name === 'NotAllowedError' || err?.message?.toLowerCase().includes('permission')) {
-                    setHasPermissionError(true);
-                  }
+                  console.warn('Scanner warning:', err?.kind, err?.cause?.name, err?.message || err?.cause?.message);
+                  if (err?.kind === 'aborted') return; // the scanner was closed while starting
+                  const denied = err?.kind === 'permission-denied' || err?.cause?.name === 'NotAllowedError' || err?.name === 'NotAllowedError';
+                  setCameraProblem(denied
+                    ? 'Camera permission is off. Allow the camera for this app in your phone settings, then tap Try again.'
+                    : 'The camera could not be opened. Close other apps using the camera, then tap Try again.');
+                  setHasPermissionError(true);
                 }}
-                constraints={{
-                  facingMode: 'environment'
-                }}
+                constraints={CAMERA}
                 styles={{
                   container: { width: '100%', height: '100%', borderRadius: '16px', overflow: 'hidden' }
                 }}

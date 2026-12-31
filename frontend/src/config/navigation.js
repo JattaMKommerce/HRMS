@@ -43,7 +43,7 @@ import {
   Wallet,
   FolderOpen,
   Inbox,
-  Video
+  Video, KeyRound
 } from 'lucide-react';
 
 // ── Employee Portal Navigation (Mobile Bottom Nav) ─────────────────────────
@@ -66,7 +66,7 @@ export const organizationNavigation = [
   {
     group: 'Overview',
     items: [
-      { label: 'Dashboard',    path: '/app/dashboard',   icon: LayoutDashboard, roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'PAYROLL_MANAGER', 'FINANCE'] },
+      { label: 'Dashboard',    path: '/app/dashboard',   icon: LayoutDashboard, roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Stella AI',    path: '/app/ai',          icon: Bot,             roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'PAYROLL_MANAGER', 'FINANCE'] },
     ]
   },
@@ -119,6 +119,8 @@ export const organizationNavigation = [
       { label: 'Asset Management', path: '/app/assets',   icon: Monitor,     roles: ['ORG_ADMIN', 'HR_ADMIN'] },
       { label: 'Reports',          path: '/app/reports',  icon: BarChart3,   roles: ['ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_MANAGER', 'FINANCE'] },
       { label: 'Settings',         path: '/app/settings', icon: Settings,    roles: ['ORG_ADMIN'] },
+      { label: 'Team Activity',    path: '/app/team-activity', icon: Activity, roles: ['SUPER_ADMIN'] },
+      { label: 'Logins & Passwords', path: '/app/logins', icon: KeyRound, roles: ['SUPER_ADMIN'] },
     ]
   }
 ];

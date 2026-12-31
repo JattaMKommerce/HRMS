@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { 
   FileText, 
@@ -281,7 +282,7 @@ const MyDocuments = () => {
                 </div>
 
                 <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '14px' }}>
-                  Uploaded on {new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  Uploaded on {formatDay(doc.created_at)}
                 </div>
               </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { rosterApi } from '../../services/rosterApi';
 import { attendanceApi } from '../../services/attendanceApi';
 import * as employeeApi from '../../services/employeeApi';
+import { toYmd } from '../../utils/dateTime';
 
 const Roster = () => {
   const [employees, setEmployees] = useState([]);
@@ -33,12 +34,11 @@ const Roster = () => {
       end.setDate(diff + 6);
     } else if (view === 'month') {
       start.setDate(1);
-      end.setMonth(end.getMonth() + 1);
-      end.setDate(0);
+      end.setMonth(end.getMonth() + 1, 0);
     }
     return { 
-      startDate: start.toISOString().split('T')[0], 
-      endDate: end.toISOString().split('T')[0] 
+      startDate: toYmd(start), 
+      endDate: toYmd(end) 
     };
   };
 
@@ -146,8 +146,8 @@ const Roster = () => {
           <input 
             type="date" 
             className="form-input" 
-            value={baseDate.toISOString().split('T')[0]} 
-            onChange={(e) => setBaseDate(new Date(e.target.value))} 
+            value={toYmd(baseDate)} 
+            onChange={(e) => e.target.value && setBaseDate(new Date(`${e.target.value}T00:00:00`))} 
           />
           <button type="submit" className="btn btn-primary" style={{ padding: '8px 16px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Filter</button>
         </form>
@@ -161,11 +161,11 @@ const Roster = () => {
       {loading ? (
         <p>Loading roster...</p>
       ) : (
-        <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+        <div style={{ overflowX: 'auto', border: '1px solid var(--line-e5e7eb)', borderRadius: '8px' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>
-              <tr style={{ borderBottom: '2px solid #e5e7eb', background: '#f9fafb' }}>
-                <th style={{ padding: '12px 16px', position: 'sticky', left: 0, background: '#f9fafb', zIndex: 1, borderRight: '1px solid #e5e7eb' }}>Employee</th>
+              <tr style={{ borderBottom: '2px solid var(--line-e5e7eb)', background: 'var(--bg-f9fafb)' }}>
+                <th style={{ padding: '12px 16px', position: 'sticky', left: 0, background: 'var(--bg-f9fafb)', zIndex: 1, borderRight: '1px solid var(--line-e5e7eb)' }}>Employee</th>
                 {datesArray.map(d => (
                   <th key={d.toISOString()} style={{ padding: '12px 8px', textAlign: 'center', minWidth: '40px', fontSize: '13px' }}>
                     <div>{d.toLocaleDateString('en-US', { weekday: 'short' })}</div>
@@ -187,15 +187,15 @@ const Roster = () => {
                 ).map(([deptName, deptEmployees]) => (
                   <React.Fragment key={deptName}>
                     {/* Department Header Row */}
-                    <tr style={{ background: '#f3f4f6' }}>
-                      <td colSpan={datesArray.length + 1} style={{ padding: '8px 16px', fontWeight: 'bold', position: 'sticky', left: 0, zIndex: 1, borderRight: '1px solid #e5e7eb' }}>
+                    <tr style={{ background: 'var(--bg-f3f4f6)' }}>
+                      <td colSpan={datesArray.length + 1} style={{ padding: '8px 16px', fontWeight: 'bold', position: 'sticky', left: 0, zIndex: 1, borderRight: '1px solid var(--line-e5e7eb)' }}>
                         {deptName}
                       </td>
                     </tr>
                     {/* Employee Rows */}
                     {deptEmployees.map(emp => (
-                      <tr key={emp.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: '12px 16px', position: 'sticky', left: 0, background: '#fff', zIndex: 1, borderRight: '1px solid #e5e7eb' }}>
+                      <tr key={emp.id} style={{ borderBottom: '1px solid var(--line-e5e7eb)' }}>
+                        <td style={{ padding: '12px 16px', position: 'sticky', left: 0, background: 'var(--bg-ffffff)', zIndex: 1, borderRight: '1px solid var(--line-e5e7eb)' }}>
                           <strong>{emp.first_name} {emp.last_name}</strong>
                         </td>
                         {datesArray.map(d => {
@@ -203,15 +203,15 @@ const Roster = () => {
                           const roster = emp.roster.find(r => r.roster_date.split('T')[0] === dateStr);
                           const isPublished = roster?.status === 'published';
                           return (
-                            <td key={dateStr} style={{ padding: '8px', textAlign: 'center', background: isPublished ? '#f0fdf4' : (roster ? '#eff6ff' : '#fff') }}>
+                            <td key={dateStr} style={{ padding: '8px', textAlign: 'center', background: isPublished ? 'var(--bg-f0fdf4)' : (roster ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)') }}>
                               <div title={roster ? (roster.is_week_off ? 'Week Off' : roster.shift_name) : 'Not assigned'} style={{
                                 display: 'inline-block',
                                 width: '32px',
                                 height: '32px',
                                 lineHeight: '32px',
                                 borderRadius: '4px',
-                                background: roster ? (roster.is_week_off ? '#f3f4f6' : '#dbeafe') : 'transparent',
-                                color: roster ? (roster.is_week_off ? '#6b7280' : '#1e40af') : '#d1d5db',
+                                background: roster ? (roster.is_week_off ? 'var(--bg-f3f4f6)' : 'var(--bg-dbeafe)') : 'transparent',
+                                color: roster ? (roster.is_week_off ? 'var(--ink-6b7280)' : 'var(--ink-1e40af)') : '#d1d5db',
                                 fontWeight: roster ? 'bold' : 'normal',
                                 fontSize: '14px',
                                 cursor: 'pointer'
@@ -227,14 +227,14 @@ const Roster = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={datesArray.length + 1} style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>No employees found.</td>
+                  <td colSpan={datesArray.length + 1} style={{ padding: '20px', textAlign: 'center', color: 'var(--ink-6b7280)' }}>No employees found.</td>
                 </tr>
               )}
             </tbody>
           </table>
           
-          <div style={{ padding: '15px', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #e5e7eb', alignItems: 'center' }}>
-            <span style={{ fontSize: '14px', color: '#6b7280' }}>
+          <div style={{ padding: '15px', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--line-e5e7eb)', alignItems: 'center' }}>
+            <span style={{ fontSize: '14px', color: 'var(--ink-6b7280)' }}>
               Showing {employees.length} of {total}
             </span>
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -246,12 +246,12 @@ const Roster = () => {
       )}
 
       {/* Basic legend */}
-      <div style={{ marginTop: '15px', display: 'flex', gap: '20px', fontSize: '13px', color: '#6b7280' }}>
+      <div style={{ marginTop: '15px', display: 'flex', gap: '20px', fontSize: '13px', color: 'var(--ink-6b7280)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ width: '12px', height: '12px', background: '#eff6ff', border: '1px solid #dbeafe' }}></div> Draft
+          <div style={{ width: '12px', height: '12px', background: 'var(--bg-eff6ff)', border: '1px solid var(--line-dbeafe)' }}></div> Draft
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ width: '12px', height: '12px', background: '#f0fdf4', border: '1px solid #dcfce3' }}></div> Published
+          <div style={{ width: '12px', height: '12px', background: 'var(--bg-f0fdf4)', border: '1px solid var(--line-dcfce3)' }}></div> Published
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <strong>WO:</strong> Week Off
@@ -260,7 +260,7 @@ const Roster = () => {
 
       {showBulkAssign && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', padding: '24px', borderRadius: '8px', width: '500px', maxWidth: '90%' }}>
+          <div style={{ background: 'var(--bg-ffffff)', padding: '24px', borderRadius: '8px', width: '500px', maxWidth: '90%' }}>
             <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Bulk Assign Shift</h2>
             <form onSubmit={async (e) => {
               e.preventDefault();
@@ -281,7 +281,7 @@ const Roster = () => {
                 alert('Failed to bulk assign');
               }
             }} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <p style={{ fontSize: '14px', color: '#6b7280' }}>This will apply the selected shift to all <strong>{employees.length}</strong> currently filtered employees.</p>
+              <p style={{ fontSize: '14px', color: 'var(--ink-6b7280)' }}>This will apply the selected shift to all <strong>{employees.length}</strong> currently filtered employees.</p>
               
               <div style={{ display: 'flex', gap: '15px' }}>
                 <div style={{ flex: 1 }}>
@@ -302,7 +302,7 @@ const Roster = () => {
                 </select>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setShowBulkAssign(false)} style={{ padding: '8px 16px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowBulkAssign(false)} style={{ padding: '8px 16px', background: 'var(--bg-e5e7eb)', color: 'var(--ink-374151)', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 16px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Apply</button>
               </div>
             </form>
@@ -312,7 +312,7 @@ const Roster = () => {
 
       {showPublish && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', padding: '24px', borderRadius: '8px', width: '500px', maxWidth: '90%' }}>
+          <div style={{ background: 'var(--bg-ffffff)', padding: '24px', borderRadius: '8px', width: '500px', maxWidth: '90%' }}>
             <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Publish Roster</h2>
             <form onSubmit={async (e) => {
               e.preventDefault();
@@ -330,9 +330,9 @@ const Roster = () => {
                 alert('Failed to publish');
               }
             }} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <p style={{ fontSize: '14px', color: '#6b7280' }}>This will publish all draft shifts for the <strong>{employees.length}</strong> currently filtered employees from <strong>{startDate}</strong> to <strong>{endDate}</strong>.</p>
+              <p style={{ fontSize: '14px', color: 'var(--ink-6b7280)' }}>This will publish all draft shifts for the <strong>{employees.length}</strong> currently filtered employees from <strong>{startDate}</strong> to <strong>{endDate}</strong>.</p>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setShowPublish(false)} style={{ padding: '8px 16px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowPublish(false)} style={{ padding: '8px 16px', background: 'var(--bg-e5e7eb)', color: 'var(--ink-374151)', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" style={{ padding: '8px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Publish</button>
               </div>
             </form>

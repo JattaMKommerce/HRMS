@@ -1,3 +1,4 @@
+import { formatDay, formatTime, toYmd } from '../../utils/dateTime';
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, ChevronLeft, ChevronRight, Clock, Umbrella, FileText, Mail, CheckSquare, Sparkles } from 'lucide-react';
@@ -23,7 +24,8 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
 
   const [showMarkModal, setShowMarkModal] = useState(false);
-  const [markData, setMarkData] = useState({ date: today.toISOString().split('T')[0], status: 'present', checkInTime: '09:00', checkOutTime: '18:00' });
+  const [markData, setMarkData] = useState({ date: toYmd(today), status: 'present', checkInTime: '09:00', checkOutTime: '18:00' });
+  const [allLogs, setAllLogs] = useState(false);
   const [showPayslipModal, setShowPayslipModal] = useState(false);
 
   useEffect(() => {
@@ -142,7 +144,7 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
   };
 
   const handleApplyLeave = () => {
-    setMarkData({ date: today.toISOString().split('T')[0], status: 'leave', checkInTime: '09:00', checkOutTime: '18:00' });
+    setMarkData({ date: toYmd(today), status: 'leave', checkInTime: '09:00', checkOutTime: '18:00' });
     setShowMarkModal(true);
   };
 
@@ -215,15 +217,9 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
 
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   
-  const joinDate = employee?.joining_date ? new Date(employee.joining_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-
-  const isFutureMonth = new Date(currentYear, currentMonth, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
+  const joinDate = formatDay(employee?.joining_date);
 
   const handleViewPayslip = () => {
-    if (isFutureMonth) {
-      alert("No payslip available for future months.");
-      return;
-    }
     setShowPayslipModal(true);
   };
 
@@ -250,7 +246,7 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
         <div className="profile-widget">
           <div className="widget-header"><h3 className="widget-title">Work Schedule</h3></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--bg-f1f5f9)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-64748b)' }}>
               <Clock size={20} />
             </div>
             <div>
@@ -270,9 +266,9 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
           
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
             <div style={{ display: 'flex', gap: '4px' }}>
-              <button className="icon-btn" style={{ border: '1px solid #e2e8f0' }} onClick={prevMonth}><ChevronLeft size={16} /></button>
+              <button className="icon-btn" style={{ border: '1px solid var(--line-e2e8f0)' }} onClick={prevMonth}><ChevronLeft size={16} /></button>
               <div style={{ padding: '4px 16px', fontWeight: 600 }}>{monthNames[currentMonth]} {currentYear}</div>
-              <button className="icon-btn" style={{ border: '1px solid #e2e8f0' }} onClick={nextMonth}><ChevronRight size={16} /></button>
+              <button className="icon-btn" style={{ border: '1px solid var(--line-e2e8f0)' }} onClick={nextMonth}><ChevronRight size={16} /></button>
             </div>
             <button className="btn btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }} onClick={goToToday}>Today</button>
           </div>
@@ -287,8 +283,8 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
           </div>
 
           <div className="calendar-widget">
-            <div className="calendar-header-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontWeight: '700', fontSize: '12px', color: '#64748b', paddingBottom: '8px' }}>
-              <span style={{ color: '#ef4444' }}>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span style={{ color: '#64748b' }}>Sat</span>
+            <div className="calendar-header-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontWeight: '700', fontSize: '12px', color: 'var(--ink-64748b)', paddingBottom: '8px' }}>
+              <span style={{ color: 'var(--ink-ef4444)' }}>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span style={{ color: 'var(--ink-64748b)' }}>Sat</span>
             </div>
             <div className="calendar-days-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
               {calendarDays.map((day) => {
@@ -311,8 +307,8 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
                       alignItems: 'center',
                       justifyContent: 'center',
                       position: 'relative',
-                      backgroundColor: isHoliday ? '#f0fdfa' : isPresent ? '#f0fdf4' : isAbsent ? '#fef2f2' : isLeave ? '#faf5ff' : '#f8fafc',
-                      border: isHoliday ? '1.5px solid #5eead4' : day.isToday ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                      backgroundColor: isHoliday ? 'var(--bg-f0fdfa)' : isPresent ? 'var(--bg-f0fdf4)' : isAbsent ? 'var(--bg-fef2f2)' : isLeave ? 'var(--bg-faf5ff)' : 'var(--bg-f8fafc)',
+                      border: isHoliday ? '1.5px solid #5eead4' : day.isToday ? '2px solid #2563eb' : '1px solid var(--line-e2e8f0)',
                       boxShadow: isHoliday ? '0 2px 5px rgba(13,148,136,0.15)' : 'none',
                       cursor: 'default'
                     }}
@@ -321,7 +317,7 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
                       <span style={{
                         fontSize: '12.5px',
                         fontWeight: day.isToday || isHoliday ? '700' : '500',
-                        color: isHoliday ? '#0f766e' : day.isToday ? '#2563eb' : '#1e293b'
+                        color: isHoliday ? 'var(--ink-0f766e)' : day.isToday ? 'var(--ink-2563eb)' : 'var(--ink-1e293b)'
                       }}>
                         {day.date}
                       </span>
@@ -331,8 +327,8 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
                       <span style={{
                         fontSize: '9px',
                         fontWeight: '700',
-                        color: '#0f766e',
-                        backgroundColor: '#ccfbf1',
+                        color: 'var(--ink-0f766e)',
+                        backgroundColor: 'var(--bg-ccfbf1)',
                         padding: '1px 3px',
                         borderRadius: '3px',
                         maxWidth: '90%',
@@ -360,13 +356,13 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
         <div className="profile-widget" style={{ padding: '16px' }}>
           <div className="widget-header" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 className="widget-title" style={{ fontSize: '15px' }}>Recent Attendance Logs</h3>
-            <button style={{ color: '#f43f5e', background: 'none', border: 'none', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>View All</button>
+            <button style={{ color: 'var(--ink-f43f5e)', background: 'none', border: 'none', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }} onClick={() => setAllLogs(v => !v)}>{allLogs ? 'Show less' : 'View All'}</button>
           </div>
           {logsList.length > 0 ? (
-            <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', overflowX: 'auto' }}>
+            <div style={{ border: '1px solid var(--line-f1f5f9)', borderRadius: '8px', overflowX: 'auto' }}>
               <table className="recent-logs-table">
                 <thead>
-                  <tr style={{ background: '#f8fafc' }}>
+                  <tr style={{ background: 'var(--bg-f8fafc)' }}>
                     <th style={{ paddingLeft: '12px', borderBottom: 'none' }}>DATE</th>
                     <th style={{ borderBottom: 'none' }}>DAY</th>
                     <th style={{ borderBottom: 'none' }}>CHECK IN</th>
@@ -376,17 +372,17 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {logsList.reverse().slice(0, 5).map(log => (
+                  {[...logsList].reverse().slice(0, allLogs ? undefined : 5).map(log => (
                     <tr key={log.id}>
                       <td style={{ paddingLeft: '12px', whiteSpace: 'nowrap' }}>{log.dateObj.getDate()} {monthNames[log.dateObj.getMonth()].slice(0, 3)} {log.dateObj.getFullYear()}</td>
                       <td>{log.dateObj.toLocaleString('default', { weekday: 'short' })}</td>
-                      <td>{log.check_in_time ? (() => { const parts = log.check_in_time.split(':'); const h = parseInt(parts[0]); const m = parts[1]; return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`; })() : (log.computedStatus === 'holiday' ? '🎉 Holiday' : '—')}</td>
-                      <td>{log.check_out_time ? (() => { const parts = log.check_out_time.split(':'); const h = parseInt(parts[0]); const m = parts[1]; return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`; })() : (log.computedStatus === 'holiday' ? 'Off' : '—')}</td>
+                      <td>{formatTime(log.check_in_time, log.computedStatus === 'holiday' ? '🎉 Holiday' : '—')}</td>
+                      <td>{formatTime(log.check_out_time, log.computedStatus === 'holiday' ? 'Off' : '—')}</td>
                       <td>{log.work_duration_minutes ? `${Math.floor(log.work_duration_minutes/60)}h ${String(log.work_duration_minutes%60).padStart(2, '0')}m` : (log.computedStatus === 'holiday' ? '0 hrs' : '—')}</td>
                       <td style={{ paddingRight: '12px' }}>
                         <span className={`status-pill active`} style={{ 
-                          background: log.computedStatus === 'present' ? '#d1fae5' : log.computedStatus === 'late' ? '#fef3c7' : log.computedStatus === 'holiday' ? '#ccfbf1' : '#fee2e2', 
-                          color: log.computedStatus === 'present' ? '#10b981' : log.computedStatus === 'late' ? '#d97706' : log.computedStatus === 'holiday' ? '#0f766e' : '#ef4444' 
+                          background: log.computedStatus === 'present' ? 'var(--bg-d1fae5)' : log.computedStatus === 'late' ? 'var(--bg-fef3c7)' : log.computedStatus === 'holiday' ? 'var(--bg-ccfbf1)' : 'var(--bg-fee2e2)', 
+                          color: log.computedStatus === 'present' ? 'var(--ink-10b981)' : log.computedStatus === 'late' ? 'var(--ink-d97706)' : log.computedStatus === 'holiday' ? 'var(--ink-0f766e)' : 'var(--ink-ef4444)' 
                         }}>
                           {log.computedStatus === 'holiday' ? `🎉 ${log.holiday_name || 'Holiday'}` : (log.computedStatus ? log.computedStatus.charAt(0).toUpperCase() + log.computedStatus.slice(1) : '—')}
                         </span>
@@ -442,14 +438,14 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
             </div>
           </div>
           
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '16px', background: '#f8fafc', borderRadius: '8px', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '16px', background: 'var(--bg-f8fafc)', borderRadius: '8px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '4px' }}>Total Working Days</div>
               <div style={{ fontSize: '20px', fontWeight: 700 }}>{daysInMonth - stats.holiday}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '4px' }}>Attendance Rate</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#10b981' }}>{displayRate}%</div>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--ink-10b981)' }}>{displayRate}%</div>
             </div>
           </div>
         </div>
@@ -462,7 +458,7 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
              <button className="quick-action-btn" onClick={handleMarkAttendance}><CheckSquare size={20} /> Mark Attendance</button>
              <button className="quick-action-btn" onClick={handleApplyLeave}><Umbrella size={20} /> Apply Leave</button>
              <button className="quick-action-btn" onClick={handleViewPayslip}><FileText size={20} /> View Payslips</button>
-             <button className="quick-action-btn"><Mail size={20} /> Send Email</button>
+             <button className="quick-action-btn" disabled={!employee?.email} onClick={() => { window.location.href = `mailto:${employee.email}`; }}><Mail size={20} /> Send Email</button>
           </div>
         </div>
       </div>
@@ -515,7 +511,7 @@ const AttendanceEmployeeDashboard = ({ employeeId, onBack }) => {
       {/* Payslip Modal */}
       {showPayslipModal && (
         <OfficialPayslipModal 
-          employee={employee} 
+          employeeId={employee.id}
           onClose={() => setShowPayslipModal(false)}
         />
       )}

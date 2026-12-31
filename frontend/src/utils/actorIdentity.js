@@ -61,17 +61,6 @@ export function initialsOf(name) {
   return ((parts[0]?.[0] || '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-/** "2 min ago" for a timestamp. */
-export function timeAgo(value) {
-  const t = new Date(value).getTime();
-  if (!t) return '';
-  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-  if (s < 45) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
 /** "APPROVE_LEAVE_REQUEST" → "approve leave request" */
 export function describeAction(action) {
   return String(action || '').replace(/_/g, ' ').toLowerCase();

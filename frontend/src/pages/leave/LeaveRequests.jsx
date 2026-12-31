@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState, useEffect, useMemo } from 'react';
 import { leaveApi } from '../../services/leaveApi';
 import { FileText } from 'lucide-react';
@@ -108,9 +109,9 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
                 padding: '6px 14px',
                 borderRadius: '20px',
                 border: '1px solid',
-                borderColor: filter === tab.id ? '#2563eb' : '#cbd5e1',
-                backgroundColor: filter === tab.id ? '#eff6ff' : '#ffffff',
-                color: filter === tab.id ? '#2563eb' : '#475569',
+                borderColor: filter === tab.id ? '#2563eb' : 'var(--line-cbd5e1)',
+                backgroundColor: filter === tab.id ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)',
+                color: filter === tab.id ? 'var(--ink-2563eb)' : 'var(--ink-475569)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -127,7 +128,7 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
             placeholder="Filter employee or reason..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db', minWidth: '220px', fontSize: '13px' }}
+            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--line-d1d5db)', minWidth: '220px', fontSize: '13px' }}
           />
           {search && (
             <button 
@@ -142,9 +143,9 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
       </div>
 
       {loading ? (
-        <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>Loading requests...</div>
+        <div style={{ padding: '20px', textAlign: 'center', color: 'var(--ink-6b7280)' }}>Loading requests...</div>
       ) : (
-        <table className="leave-table">
+        <div className="leave-table-wrapper"><table className="leave-table">
           <thead>
             <tr>
               <th>Employee</th>
@@ -183,7 +184,7 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '12px', color: '#6b7280' }}>{req.employee_code} | {req.department_name}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>{req.employee_code} | {req.department_name}</div>
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -192,8 +193,8 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
                       </div>
                     </td>
                     <td>
-                      <div>{req.start_date.split('T')[0]} to {req.end_date.split('T')[0]}</div>
-                      <div style={{ fontSize: '12px', color: '#6b7280' }}>{req.total_days} days</div>
+                      <div>{formatDay(req.start_date)}{formatDay(req.end_date) !== formatDay(req.start_date) && ` to ${formatDay(req.end_date)}`}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>{req.total_days} days</div>
                     </td>
                     <td style={{ maxWidth: '150px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={req.reason}>
                       {req.reason}
@@ -229,7 +230,7 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
                           </button>
                         </div>
                       ) : (
-                        <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>
                           {req.approved_as_paid !== null ? (req.approved_as_paid ? 'Paid Leave' : 'Unpaid Leave') : 'Processed'}
                         </span>
                       )}
@@ -241,7 +242,7 @@ const LeaveRequests = ({ highlightId, employeeSearch }) => {
               <tr><td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>No requests found.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

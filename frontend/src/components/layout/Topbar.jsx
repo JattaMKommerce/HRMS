@@ -1,3 +1,4 @@
+import { formatDateTime, formatDay, formatTime } from '../../utils/dateTime';
 import React, { useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Menu, Bell, Search, LogOut, User, Sparkles, 
@@ -151,7 +152,7 @@ const Topbar = ({ toggleMobileSidebar }) => {
                 iconBg: n.type === 'attendance_late' ? '#ea580c' : n.type === 'leave_request' ? '#d97706' : '#2563eb',
                 title: n.title,
                 desc: n.message,
-                time: n.created_at ? new Date(n.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+                time: formatDateTime(n.created_at, 'Recent'),
                 actionLabel: 'View',
                 actionPath: n.action_url || '/app/dashboard'
               });
@@ -175,7 +176,7 @@ const Topbar = ({ toggleMobileSidebar }) => {
                   icon: Calendar,
                   iconBg: '#d97706',
                   title: `Leave Request: ${empName}`,
-                  desc: `${leaveType} requested (${r.start_date ? new Date(r.start_date).toLocaleDateString() : 'Upcoming'}). Reason: "${r.reason || 'Personal'}"`,
+                  desc: `${leaveType} requested (${formatDay(r.start_date, 'Upcoming')}). Reason: "${r.reason || 'Personal'}"`,
                   time: 'Pending Review',
                   actionLabel: 'Review',
                   actionPath: `/app/leave?tab=requests&requestId=${r.id}&employee=${encodeURIComponent(empName)}`
@@ -191,14 +192,6 @@ const Topbar = ({ toggleMobileSidebar }) => {
           if (Array.isArray(records)) {
             const lateRecs = records.filter(rec => (rec.status === 'late' || (rec.late_minutes && Number(rec.late_minutes) > 0)));
             lateRecs.slice(0, 10).forEach((rec) => {
-              const formatTime = (dt) => {
-                if (!dt) return 'Late check-in';
-                try {
-                  return new Date(dt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-                } catch {
-                  return 'Late check-in';
-                }
-              };
               const empName = `${rec.first_name || 'Employee'} ${rec.last_name || ''}`.trim();
               const recKey = `late-${todayStr}-${rec.employee_id || rec.id}`;
 
@@ -210,8 +203,8 @@ const Topbar = ({ toggleMobileSidebar }) => {
                   icon: Clock,
                   iconBg: '#ea580c',
                   title: `Late Punch: ${empName}`,
-                  desc: `Checked in at ${formatTime(rec.check_in_time)} (${rec.late_minutes ? `${rec.late_minutes}m late` : 'After cutoff'}). Action may be required.`,
-                  time: 'Today',
+                  desc: `Checked in at ${formatTime(rec.check_in_time, 'an unknown time')} (${rec.late_minutes ? `${rec.late_minutes}m late` : 'After cutoff'}). Action may be required.`,
+                  time: formatDateTime(rec.check_in_time, 'Today'),
                   actionLabel: 'View Log',
                   actionPath: `/app/attendance?date=${todayStr}&status=late&search=${encodeURIComponent(empName)}&employeeId=${rec.employee_id}`
                 });
@@ -374,9 +367,9 @@ const Topbar = ({ toggleMobileSidebar }) => {
             cursor: 'pointer',
             padding: '8px',
             borderRadius: '8px',
-            border: '1px solid var(--border, #e2e8f0)',
-            background: 'var(--bg-surface, #ffffff)',
-            color: isDark ? '#fbbf24' : '#64748b',
+            border: '1px solid var(--border, var(--line-e2e8f0))',
+            background: 'var(--bg-surface, var(--bg-ffffff))',
+            color: isDark ? 'var(--ink-fbbf24)' : 'var(--ink-64748b)',
             transition: 'all 0.2s ease'
           }}
           aria-label="Toggle theme"
@@ -397,9 +390,9 @@ const Topbar = ({ toggleMobileSidebar }) => {
             cursor: 'pointer',
             padding: '8px',
             borderRadius: '8px',
-            border: '1px solid var(--border, #e2e8f0)',
-            background: soundActive ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface, #ffffff)',
-            color: soundActive ? '#2563eb' : '#94a3b8',
+            border: '1px solid var(--border, var(--line-e2e8f0))',
+            background: soundActive ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface, var(--bg-ffffff))',
+            color: soundActive ? 'var(--ink-2563eb)' : '#94a3b8',
             transition: 'all 0.2s ease'
           }}
           aria-label="Toggle notification sound"
@@ -444,7 +437,7 @@ const Topbar = ({ toggleMobileSidebar }) => {
                   style={{
                     background: 'rgba(37,99,235,0.08)',
                     border: '1px solid rgba(37,99,235,0.2)',
-                    color: '#2563eb',
+                    color: 'var(--ink-2563eb)',
                     fontSize: '11px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -541,10 +534,10 @@ const Topbar = ({ toggleMobileSidebar }) => {
               ) : (
                 <div className="ios-notif-empty">
                   <CheckCircle2 size={38} color="#10b981" />
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-0f172a)' }}>
                     All Caught Up!
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-64748b)' }}>
                     No pending employee requests or attendance alerts right now.
                   </div>
                 </div>

@@ -153,7 +153,9 @@ async function deactivateEmployee(organizationId, employee, userId) {
 
   // Also deactivate associated user account if present
   if (employee.user_id) {
-    await db.query('UPDATE users SET status = "inactive" WHERE id = ?', [employee.user_id]);
+    await db.query(
+      `UPDATE users SET status = "inactive" WHERE id = ? AND id NOT IN (
+         SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.name = 'SUPER_ADMIN')`, [employee.user_id]);
     invalidateAuthCache(employee.user_id);
   }
 

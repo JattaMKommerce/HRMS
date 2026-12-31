@@ -1,3 +1,4 @@
+import { completedYears, formatDay, yearsText } from '../../utils/dateTime';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Mail, Phone, MapPin, Briefcase, Calendar as CalendarIcon, Send, CheckCircle, AlertTriangle, ExternalLink, Copy, Check, Camera, Loader, Download, FileText, Building2, Plus, Trash2 } from 'lucide-react';
@@ -92,7 +93,8 @@ const EmployeeProfile = () => {
         const sanitized = {
           ...res.data,
           date_of_birth: sanitizeDate(res.data.date_of_birth),
-          joining_date: sanitizeDate(res.data.joining_date)
+          joining_date: sanitizeDate(res.data.joining_date),
+          wedding_anniversary: sanitizeDate(res.data.wedding_anniversary)
         };
         setEmployee(sanitized);
         setFormData(sanitized);
@@ -166,14 +168,16 @@ const EmployeeProfile = () => {
       const payload = {
         ...formData,
         date_of_birth: sanitizeDate(formData.date_of_birth) || null,
-        joining_date: sanitizeDate(formData.joining_date) || null
+        joining_date: sanitizeDate(formData.joining_date) || null,
+        wedding_anniversary: sanitizeDate(formData.wedding_anniversary) || null
       };
       const res = await updateEmployee(id, payload);
       if (res.success) {
         const sanitized = {
           ...res.data,
           date_of_birth: sanitizeDate(res.data?.date_of_birth),
-          joining_date: sanitizeDate(res.data?.joining_date)
+          joining_date: sanitizeDate(res.data?.joining_date),
+          wedding_anniversary: sanitizeDate(res.data?.wedding_anniversary)
         };
         setEmployee(sanitized);
         setFormData(sanitized);
@@ -221,7 +225,8 @@ const EmployeeProfile = () => {
   if (error && !employee) return <div style={{ padding: '40px', color: 'red', textAlign: 'center' }}>{error}</div>;
   if (!employee) return null;
 
-  const joinDate = new Date(employee.joining_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const years = completedYears(employee.joining_date);
+  const joinDate = formatDay(employee.joining_date, 'date not set');
 
   return (
     <div className="profile-container">
@@ -238,9 +243,9 @@ const EmployeeProfile = () => {
           marginBottom: '20px',
           borderRadius: '10px',
           fontSize: '13px',
-          backgroundColor: resendStatus.type === 'success' ? '#ecfdf5' : '#fffbeb',
-          color: resendStatus.type === 'success' ? '#065f46' : '#92400e',
-          border: `1px solid ${resendStatus.type === 'success' ? '#a7f3d0' : '#fde68a'}`
+          backgroundColor: resendStatus.type === 'success' ? 'var(--bg-ecfdf5)' : 'var(--bg-fffbeb)',
+          color: resendStatus.type === 'success' ? 'var(--ink-065f46)' : 'var(--ink-92400e)',
+          border: `1px solid ${resendStatus.type === 'success' ? 'var(--line-a7f3d0)' : 'var(--line-fde68a)'}`
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: resendStatus.data ? '12px' : '0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
@@ -258,9 +263,9 @@ const EmployeeProfile = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-ffffff)',
                   borderColor: '#ea4335',
-                  color: '#ea4335',
+                  color: 'var(--ink-ea4335)',
                   fontSize: '12px',
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -274,19 +279,19 @@ const EmployeeProfile = () => {
 
           {resendStatus.data && (
             <div style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: 'var(--bg-ffffff)',
               borderRadius: '8px',
               padding: '12px 14px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--line-e2e8f0)',
               display: 'flex',
               flexDirection: 'column',
               gap: '8px',
               fontSize: '12px',
-              color: '#334155'
+              color: 'var(--ink-334155)'
             }}>
               {resendStatus.data.activation_link && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <span><strong>Activation Link:</strong> <span style={{ fontFamily: 'monospace', color: '#2563eb' }}>{resendStatus.data.activation_link}</span></span>
+                  <span><strong>Activation Link:</strong> <span style={{ fontFamily: 'monospace', color: 'var(--ink-2563eb)' }}>{resendStatus.data.activation_link}</span></span>
                   <button
                     type="button"
                     onClick={() => {
@@ -294,7 +299,7 @@ const EmployeeProfile = () => {
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 2500);
                     }}
-                    style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                    style={{ background: 'none', border: 'none', color: 'var(--ink-2563eb)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
                   >
                     {copiedLink ? <Check size={13} color="#16a34a" /> : <Copy size={13} />} {copiedLink ? 'Copied' : 'Copy'}
                   </button>
@@ -303,7 +308,7 @@ const EmployeeProfile = () => {
 
               {resendStatus.data.token && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <span><strong>Activation Token:</strong> <code style={{ backgroundColor: '#f1f5f9', padding: '2px 6px', borderRadius: '4px' }}>{resendStatus.data.token}</code></span>
+                  <span><strong>Activation Token:</strong> <code style={{ backgroundColor: 'var(--bg-f1f5f9)', padding: '2px 6px', borderRadius: '4px' }}>{resendStatus.data.token}</code></span>
                   <button
                     type="button"
                     onClick={() => {
@@ -311,7 +316,7 @@ const EmployeeProfile = () => {
                       setCopiedToken(true);
                       setTimeout(() => setCopiedToken(false), 2500);
                     }}
-                    style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                    style={{ background: 'none', border: 'none', color: 'var(--ink-2563eb)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
                   >
                     {copiedToken ? <Check size={13} color="#16a34a" /> : <Copy size={13} />} {copiedToken ? 'Copied' : 'Copy'}
                   </button>
@@ -320,7 +325,7 @@ const EmployeeProfile = () => {
 
               {resendStatus.data.app_download_url && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <span><strong>App Download Link:</strong> <a href={resendStatus.data.app_download_url} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>{resendStatus.data.app_download_url}</a></span>
+                  <span><strong>App Download Link:</strong> <a href={resendStatus.data.app_download_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink-2563eb)', textDecoration: 'none' }}>{resendStatus.data.app_download_url}</a></span>
                   <button
                     type="button"
                     onClick={() => {
@@ -328,7 +333,7 @@ const EmployeeProfile = () => {
                       setCopiedDownload(true);
                       setTimeout(() => setCopiedDownload(false), 2500);
                     }}
-                    style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                    style={{ background: 'none', border: 'none', color: 'var(--ink-2563eb)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
                   >
                     {copiedDownload ? <Check size={13} color="#16a34a" /> : <Copy size={13} />} {copiedDownload ? 'Copied' : 'Copy'}
                   </button>
@@ -348,7 +353,7 @@ const EmployeeProfile = () => {
               onClick={handleResendInvite}
               disabled={resending}
               title="Send Onboarding Credentials Email from hr.jattamkommerce@gmail.com"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#1d4ed8', borderColor: '#bfdbfe', backgroundColor: '#eff6ff' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--ink-1d4ed8)', borderColor: 'var(--line-bfdbfe)', backgroundColor: 'var(--bg-eff6ff)' }}
             >
               <Mail size={14} /> {resending ? 'Sending...' : 'Send Onboarding Email Again'}
             </button>
@@ -378,7 +383,7 @@ const EmployeeProfile = () => {
                  src={getFileUrl(formData.profile_image_url || employee.profile_image_url)} 
                  alt="Profile" 
                  className="profile-avatar-large" 
-                 style={{ width: '96px', height: '96px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #e2e8f0', display: 'block' }}
+                 style={{ width: '96px', height: '96px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--line-e2e8f0)', display: 'block' }}
                />
             ) : (
                <div className="profile-avatar-placeholder" style={{ width: '96px', height: '96px', borderRadius: '50%', fontSize: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -405,7 +410,7 @@ const EmployeeProfile = () => {
                 right: '-2px',
                 backgroundColor: '#2563eb',
                 color: '#ffffff',
-                border: '2px solid #ffffff',
+                border: '2px solid var(--line-ffffff)',
                 borderRadius: '50%',
                 width: '32px',
                 height: '32px',
@@ -437,7 +442,7 @@ const EmployeeProfile = () => {
             <div className="profile-meta-grid">
                <div className="profile-meta-item"><Briefcase size={16} /> {employee.department_name || 'No Department'}</div>
                <div className="profile-meta-item"><MapPin size={16} /> {employee.office_city && employee.office_state ? `${employee.office_city}, ${getIndiaStateName(employee.office_state) || employee.office_state}` : 'Not set'}</div>
-               <div className="profile-meta-item"><CalendarIcon size={16} /> Joined {joinDate}</div>
+               <div className="profile-meta-item"><CalendarIcon size={16} /> Joined {joinDate}{years >= 1 ? ` · ${yearsText(years)} completed with the Jatta Family` : ''}</div>
                <div className="profile-meta-item"><Mail size={16} /> {employee.email}</div>
                <div className="profile-meta-item"><Phone size={16} /> {employee.phone || '+91 -'}</div>
             </div>
@@ -459,6 +464,8 @@ const EmployeeProfile = () => {
                        <div className="input-group"><label className="input-label">Last Name</label><input type="text" name="last_name" className="input-control" value={formData.last_name} onChange={handleChange} disabled={!editMode} required /></div>
                        <div className="input-group"><label className="input-label">Email</label><input type="email" name="email" className="input-control" value={formData.email} onChange={handleChange} disabled={!editMode} required /></div>
                        <div className="input-group"><label className="input-label">Phone</label><input type="text" name="phone" className="input-control" value={formData.phone || ''} onChange={handleChange} disabled={!editMode} /></div>
+                       <div className="input-group"><label className="input-label">Date of Birth</label><input type="date" name="date_of_birth" className="input-control" value={formData.date_of_birth || ''} onChange={handleChange} disabled={!editMode} /></div>
+                       <div className="input-group"><label className="input-label">Wedding Anniversary</label><input type="date" name="wedding_anniversary" className="input-control" value={formData.wedding_anniversary || ''} onChange={handleChange} disabled={!editMode} /></div>
                      </div>
                    </div>
 
@@ -619,7 +626,7 @@ const EmployeeProfile = () => {
                              </div>
                            </div>
                            {doc.file_url && (
-                             <a href={getFileUrl(doc.file_url) ? `${getFileUrl(doc.file_url)}${getFileUrl(doc.file_url).includes("?") ? "&" : "?"}download=1` : "#"} target="_blank" rel="noopener noreferrer" download={doc.title || "document"} className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '4px 10px', textDecoration: 'none', color: '#2563eb' }}>
+                             <a href={getFileUrl(doc.file_url) ? `${getFileUrl(doc.file_url)}${getFileUrl(doc.file_url).includes("?") ? "&" : "?"}download=1` : "#"} target="_blank" rel="noopener noreferrer" download={doc.title || "document"} className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '4px 10px', textDecoration: 'none', color: 'var(--ink-2563eb)' }}>
                                <Download size={13} /> Download
                              </a>
                            )}
@@ -631,14 +638,14 @@ const EmployeeProfile = () => {
                      <div style={{ marginTop: '20px' }}>
                        <p style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Education History &amp; Certificates</p>
                        {employee.education.map((edu, idx) => (
-                         <div key={idx} style={{ padding: '10px 14px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                         <div key={idx} style={{ padding: '10px 14px', backgroundColor: 'var(--bg-f8fafc)', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                            <div>
                              <strong style={{ fontSize: '13px' }}>{edu.level} — {edu.degree_name}</strong>
                              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{edu.university_name}{edu.passing_year ? ' (' + edu.passing_year + ')' : ''}</div>
                            </div>
                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                              {edu.edu_documents && edu.edu_documents.map((d, dIdx) => (
-                               <a key={dIdx} href={getFileUrl(d.file_url) ? `${getFileUrl(d.file_url)}${getFileUrl(d.file_url).includes("?") ? "&" : "?"}download=1` : "#"} target="_blank" rel="noopener noreferrer" download={d.title || "education_document"} className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 8px', textDecoration: 'none', color: '#2563eb' }}>
+                               <a key={dIdx} href={getFileUrl(d.file_url) ? `${getFileUrl(d.file_url)}${getFileUrl(d.file_url).includes("?") ? "&" : "?"}download=1` : "#"} target="_blank" rel="noopener noreferrer" download={d.title || "education_document"} className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 8px', textDecoration: 'none', color: 'var(--ink-2563eb)' }}>
                                  <Download size={12} /> {d.title}
                                </a>
                              ))}
@@ -658,7 +665,7 @@ const EmployeeProfile = () => {
                   onClick={handleResendInvite}
                   disabled={resending}
                   title="Dispatch fresh onboarding credentials to employee email"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#1d4ed8', borderColor: '#bfdbfe', backgroundColor: '#eff6ff' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--ink-1d4ed8)', borderColor: 'var(--line-bfdbfe)', backgroundColor: 'var(--bg-eff6ff)' }}
                 >
                   <Mail size={14} /> {resending ? 'Sending...' : 'Send Onboarding Email Again (hr.jattamkommerce@gmail.com)'}
                 </button>
@@ -676,7 +683,7 @@ const EmployeeProfile = () => {
         <div className="modal-overlay" onClick={() => setShowIdModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ background: 'transparent', padding: 0, boxShadow: 'none' }}>
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-              <button className="btn btn-secondary" onClick={() => setShowIdModal(false)} style={{ background: '#fff', color: '#000', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>✕</button>
+              <button className="btn btn-secondary" onClick={() => setShowIdModal(false)} style={{ background: 'var(--bg-ffffff)', color: 'var(--ink-000000)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>✕</button>
             </div>
             <EmployeeIdCard employee={employee} />
           </div>

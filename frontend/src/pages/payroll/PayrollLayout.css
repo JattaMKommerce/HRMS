@@ -3,7 +3,7 @@
   max-width: 1400px;
   margin: 0 auto;
   font-family: 'Inter', sans-serif;
-  color: #111827;
+  color: var(--ink-111827);
   min-height: 100vh;
 }
 
@@ -22,7 +22,7 @@
 }
 
 .payroll-v2-header p {
-  color: #6b7280;
+  color: var(--ink-6b7280);
   margin: 0;
   font-size: 15px;
 }
@@ -30,7 +30,7 @@
 .payroll-v2-nav {
   display: flex;
   gap: 32px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-e5e7eb);
   margin-bottom: 32px;
 }
 
@@ -38,18 +38,18 @@
   padding: 12px 0;
   font-size: 14px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--ink-6b7280);
   text-decoration: none;
   border-bottom: 2px solid transparent;
   transition: all 0.2s;
 }
 
 .payroll-v2-nav .nav-item:hover {
-  color: #111827;
+  color: var(--ink-111827);
 }
 
 .payroll-v2-nav .nav-item.active {
-  color: #000000;
+  color: var(--ink-000000);
   border-bottom-color: #000000;
 }
 
@@ -77,30 +77,30 @@
 }
 
 .btn-v2.secondary {
-  background: white;
-  color: #374151;
-  border-color: #d1d5db;
+  background: var(--bg-ffffff);
+  color: var(--ink-374151);
+  border-color: var(--line-d1d5db);
 }
 .btn-v2.secondary:hover {
-  background: #f9fafb;
+  background: var(--bg-f9fafb);
 }
 
 .btn-v2.danger {
-  background: #fef2f2;
-  color: #ef4444;
-  border-color: #fca5a5;
+  background: var(--bg-fef2f2);
+  color: var(--ink-ef4444);
+  border-color: var(--line-fca5a5);
 }
 .btn-v2.danger:hover {
-  background: #fee2e2;
+  background: var(--bg-fee2e2);
 }
 
 /* Cards & Tables */
 .v2-card {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e5e7eb);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .v2-table {
@@ -109,21 +109,21 @@
 }
 
 .v2-table th {
-  background: #f9fafb;
+  background: var(--bg-f9fafb);
   text-transform: uppercase;
   font-size: 12px;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--ink-6b7280);
   padding: 12px 24px;
   text-align: left;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-e5e7eb);
 }
 
 .v2-table td {
   padding: 16px 24px;
   font-size: 14px;
-  border-bottom: 1px solid #e5e7eb;
-  color: #374151;
+  border-bottom: 1px solid var(--line-e5e7eb);
+  color: var(--ink-374151);
 }
 
 .v2-badge {
@@ -133,8 +133,8 @@
   font-weight: 600;
   display: inline-block;
 }
-.v2-badge.gray { background: #f3f4f6; color: #4b5563; }
-.v2-badge.green { background: #d1fae5; color: #065f46; }
-.v2-badge.yellow { background: #fef3c7; color: #92400e; }
-.v2-badge.red { background: #fee2e2; color: #991b1b; }
-.v2-badge.blue { background: #dbeafe; color: #1e40af; }
+.v2-badge.gray { background: var(--bg-f3f4f6); color: var(--ink-4b5563); }
+.v2-badge.green { background: var(--bg-d1fae5); color: var(--ink-065f46); }
+.v2-badge.yellow { background: var(--bg-fef3c7); color: var(--ink-92400e); }
+.v2-badge.red { background: var(--bg-fee2e2); color: var(--ink-991b1b); }
+.v2-badge.blue { background: var(--bg-dbeafe); color: var(--ink-1e40af); }

@@ -68,6 +68,13 @@ router.get('/chat/messages', employeePortalController.getChatMessages);
 router.post('/chat/messages', employeePortalController.sendChatMessage);
 
 // Settings
+const eventEmails = require('../services/email/eventEmails');
+router.get('/notification-preferences', async (req, res, next) => {
+  try { res.json({ success: true, data: await eventEmails.getPreferences(req.user.id) }); } catch (err) { next(err); }
+});
+router.put('/notification-preferences', async (req, res, next) => {
+  try { res.json({ success: true, data: await eventEmails.savePreferences(req.user.id, req.body) }); } catch (err) { next(err); }
+});
 router.post('/change-password', employeePortalController.changePassword);
 
 // Shifts & Holidays

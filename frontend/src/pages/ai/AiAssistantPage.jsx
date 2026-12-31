@@ -45,7 +45,7 @@ export default function AiAssistantPage() {
             <button 
               type="button" 
               onClick={() => navigate(-1)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', background: 'var(--bg-ffffff)', cursor: 'pointer', color: 'var(--ink-334155)', fontWeight: 500 }}
               title="Go Back"
             >
               <ArrowLeft size={14} /> Back
@@ -159,8 +159,8 @@ export default function AiAssistantPage() {
                       fontWeight: '600',
                       padding: '2px 6px',
                       borderRadius: '4px',
-                      backgroundColor: h.status === 'success' ? '#dcfce7' : '#fee2e2',
-                      color: h.status === 'success' ? '#15803d' : '#b91c1c',
+                      backgroundColor: h.status === 'success' ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)',
+                      color: h.status === 'success' ? 'var(--ink-15803d)' : 'var(--ink-b91c1c)',
                       flexShrink: 0
                     }}>
                       {h.status.toUpperCase()}

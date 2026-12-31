@@ -1,3 +1,4 @@
+import { formatDay } from '../../../utils/dateTime';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -103,7 +104,7 @@ export default function Onboarding() {
         };
 
         const startDateFormatted = emp.joining_date 
-          ? new Date(emp.joining_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          ? formatDay(emp.joining_date)
           : 'Pending';
 
         return {
@@ -456,10 +457,10 @@ export default function Onboarding() {
               padding: '6px 12px', 
               fontSize: '13px', 
               borderRadius: '6px', 
-              border: '1px solid #cbd5e1', 
-              background: '#fff', 
+              border: '1px solid var(--line-cbd5e1)', 
+              background: 'var(--bg-ffffff)', 
               cursor: 'pointer', 
-              color: '#334155', 
+              color: 'var(--ink-334155)', 
               fontWeight: 500 
             }}
             title="Go Back"
@@ -468,7 +469,7 @@ export default function Onboarding() {
           </button>
           <div>
             <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 700 }}>Onboarding & IT Setup</h1>
-            <p style={{ margin: '4px 0 0', color: 'var(--text-muted, #64748b)', fontSize: '14px' }}>
+            <p style={{ margin: '4px 0 0', color: 'var(--text-muted, var(--ink-64748b))', fontSize: '14px' }}>
               Automate workflows across HR, IT, and Provisioning for newly joined employees.
             </p>
           </div>
@@ -494,10 +495,10 @@ export default function Onboarding() {
 
       {/* ── Filters & Search Toolbar ── */}
       <div style={{
-        background: '#ffffff',
+        background: 'var(--bg-ffffff)',
         padding: '12px 16px',
         borderRadius: '10px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--line-e2e8f0)',
         marginBottom: '16px',
         display: 'flex',
         flexWrap: 'wrap',
@@ -512,7 +513,7 @@ export default function Onboarding() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by employee, email, code or role..."
-            style={{ width: '100%', padding: '7px 10px 7px 32px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '7px 10px 7px 32px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
           />
         </div>
 
@@ -522,7 +523,7 @@ export default function Onboarding() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
+            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', background: 'var(--bg-ffffff)' }}
           >
             <option value="ALL">All ({hires.length})</option>
             <option value="COMPLETED">Completed ({hires.filter(h => calculateProgress(h) === 100).length})</option>
@@ -532,13 +533,13 @@ export default function Onboarding() {
         </div>
 
         {/* Date Range */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748b' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--ink-64748b)' }}>
           <span>Joining:</span>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px' }}
             title="From Joining Date"
           />
           <span>to</span>
@@ -546,7 +547,7 @@ export default function Onboarding() {
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px' }}
             title="To Joining Date"
           />
         </div>
@@ -556,7 +557,7 @@ export default function Onboarding() {
           <select
             value={sortField}
             onChange={(e) => setSortField(e.target.value)}
-            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
+            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', background: 'var(--bg-ffffff)' }}
           >
             <option value="name">Sort by Name</option>
             <option value="progress">Sort by Progress</option>
@@ -567,7 +568,7 @@ export default function Onboarding() {
             type="button"
             onClick={() => setSortOrder(o => o === 'asc' ? 'desc' : 'asc')}
             title={`Toggle order: current ${sortOrder}`}
-            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+            style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', background: 'var(--bg-ffffff)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
           >
             {sortOrder === 'asc' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
@@ -583,9 +584,9 @@ export default function Onboarding() {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          backgroundColor: actionAlert.type === 'success' ? '#f0fdf4' : actionAlert.type === 'warning' ? '#fffbeb' : '#fef2f2',
-          border: `1px solid ${actionAlert.type === 'success' ? '#bbf7d0' : actionAlert.type === 'warning' ? '#fef08a' : '#fecaca'}`,
-          color: actionAlert.type === 'success' ? '#166534' : actionAlert.type === 'warning' ? '#854d0e' : '#991b1b',
+          backgroundColor: actionAlert.type === 'success' ? 'var(--bg-f0fdf4)' : actionAlert.type === 'warning' ? 'var(--bg-fffbeb)' : 'var(--bg-fef2f2)',
+          border: `1px solid ${actionAlert.type === 'success' ? 'var(--line-bbf7d0)' : actionAlert.type === 'warning' ? 'var(--line-fef08a)' : 'var(--line-fecaca)'}`,
+          color: actionAlert.type === 'success' ? 'var(--ink-166534)' : actionAlert.type === 'warning' ? 'var(--ink-854d0e)' : 'var(--ink-991b1b)',
           fontSize: '13px'
         }}>
           <div>
@@ -604,16 +605,16 @@ export default function Onboarding() {
 
       {/* ── Loading / Empty / Content ── */}
       {loading ? (
-        <div style={{ padding: '60px', textAlign: 'center', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <p style={{ color: '#64748b' }}>Loading onboarding pipeline...</p>
+        <div style={{ padding: '60px', textAlign: 'center', background: 'var(--bg-ffffff)', borderRadius: '8px', border: '1px solid var(--line-e2e8f0)' }}>
+          <p style={{ color: 'var(--ink-64748b)' }}>Loading onboarding pipeline...</p>
         </div>
       ) : hires.length === 0 ? (
         <div style={{
           padding: '60px 20px',
           textAlign: 'center',
-          background: 'var(--surface, #ffffff)',
+          background: 'var(--bg-ffffff)',
           borderRadius: '12px',
-          border: '1px dashed var(--border-color, #cbd5e1)',
+          border: '1px dashed var(--border-color, var(--line-cbd5e1))',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -623,16 +624,16 @@ export default function Onboarding() {
             width: '56px',
             height: '56px',
             borderRadius: '50%',
-            backgroundColor: '#eff6ff',
+            backgroundColor: 'var(--bg-eff6ff)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#2563eb'
+            color: 'var(--ink-2563eb)'
           }}>
             <Users size={28} />
           </div>
           <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>No Employees in Onboarding Pipeline</h3>
-          <p style={{ margin: 0, color: 'var(--text-muted, #64748b)', maxWidth: '420px', fontSize: '14px' }}>
+          <p style={{ margin: 0, color: 'var(--text-muted, var(--ink-64748b))', maxWidth: '420px', fontSize: '14px' }}>
             Your organization currently has 0 active onboardings. Click below to onboard your first team member with an automated HR and IT checklist.
           </p>
           <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
@@ -657,14 +658,14 @@ export default function Onboarding() {
         <div className="onboarding-grid">
           {/* ── Left Sidebar: Hire List ── */}
           <div className="hire-list">
-            <div style={{ padding: '12px 16px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <div style={{ padding: '12px 16px', background: 'var(--bg-f8fafc)', borderBottom: '1px solid var(--line-e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-475569)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Onboardees ({filteredHires.length} of {hires.length})
               </span>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                style={{ background: 'none', border: 'none', color: 'var(--ink-2563eb)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
               >
                 <Plus size={13} /> Add
               </button>
@@ -688,18 +689,18 @@ export default function Onboarding() {
                     <span style={{ 
                       fontSize: '11px', 
                       fontWeight: 600, 
-                      color: progress === 100 ? '#166534' : '#2563eb',
-                      backgroundColor: progress === 100 ? '#dcfce7' : '#eff6ff',
+                      color: progress === 100 ? 'var(--ink-166534)' : 'var(--ink-2563eb)',
+                      backgroundColor: progress === 100 ? 'var(--bg-dcfce7)' : 'var(--bg-eff6ff)',
                       padding: '2px 6px',
                       borderRadius: '10px'
                     }}>
                       {progress}%
                     </span>
                   </div>
-                  <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#64748b' }}>
+                  <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: 'var(--ink-64748b)' }}>
                     {hire.role} • {hire.department}
                   </p>
-                  <div className="progress-bar-bg" style={{ height: '5px', backgroundColor: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div className="progress-bar-bg" style={{ height: '5px', backgroundColor: 'var(--bg-e2e8f0)', borderRadius: '4px', overflow: 'hidden' }}>
                     <div 
                       className="progress-bar-fill" 
                       style={{ 
@@ -717,17 +718,17 @@ export default function Onboarding() {
 
           {/* ── Right Panel: Active Hire Onboarding Details ── */}
           {activeHire ? (
-            <div className="onboarding-details" style={{ backgroundColor: 'var(--surface, #ffffff)', borderRadius: '8px', padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e2e8f0', paddingBottom: '18px', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+            <div className="onboarding-details" style={{ backgroundColor: 'var(--bg-ffffff)', borderRadius: '8px', padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--line-e2e8f0)', paddingBottom: '18px', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700 }}>{activeHire.name}'s Onboarding Plan</h2>
-                    <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '12px', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 600 }}>
+                    <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '12px', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', fontWeight: 600 }}>
                       {activeHire.employee_code}
                     </span>
                   </div>
-                  <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '13px' }}>
-                    {activeHire.role} • {activeHire.department} • Official Email: <strong>{activeHire.email}</strong> • Joined: {activeHire.start_date}
+                  <p style={{ margin: '4px 0 0', color: 'var(--ink-64748b)', fontSize: '13px' }}>
+                    {activeHire.role} • {activeHire.department} • Official Email: <strong>{activeHire.email}</strong> • Joined: {formatDay(activeHire.start_date, activeHire.start_date)}
                   </p>
                 </div>
 
@@ -753,9 +754,9 @@ export default function Onboarding() {
                       gap: '4px',
                       fontSize: '12px',
                       padding: '5px 10px',
-                      color: '#dc2626',
-                      borderColor: '#fecaca',
-                      backgroundColor: '#fef2f2'
+                      color: 'var(--ink-dc2626)',
+                      borderColor: 'var(--line-fecaca)',
+                      backgroundColor: 'var(--bg-fef2f2)'
                     }}
                   >
                     <Trash2 size={13} color="#dc2626" />
@@ -766,8 +767,8 @@ export default function Onboarding() {
 
               {/* Progress Summary Banner */}
               <div style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--bg-f8fafc)',
+                border: '1px solid var(--line-e2e8f0)',
                 borderRadius: '8px',
                 padding: '14px 18px',
                 marginBottom: '24px',
@@ -778,10 +779,10 @@ export default function Onboarding() {
                 gap: '12px'
               }}>
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-1e293b)' }}>
                     Overall Readiness: {calculateProgress(activeHire)}% Completed
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-64748b)' }}>
                     {calculateProgress(activeHire) === 100 
                       ? 'All HR requirements and IT setups have been verified!' 
                       : 'Pending tasks must be completed before the end of the first week.'}
@@ -804,7 +805,7 @@ export default function Onboarding() {
               <div className="task-group" style={{ marginBottom: '24px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
                   <ShieldCheck size={16} color="#059669" />
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#334155' }}>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--ink-334155)' }}>
                     HR & Compliance Requirements
                   </h3>
                 </div>
@@ -827,7 +828,7 @@ export default function Onboarding() {
               <div className="task-group">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
                   <Laptop size={16} color="#2563eb" />
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#334155' }}>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--ink-334155)' }}>
                     IT, Accounts & Hardware Provisioning
                   </h3>
                 </div>
@@ -851,11 +852,11 @@ export default function Onboarding() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <ShieldCheck size={16} color="#7c3aed" />
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#334155' }}>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--ink-334155)' }}>
                       Document Upload & HR Verification Checklist
                     </h3>
                   </div>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>HR Review & Approval</span>
+                  <span style={{ fontSize: '12px', color: 'var(--ink-64748b)' }}>HR Review & Approval</span>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -873,8 +874,8 @@ export default function Onboarding() {
                           justifyContent: 'space-between', 
                           padding: '10px 14px', 
                           borderRadius: '8px', 
-                          border: isApproved ? '1px solid #bbf7d0' : isRevision ? '1px solid #fecdd3' : '1px solid #e2e8f0',
-                          backgroundColor: isApproved ? '#f0fdf4' : isRevision ? '#fff1f2' : '#f8fafc',
+                          border: isApproved ? '1px solid var(--line-bbf7d0)' : isRevision ? '1px solid var(--line-fecdd3)' : '1px solid var(--line-e2e8f0)',
+                          backgroundColor: isApproved ? 'var(--bg-f0fdf4)' : isRevision ? 'var(--bg-fff1f2)' : 'var(--bg-f8fafc)',
                           transition: 'all 0.2s'
                         }}
                       >
@@ -883,10 +884,10 @@ export default function Onboarding() {
                             {isApproved ? '✅' : isRevision ? '⚠️' : '📄'}
                           </span>
                           <div>
-                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-1e293b)' }}>
                               {doc.label}
                             </div>
-                            <div style={{ fontSize: '11px', color: isApproved ? '#16a34a' : isRevision ? '#e11d48' : '#64748b' }}>
+                            <div style={{ fontSize: '11px', color: isApproved ? 'var(--ink-16a34a)' : isRevision ? 'var(--ink-e11d48)' : 'var(--ink-64748b)' }}>
                               {isApproved ? 'Verified & Approved' : isRevision ? 'Revision Requested from Employee' : 'Pending Review'}
                             </div>
                           </div>
@@ -903,8 +904,8 @@ export default function Onboarding() {
                               fontSize: '11.5px',
                               fontWeight: 600,
                               cursor: 'pointer',
-                              backgroundColor: isApproved ? '#16a34a' : '#e2e8f0',
-                              color: isApproved ? '#ffffff' : '#334155'
+                              backgroundColor: isApproved ? '#16a34a' : 'var(--bg-e2e8f0)',
+                              color: isApproved ? '#ffffff' : 'var(--ink-334155)'
                             }}
                           >
                             {isApproved ? '✓ Approved' : 'Approve'}
@@ -919,8 +920,8 @@ export default function Onboarding() {
                               fontSize: '11.5px',
                               fontWeight: 600,
                               cursor: 'pointer',
-                              backgroundColor: isRevision ? '#e11d48' : '#f1f5f9',
-                              color: isRevision ? '#ffffff' : '#64748b'
+                              backgroundColor: isRevision ? '#e11d48' : 'var(--bg-f1f5f9)',
+                              color: isRevision ? '#ffffff' : 'var(--ink-64748b)'
                             }}
                           >
                             {isRevision ? 'Revision Pending' : 'Request Revision'}
@@ -934,8 +935,8 @@ export default function Onboarding() {
 
             </div>
           ) : (
-            <div style={{ padding: '40px', textAlign: 'center', background: '#fff', borderRadius: '8px' }}>
-              <p style={{ color: '#64748b' }}>Select an employee from the left to view their onboarding checklist.</p>
+            <div style={{ padding: '40px', textAlign: 'center', background: 'var(--bg-ffffff)', borderRadius: '8px' }}>
+              <p style={{ color: 'var(--ink-64748b)' }}>Select an employee from the left to view their onboarding checklist.</p>
             </div>
           )}
         </div>
@@ -958,7 +959,7 @@ export default function Onboarding() {
           padding: '20px'
         }}>
           <div style={{
-            background: 'var(--surface, #ffffff)',
+            background: 'var(--bg-ffffff)',
             borderRadius: '12px',
             width: '100%',
             maxWidth: '520px',
@@ -968,21 +969,21 @@ export default function Onboarding() {
             {/* Modal Header */}
             <div style={{
               padding: '16px 20px',
-              borderBottom: '1px solid #e2e8f0',
+              borderBottom: '1px solid var(--line-e2e8f0)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center'
             }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Onboard New Employee</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--ink-64748b)' }}>
                   Register a real team member and set up their HR and IT onboarding plan.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-64748b)' }}
               >
                 <X size={18} />
               </button>
@@ -992,7 +993,7 @@ export default function Onboarding() {
             <form onSubmit={handleQuickOnboard} style={{ padding: '20px', maxHeight: '75vh', overflowY: 'auto' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     First Name *
                   </label>
                   <input
@@ -1001,11 +1002,11 @@ export default function Onboarding() {
                     value={formData.first_name}
                     onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
                     placeholder="e.g. Rahul"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     Last Name
                   </label>
                   <input
@@ -1013,14 +1014,14 @@ export default function Onboarding() {
                     value={formData.last_name}
                     onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
                     placeholder="e.g. Verma"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     Official Email Address *
                   </label>
                   <input
@@ -1029,11 +1030,11 @@ export default function Onboarding() {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="employee@jattamkommerce.com"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     Mobile Number (10 digits)
                   </label>
                   <input
@@ -1042,14 +1043,14 @@ export default function Onboarding() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="e.g. 9876543210"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
-                  Temporary password <span style={{ fontWeight: 400, color: '#64748b' }}>(optional — leave blank to auto-generate)</span>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
+                  Temporary password <span style={{ fontWeight: 400, color: 'var(--ink-64748b)' }}>(optional — leave blank to auto-generate)</span>
                 </label>
                 <input
                   type="text"
@@ -1057,13 +1058,13 @@ export default function Onboarding() {
                   value={formData.temporary_password}
                   onChange={(e) => setFormData({ ...formData, temporary_password: e.target.value })}
                   placeholder="At least 6 characters"
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     Designation / Role
                   </label>
                   <input
@@ -1071,11 +1072,11 @@ export default function Onboarding() {
                     value={formData.designation_name}
                     onChange={(e) => setFormData({ ...formData, designation_name: e.target.value })}
                     placeholder="e.g. Operations Executive"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                     Department
                   </label>
                   <input
@@ -1083,56 +1084,56 @@ export default function Onboarding() {
                     value={formData.department_name}
                     onChange={(e) => setFormData({ ...formData, department_name: e.target.value })}
                     placeholder="e.g. E-Commerce"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: '#334155' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px', color: 'var(--ink-334155)' }}>
                   Joining Date
                 </label>
                 <input
                   type="date"
                   value={formData.joining_date}
                   onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
               {/* ── Emergency Contact 1 ── */}
-              <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '12px', marginBottom: '14px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+              <div style={{ borderTop: '1px solid var(--line-e2e8f0)', paddingTop: '12px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-0f172a)', marginBottom: '8px' }}>
                   Emergency Contact 1
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Name</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Name</label>
                     <input
                       type="text"
                       value={formData.emergency_contact_name}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_name: e.target.value })}
                       placeholder="Full Name"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>10-digit Phone</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>10-digit Phone</label>
                     <input
                       type="tel"
                       maxLength={10}
                       value={formData.emergency_contact_phone}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_phone: e.target.value })}
                       placeholder="9876543210"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Relationship</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Relationship</label>
                     <select
                       value={formData.emergency_contact_relationship}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_relationship: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     >
                       <option value="Parent">Parent</option>
                       <option value="Spouse">Spouse</option>
@@ -1146,38 +1147,38 @@ export default function Onboarding() {
               </div>
 
               {/* ── Emergency Contact 2 ── */}
-              <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '12px', marginBottom: '14px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+              <div style={{ borderTop: '1px solid var(--line-e2e8f0)', paddingTop: '12px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-0f172a)', marginBottom: '8px' }}>
                   Emergency Contact 2
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Name</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Name</label>
                     <input
                       type="text"
                       value={formData.emergency_contact_2_name}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_2_name: e.target.value })}
                       placeholder="Full Name"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>10-digit Phone</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>10-digit Phone</label>
                     <input
                       type="tel"
                       maxLength={10}
                       value={formData.emergency_contact_2_phone}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_2_phone: e.target.value })}
                       placeholder="9876543210"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Relationship</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Relationship</label>
                     <select
                       value={formData.emergency_contact_2_relationship}
                       onChange={(e) => setFormData({ ...formData, emergency_contact_2_relationship: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     >
                       <option value="Spouse">Spouse</option>
                       <option value="Parent">Parent</option>
@@ -1191,51 +1192,51 @@ export default function Onboarding() {
               </div>
 
               {/* ── Shift Timings Configuration ── */}
-              <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '12px', marginBottom: '18px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+              <div style={{ borderTop: '1px solid var(--line-e2e8f0)', paddingTop: '12px', marginBottom: '18px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-0f172a)', marginBottom: '8px' }}>
                   Shift Timing Configuration
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Shift Name</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Shift Name</label>
                     <input
                       type="text"
                       value={formData.shift_name}
                       onChange={(e) => setFormData({ ...formData, shift_name: e.target.value })}
                       placeholder="General Day Shift"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>Start Time</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>Start Time</label>
                     <input
                       type="time"
                       value={formData.shift_start_time}
                       onChange={(e) => setFormData({ ...formData, shift_start_time: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#64748b', marginBottom: '3px' }}>End Time</label>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--ink-64748b)', marginBottom: '3px' }}>End Time</label>
                     <input
                       type="time"
                       value={formData.shift_end_time}
                       onChange={(e) => setFormData({ ...formData, shift_end_time: e.target.value })}
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', boxSizing: 'border-box' }}
                     />
                   </div>
                 </div>
               </div>
 
               {/* Modal Actions */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '14px', borderTop: '1px solid var(--line-e2e8f0)' }}>
                 <button
                   type="button"
                   onClick={() => {
                     setIsModalOpen(false);
                     navigate('/app/employees/new');
                   }}
-                  style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
+                  style={{ background: 'none', border: 'none', color: 'var(--ink-2563eb)', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
                 >
                   Need full form? Click here
                 </button>

@@ -1,12 +1,9 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Star, Target, CheckCircle, MessageSquare } from 'lucide-react';
 import { performanceApi } from '../../services/performanceApi';
 
-const fmtDate = (d) => {
-  if (!d) return '';
-  const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+const fmtDate = formatDay;
 
 function Stars({ value, size = 15 }) {
   const v = Number(value) || 0;

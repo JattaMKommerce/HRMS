@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState } from 'react';
 import { 
   Plus, 
@@ -29,7 +30,7 @@ function formatRelativeTime(dateString) {
   if (diffHour < 24) return `${diffHour}h ago`;
   if (diffDay === 1) return 'Yesterday';
   if (diffDay < 7) return `${diffDay}d ago`;
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return formatDay(date);
 }
 
 export default function ConversationDrawer({

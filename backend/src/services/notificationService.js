@@ -15,7 +15,7 @@ class NotificationService {
   async _insert(orgId, userId, { title, message, type = 'general', actionUrl = null }) {
     await db.query(
       `INSERT INTO notifications (organization_id, user_id, title, message, type, action_url)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES (COALESCE(?, (SELECT MIN(id) FROM organizations)), ?, ?, ?, ?, ?)`,
       [orgId || null, userId, title, message, type, actionUrl]
     );
   }

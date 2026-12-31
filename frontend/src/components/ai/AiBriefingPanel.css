@@ -12,7 +12,7 @@
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.95);
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 
 .sb-head { display: flex; align-items: center; gap: 12px; }
@@ -29,15 +29,15 @@
 }
 .sb-head-text { flex: 1; min-width: 0; }
 .sb-head-text h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-.sb-head-text p { margin: 2px 0 0; font-size: 13.5px; color: #64748b; }
+.sb-head-text p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-64748b); }
 .sb-saved {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--bg-ecfdf5);
+  color: var(--ink-047857);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -47,14 +47,14 @@
   height: 34px;
   flex-shrink: 0;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #475569;
+  border: 1px solid var(--line-e2e8f0);
+  background: var(--bg-ffffff);
+  color: var(--ink-475569);
   display: grid;
   place-items: center;
   cursor: pointer;
 }
-.sb-refresh:hover { background: #f8fafc; }
+.sb-refresh:hover { background: var(--bg-f8fafc); }
 .sb-refresh:disabled { opacity: 0.6; cursor: wait; }
 
 .sb-result {
@@ -71,15 +71,15 @@
 .sb-result > span { flex: 1; }
 .sb-result svg { flex-shrink: 0; margin-top: 1px; }
 .sb-result button { background: none; border: 0; padding: 2px; cursor: pointer; color: inherit; opacity: 0.7; }
-.sb-result.is-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-.sb-result.is-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.sb-result.is-ok { background: var(--bg-ecfdf5); color: var(--ink-065f46); border: 1px solid var(--line-a7f3d0); }
+.sb-result.is-error { background: var(--bg-fef2f2); color: var(--ink-991b1b); border: 1px solid var(--line-fecaca); }
 
 .sb-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sb-item {
   border-radius: 14px;
-  background: #fff;
-  border: 1px solid #eef0f4;
-  border-left: 4px solid #cbd5e1;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-eef0f4);
+  border-left: 4px solid var(--line-cbd5e1);
   padding: 12px 14px;
 }
 .sb-high { border-left-color: #ef4444; }
@@ -96,13 +96,13 @@
   text-transform: uppercase;
   color: #94a3b8;
 }
-.sb-high .sb-priority { color: #dc2626; }
-.sb-medium .sb-priority { color: #d97706; }
-.sb-low .sb-priority { color: #059669; }
+.sb-high .sb-priority { color: var(--ink-dc2626); }
+.sb-medium .sb-priority { color: var(--ink-d97706); }
+.sb-low .sb-priority { color: var(--ink-059669); }
 
 .sb-item-text { flex: 1; min-width: 0; }
-.sb-item-text strong { display: block; font-size: 14.5px; font-weight: 650; color: #0f172a; }
-.sb-item-text p { margin: 2px 0 0; font-size: 13px; color: #64748b; line-height: 1.45; }
+.sb-item-text strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--ink-0f172a); }
+.sb-item-text p { margin: 2px 0 0; font-size: 13px; color: var(--ink-64748b); line-height: 1.45; }
 .sb-toggle {
   display: inline-flex;
   align-items: center;
@@ -111,7 +111,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #9a4a1e;
+  color: var(--ink-9a4a1e);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -125,9 +125,9 @@
   gap: 6px;
   padding: 8px 12px;
   border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #334155;
+  border: 1px solid var(--line-e2e8f0);
+  background: var(--bg-ffffff);
+  color: var(--ink-334155);
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
@@ -140,20 +140,20 @@
 .sb-btn-primary { background: #0c0a09; border-color: #0c0a09; color: #fff; }
 .sb-btn-primary:hover { background: #292524; border-color: #292524; transform: translateY(-1px); }
 
-.sb-preview { list-style: none; margin: 10px 0 0 88px; padding: 10px 0 0; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 6px; }
+.sb-preview { list-style: none; margin: 10px 0 0 88px; padding: 10px 0 0; border-top: 1px dashed var(--line-e2e8f0); display: flex; flex-direction: column; gap: 6px; }
 .sb-preview li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.sb-preview li span { font-weight: 600; color: #1e293b; }
-.sb-preview li em { font-style: normal; color: #64748b; }
+.sb-preview li span { font-weight: 600; color: var(--ink-1e293b); }
+.sb-preview li em { font-style: normal; color: var(--ink-64748b); }
 .sb-preview li b {
   margin-left: auto;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fff7ed;
-  color: #c2410c;
+  background: var(--bg-fff7ed);
+  color: var(--ink-c2410c);
   font-size: 11px;
   font-weight: 700;
 }
-.sb-preview li b.is-low { background: #ecfdf5; color: #047857; }
+.sb-preview li b.is-low { background: var(--bg-ecfdf5); color: var(--ink-047857); }
 
 .sb-empty {
   display: flex;
@@ -162,17 +162,17 @@
   margin-top: 14px;
   padding: 16px;
   border-radius: 14px;
-  background: #f0fdf4;
-  color: #047857;
+  background: var(--bg-f0fdf4);
+  color: var(--ink-047857);
 }
-.sb-empty strong { display: block; color: #065f46; font-size: 14.5px; }
-.sb-empty span { font-size: 13px; color: #15803d; }
+.sb-empty strong { display: block; color: var(--ink-065f46); font-size: 14.5px; }
+.sb-empty span { font-size: 13px; color: var(--ink-15803d); }
 
 .sb-skeletons { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .sb-skeleton {
   height: 58px;
   border-radius: 14px;
-  background: linear-gradient(90deg, #f1f5f9 0%, #f8fafc 50%, #f1f5f9 100%);
+  background: linear-gradient(90deg, var(--bg-f1f5f9) 0%, var(--bg-f8fafc) 50%, var(--bg-f1f5f9) 100%);
   background-size: 200% 100%;
   animation: sb-shimmer 1.2s ease-in-out infinite;
 }
@@ -184,7 +184,7 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: #9a4a1e;
+  color: var(--ink-9a4a1e);
   font: inherit;
   font-size: 13px;
   font-weight: 650;

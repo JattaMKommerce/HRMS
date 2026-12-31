@@ -193,12 +193,12 @@ const EmployeeList = () => {
       {/* ── Action Alert / Feedback Banner ── */}
       {actionAlert && (
         <div style={{
-          backgroundColor: actionAlert.type === 'success' ? '#ecfdf5' : actionAlert.type === 'error' ? '#fef2f2' : '#fffbeb',
-          border: `1px solid ${actionAlert.type === 'success' ? '#a7f3d0' : actionAlert.type === 'error' ? '#fecaca' : '#fde68a'}`,
+          backgroundColor: actionAlert.type === 'success' ? 'var(--bg-ecfdf5)' : actionAlert.type === 'error' ? 'var(--bg-fef2f2)' : 'var(--bg-fffbeb)',
+          border: `1px solid ${actionAlert.type === 'success' ? 'var(--line-a7f3d0)' : actionAlert.type === 'error' ? 'var(--line-fecaca)' : 'var(--line-fde68a)'}`,
           borderRadius: '8px',
           padding: '12px 16px',
           marginBottom: '20px',
-          color: actionAlert.type === 'success' ? '#065f46' : actionAlert.type === 'error' ? '#991b1b' : '#92400e',
+          color: actionAlert.type === 'success' ? 'var(--ink-065f46)' : actionAlert.type === 'error' ? 'var(--ink-991b1b)' : 'var(--ink-92400e)',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px'
@@ -239,7 +239,7 @@ const EmployeeList = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 8px', color: '#ea4335', textDecoration: 'none' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 8px', color: 'var(--ink-ea4335)', textDecoration: 'none' }}
                 >
                   <Mail size={12} color="#ea4335" /> Open in Gmail <ExternalLink size={11} />
                 </a>
@@ -263,7 +263,7 @@ const EmployeeList = () => {
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#64748b' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--ink-64748b)' }}>
             <span>Joining:</span>
             <input
               type="date"
@@ -377,7 +377,7 @@ const EmployeeList = () => {
                           {emp.status.charAt(0).toUpperCase() + emp.status.slice(1).replace('_', ' ')}
                         </span>
                         {emp.user_status === 'inactive' && (
-                          <span style={{ fontSize: '10px', color: '#b45309', fontWeight: 600 }}>
+                          <span style={{ fontSize: '10px', color: 'var(--ink-b45309)', fontWeight: 600 }}>
                             ⏳ Invite Pending
                           </span>
                         )}
@@ -397,9 +397,9 @@ const EmployeeList = () => {
                             gap: '4px',
                             fontSize: '12px',
                             padding: '4px 10px',
-                            color: '#1d4ed8',
-                            borderColor: '#bfdbfe',
-                            backgroundColor: '#eff6ff'
+                            color: 'var(--ink-1d4ed8)',
+                            borderColor: 'var(--line-bfdbfe)',
+                            backgroundColor: 'var(--bg-eff6ff)'
                           }}
                         >
                           <Mail size={13} color="#2563eb" />
@@ -427,9 +427,9 @@ const EmployeeList = () => {
                             gap: '4px',
                             fontSize: '12px',
                             padding: '4px 8px',
-                            color: '#dc2626',
-                            borderColor: '#fecaca',
-                            backgroundColor: '#fef2f2'
+                            color: 'var(--ink-dc2626)',
+                            borderColor: 'var(--line-fecaca)',
+                            backgroundColor: 'var(--bg-fef2f2)'
                           }}
                         >
                           <Trash2 size={13} color="#dc2626" />

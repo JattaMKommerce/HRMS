@@ -211,7 +211,7 @@ export const AuthProvider = ({ children }) => {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--bg-app-gradient, #f0f4f9)',
+        background: 'var(--bg-app-gradient, var(--bg-f0f4f9))',
         fontFamily: "'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif"
       }}>
         <div style={{

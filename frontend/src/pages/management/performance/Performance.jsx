@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { performanceApi } from '../../../services/performanceApi';
 import { getEmployees } from '../../../services/employeeApi';
+import { formatDay, toYmd } from '../../../utils/dateTime';
 import './Performance.css';
 
 function Toast({ msg, type = 'success', onClose }) {
@@ -17,7 +18,7 @@ function Toast({ msg, type = 'success', onClose }) {
   return (
     <div style={{ position:'fixed', top:'20px', right:'24px', zIndex:9999, padding:'12px 20px',
       borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor:bg, color,
-      border:`1px solid ${type === 'success' ? '#6ee7b7' : '#fca5a5'}`, boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
+      border:`1px solid ${type === 'success' ? '#6ee7b7' : 'var(--line-fca5a5)'}`, boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
       display:'flex', alignItems:'center', gap:'8px' }}>
       <CheckCircle size={16} /> {msg}
     </div>
@@ -27,11 +28,11 @@ function Toast({ msg, type = 'success', onClose }) {
 function CreateCycleModal({ onSave, onClose }) {
   const [form, setForm] = useState({ name: '', cycle_type: 'Annual', start_date: '', end_date: '', description: '' });
   const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px', outline:'none' };
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'480px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'480px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <h3 style={{ margin:0 }}>Create Review Cycle</h3>
           <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
         </div>
@@ -50,8 +51,8 @@ function CreateCycleModal({ onSave, onClose }) {
           <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Description</label>
             <textarea style={{ ...is, resize:'vertical' }} rows={2} value={form.description} onChange={e => s('description', e.target.value)} /></div>
         </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
           <button onClick={() => { if (!form.name || !form.start_date || !form.end_date) { alert('Name and dates required'); return; } onSave(form); }}
             style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontWeight:600 }}>Create Cycle</button>
         </div>
@@ -63,11 +64,11 @@ function CreateCycleModal({ onSave, onClose }) {
 function CreateGoalModal({ employees, cycles, onSave, onClose }) {
   const [form, setForm] = useState({ user_id: '', cycle_id: '', title: '', description: '', target_value: '', unit: '', due_date: '', weight: 1 });
   const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px', outline:'none' };
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'480px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'480px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <h3 style={{ margin:0 }}>Set Goal</h3>
           <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
         </div>
@@ -95,8 +96,8 @@ function CreateGoalModal({ employees, cycles, onSave, onClose }) {
           <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Due Date</label>
             <input type="date" style={is} value={form.due_date} onChange={e => s('due_date', e.target.value)} /></div>
         </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
           <button onClick={() => { if (!form.user_id || !form.title) { alert('Employee and goal title required'); return; } onSave(form); }}
             style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontWeight:600 }}>Set Goal</button>
         </div>
@@ -142,7 +143,7 @@ function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
   });
   const [saving, setSaving] = useState(false);
   const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px', outline:'none' };
   const lab = { fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' };
 
   const submit = async () => {
@@ -160,11 +161,11 @@ function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
 
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'560px', maxHeight:'92vh', display:'flex', flexDirection:'column', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'560px', maxHeight:'92vh', display:'flex', flexDirection:'column', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <div>
             <h3 style={{ margin:0 }}>Give Performance Review</h3>
-            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>The employee is notified and can read it in their portal under My Performance.</div>
+            <div style={{ fontSize:'12px', color:'var(--ink-64748b)', marginTop:'3px' }}>The employee is notified and can read it in their portal under My Performance.</div>
           </div>
           <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
         </div>
@@ -189,7 +190,7 @@ function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
             <StarInput value={form.overall_rating} onChange={v => s('overall_rating', v)} size={28} /></div>
           <div>
             <label style={lab}>Ratings by area <span style={{ fontWeight:400, color:'#94a3b8' }}>(optional)</span></label>
-            <div style={{ display:'grid', gap:'6px', background:'#f8fafc', borderRadius:'8px', padding:'10px 12px' }}>
+            <div style={{ display:'grid', gap:'6px', background:'var(--bg-f8fafc)', borderRadius:'8px', padding:'10px 12px' }}>
               {COMPETENCIES.map(c => (
                 <div key={c} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'10px', fontSize:'13px' }}>
                   <span>{c}</span>
@@ -205,8 +206,8 @@ function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
           <div><label style={lab}>Overall comments</label>
             <textarea style={{ ...is, resize:'vertical' }} rows={3} value={form.comments} onChange={e => s('comments', e.target.value)} /></div>
         </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
           <button onClick={submit} disabled={saving}
             style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor: saving ? 'wait' : 'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Sending…' : 'Send review to employee'}</button>
@@ -218,23 +219,23 @@ function GiveReviewModal({ employees, cycles, review, onSave, onClose }) {
 
 function ViewReviewModal({ review, onClose }) {
   const block = (title, text) => text ? (
-    <div><div style={{ fontSize:'12px', fontWeight:700, color:'#64748b', textTransform:'uppercase', marginBottom:'3px' }}>{title}</div>
-      <div style={{ fontSize:'14px', color:'#334155', whiteSpace:'pre-wrap', lineHeight:1.6 }}>{text}</div></div>
+    <div><div style={{ fontSize:'12px', fontWeight:700, color:'var(--ink-64748b)', textTransform:'uppercase', marginBottom:'3px' }}>{title}</div>
+      <div style={{ fontSize:'14px', color:'var(--ink-334155)', whiteSpace:'pre-wrap', lineHeight:1.6 }}>{text}</div></div>
   ) : null;
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'540px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'540px', maxHeight:'90vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
           <div>
             <h3 style={{ margin:0 }}>{review.employee_first} {review.employee_last}</h3>
-            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>{review.review_type}{review.cycle_name ? ` · ${review.cycle_name}` : ''} · by {review.reviewer_first} {review.reviewer_last}</div>
+            <div style={{ fontSize:'12px', color:'var(--ink-64748b)', marginTop:'3px' }}>{review.review_type}{review.cycle_name ? ` · ${review.cycle_name}` : ''} · by {review.reviewer_first} {review.reviewer_last}</div>
           </div>
           <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
         </div>
         <div style={{ padding:'20px 24px', display:'grid', gap:'14px' }}>
           <div style={{ display:'flex', alignItems:'center', gap:'10px' }}><strong style={{ fontSize:'13px' }}>Overall</strong><Stars value={review.overall_rating} size={16} /></div>
           {review.competencies?.length > 0 && (
-            <div style={{ display:'grid', gap:'6px', background:'#f8fafc', borderRadius:'8px', padding:'10px 12px' }}>
+            <div style={{ display:'grid', gap:'6px', background:'var(--bg-f8fafc)', borderRadius:'8px', padding:'10px 12px' }}>
               {review.competencies.map(c => (
                 <div key={c.name} style={{ display:'flex', justifyContent:'space-between', fontSize:'13px' }}><span>{c.name}</span><Stars value={c.rating} /></div>
               ))}
@@ -243,9 +244,9 @@ function ViewReviewModal({ review, onClose }) {
           {block('Strengths', review.strengths)}
           {block('Areas to improve', review.improvements)}
           {block('Comments', review.comments)}
-          <div style={{ padding:'10px 12px', borderRadius:'8px', fontSize:'13px', background: review.employee_acknowledged_at ? '#ecfdf5' : '#fffbeb', color: review.employee_acknowledged_at ? '#047857' : '#b45309' }}>
+          <div style={{ padding:'10px 12px', borderRadius:'8px', fontSize:'13px', background: review.employee_acknowledged_at ? 'var(--bg-ecfdf5)' : 'var(--bg-fffbeb)', color: review.employee_acknowledged_at ? 'var(--ink-047857)' : 'var(--ink-b45309)' }}>
             {review.employee_acknowledged_at
-              ? <>Employee acknowledged this review.{review.employee_comment && <div style={{ color:'#334155', marginTop:'4px' }}>Their reply: "{review.employee_comment}"</div>}</>
+              ? <>Employee acknowledged this review.{review.employee_comment && <div style={{ color:'var(--ink-334155)', marginTop:'4px' }}>Their reply: "{review.employee_comment}"</div>}</>
               : 'Sent to the employee. Not acknowledged yet.'}
           </div>
         </div>
@@ -254,13 +255,13 @@ function ViewReviewModal({ review, onClose }) {
   );
 }
 
-const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return toYmd(d); };
 
 function StartPipModal({ employees, onSave, onClose }) {
   const [form, setForm] = useState({ user_id: '', reason: '', expectations: '', review_date: inDays(30) });
   const [saving, setSaving] = useState(false);
   const s = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px', outline:'none' };
   const lab = { fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' };
   const submit = async () => {
     if (!form.user_id || !form.expectations.trim() || !form.review_date) { alert('Choose the employee, say what needs to improve, and pick a review date'); return; }
@@ -269,11 +270,11 @@ function StartPipModal({ employees, onSave, onClose }) {
   };
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'520px', maxHeight:'92vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'520px', maxHeight:'92vh', overflowY:'auto', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <div>
             <h3 style={{ margin:0 }}>Start Improvement Plan (PIP)</h3>
-            <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>The employee is informed. You are reminded on the review date.</div>
+            <div style={{ fontSize:'12px', color:'var(--ink-64748b)', marginTop:'3px' }}>The employee is informed. You are reminded on the review date.</div>
           </div>
           <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={20} /></button>
         </div>
@@ -291,14 +292,14 @@ function StartPipModal({ employees, onSave, onClose }) {
               {[30, 60, 90].map(n => (
                 <button key={n} type="button" onClick={() => s('review_date', inDays(n))}
                   style={{ padding:'7px 12px', borderRadius:'6px', fontSize:'12px', cursor:'pointer', fontWeight:600,
-                    border: form.review_date === inDays(n) ? '1px solid #2563eb' : '1px solid #d1d5db',
-                    background: form.review_date === inDays(n) ? '#eff6ff' : '#fff', color: form.review_date === inDays(n) ? '#2563eb' : '#334155' }}>{n} days</button>
+                    border: form.review_date === inDays(n) ? '1px solid #2563eb' : '1px solid var(--line-d1d5db)',
+                    background: form.review_date === inDays(n) ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)', color: form.review_date === inDays(n) ? 'var(--ink-2563eb)' : 'var(--ink-334155)' }}>{n} days</button>
               ))}
               <input type="date" style={{ ...is, width:'auto' }} value={form.review_date} onChange={e => s('review_date', e.target.value)} />
             </div></div>
         </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
           <button onClick={submit} disabled={saving} style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Starting…' : 'Start PIP'}</button>
         </div>
@@ -310,13 +311,13 @@ function StartPipModal({ employees, onSave, onClose }) {
 function SeparateModal({ pip, onSave, onClose }) {
   const [form, setForm] = useState({ last_working_date: inDays(30), note: '' });
   const [saving, setSaving] = useState(false);
-  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid #d1d5db', borderRadius:'6px', fontSize:'13px', outline:'none' };
+  const is = { width:'100%', boxSizing:'border-box', padding:'9px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', fontSize:'13px', outline:'none' };
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={onClose}>
-      <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'460px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding:'20px 24px', borderBottom:'1px solid #e5e7eb' }}>
+      <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'460px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid var(--line-e5e7eb)' }}>
           <h3 style={{ margin:0 }}>Start separation: {pip.first_name} {pip.last_name}</h3>
-          <div style={{ fontSize:'12px', color:'#64748b', marginTop:'3px' }}>Closes the PIP and opens their exit checklist in Separation &amp; Offboarding.</div>
+          <div style={{ fontSize:'12px', color:'var(--ink-64748b)', marginTop:'3px' }}>Closes the PIP and opens their exit checklist in Separation &amp; Offboarding.</div>
         </div>
         <div style={{ padding:'20px 24px', display:'grid', gap:'14px' }}>
           <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Last working day *</label>
@@ -324,8 +325,8 @@ function SeparateModal({ pip, onSave, onClose }) {
           <div><label style={{ fontSize:'13px', fontWeight:600, display:'block', marginBottom:'5px' }}>Note (for HR records)</label>
             <textarea style={{ ...is, resize:'vertical' }} rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} /></div>
         </div>
-        <div style={{ padding:'16px 24px', borderTop:'1px solid #e5e7eb', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+        <div style={{ padding:'16px 24px', borderTop:'1px solid var(--line-e5e7eb)', display:'flex', justifyContent:'flex-end', gap:'12px' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
           <button disabled={saving || !form.last_working_date} onClick={async () => { setSaving(true); try { await onSave(form); } finally { setSaving(false); } }}
             style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontWeight:600, opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Starting…' : 'Start separation'}</button>
@@ -436,7 +437,7 @@ const Performance = () => {
     } catch (err) { showToast('Failed to update goal', 'error'); }
   };
 
-  const fmtDate = (d) => { try { return d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'; } catch { return d || '—'; } };
+  const fmtDate = (d) => { try { return d ? formatDay(d) : '—'; } catch { return d || '—'; } };
 
 
   return (
@@ -450,9 +451,9 @@ const Performance = () => {
       {showCreateGoal && <CreateGoalModal employees={employees} cycles={cycles} onSave={handleCreateGoal} onClose={() => setShowCreateGoal(false)} />}
 
       {/* Header */}
-      <div className="perf-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'12px' }}>
+      <div className="perf-header" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:'12px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
-          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'5px', padding:'6px 12px', fontSize:'13px', borderRadius:'6px', border:'1px solid #cbd5e1', background:'#fff', cursor:'pointer' }}>
+          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'5px', padding:'6px 12px', fontSize:'13px', borderRadius:'6px', border:'1px solid var(--line-cbd5e1)', background:'var(--bg-ffffff)', cursor:'pointer' }}>
             <ArrowLeft size={14} /> Back
           </button>
           <h1 className="perf-title" style={{ margin:0 }}>Performance Management</h1>
@@ -463,7 +464,7 @@ const Performance = () => {
             <Star size={14} /> Give Review
           </button>
           <button onClick={() => setShowCreateGoal(true)}
-            style={{ padding:'8px 16px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
+            style={{ padding:'8px 16px', border:'1px solid var(--line-e2e8f0)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
             <Plus size={14} /> Set Goal
           </button>
           <button onClick={() => setShowCreateCycle(true)}
@@ -479,12 +480,12 @@ const Performance = () => {
       ) : (
         <>
           {/* Tabs */}
-          <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid #e5e7eb', paddingBottom:'12px', marginTop:'24px' }}>
+          <div style={{ display:'flex', gap:'4px', marginBottom:'20px', borderBottom:'1px solid var(--line-e5e7eb)', paddingBottom:'12px', marginTop:'24px' }}>
             {['reviews', 'goals', 'pip', 'cycles'].map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 style={{ padding:'8px 18px', border:'none', borderRadius:'6px', cursor:'pointer', fontSize:'13px', fontWeight:600,
                   background: activeTab === tab ? '#2563eb' : 'transparent',
-                  color: activeTab === tab ? '#fff' : '#64748b' }}>
+                  color: activeTab === tab ? '#fff' : 'var(--ink-64748b)' }}>
                 {tab === 'cycles' ? `Review Cycles${Number(stats?.cycles) ? ` (${stats.cycles} active)` : ''}`
                   : tab === 'goals' ? `Goals${Number(stats?.goals?.total) ? ` (${Number(stats.goals.completed) || 0}/${stats.goals.total} done)` : ''}`
                   : tab === 'pip' ? `PIP${pips.filter(p => p.status === 'Active').length ? ` (${pips.filter(p => p.status === 'Active').length})` : ''}`
@@ -495,12 +496,12 @@ const Performance = () => {
 
           {/* Cycles Tab */}
           {activeTab === 'cycles' && (
-            <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
+            <div style={{ background:'var(--bg-ffffff)', border:'1px solid var(--line-e5e7eb)', borderRadius:'12px', overflowX:'auto' }}>
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                 <thead>
-                  <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
+                  <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
                     {['Cycle Name', 'Type', 'Period', 'Reviews', 'Completed', 'Status'].map(h => (
-                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
+                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -508,16 +509,16 @@ const Performance = () => {
                   {cycles.length === 0 ? (
                     <tr><td colSpan="6" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No review cycles yet. Click "New Cycle" to create one.</td></tr>
                   ) : cycles.map(c => (
-                    <tr key={c.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
-                      <td style={{ padding:'12px 16px', fontWeight:600, color:'#0f172a' }}>{c.name}</td>
-                      <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'#f1f5f9', borderRadius:'4px', fontSize:'12px' }}>{c.cycle_type}</span></td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(c.start_date)} – {fmtDate(c.end_date)}</td>
+                    <tr key={c.id} style={{ borderBottom:'1px solid var(--line-f3f4f6)' }}>
+                      <td style={{ padding:'12px 16px', fontWeight:600, color:'var(--ink-0f172a)' }}>{c.name}</td>
+                      <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'var(--bg-f1f5f9)', borderRadius:'4px', fontSize:'12px' }}>{c.cycle_type}</span></td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{fmtDate(c.start_date)} – {fmtDate(c.end_date)}</td>
                       <td style={{ padding:'12px 16px', textAlign:'center' }}>{c.review_count || 0}</td>
                       <td style={{ padding:'12px 16px', textAlign:'center' }}>{c.completed_count || 0}</td>
                       <td style={{ padding:'12px 16px' }}>
                         <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
-                          background: c.status === 'Active' ? '#dcfce7' : '#f1f5f9',
-                          color: c.status === 'Active' ? '#059669' : '#6b7280' }}>{c.status}</span>
+                          background: c.status === 'Active' ? 'var(--bg-dcfce7)' : 'var(--bg-f1f5f9)',
+                          color: c.status === 'Active' ? 'var(--ink-059669)' : 'var(--ink-6b7280)' }}>{c.status}</span>
                       </td>
                     </tr>
                   ))}
@@ -528,12 +529,12 @@ const Performance = () => {
 
           {/* Goals Tab */}
           {activeTab === 'goals' && (
-            <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
+            <div style={{ background:'var(--bg-ffffff)', border:'1px solid var(--line-e5e7eb)', borderRadius:'12px', overflowX:'auto' }}>
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                 <thead>
-                  <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
+                  <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
                     {['Employee', 'Goal', 'Target', 'Progress', 'Due Date', 'Status', 'Update'].map(h => (
-                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
+                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -541,28 +542,28 @@ const Performance = () => {
                   {goals.length === 0 ? (
                     <tr><td colSpan="7" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No goals set yet. Click "Set Goal" to assign goals to employees.</td></tr>
                   ) : goals.map(g => (
-                    <tr key={g.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
+                    <tr key={g.id} style={{ borderBottom:'1px solid var(--line-f3f4f6)' }}>
                       <td style={{ padding:'12px 16px' }}>
-                        <div style={{ fontWeight:600, color:'#0f172a' }}>{g.first_name} {g.last_name}</div>
+                        <div style={{ fontWeight:600, color:'var(--ink-0f172a)' }}>{g.first_name} {g.last_name}</div>
                         <div style={{ fontSize:'11px', color:'#94a3b8' }}>{g.department_name || ''}</div>
                       </td>
-                      <td style={{ padding:'12px 16px', fontWeight:500, color:'#0f172a' }}>{g.title}</td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{g.target_value ? `${g.target_value} ${g.unit || ''}` : '—'}</td>
+                      <td style={{ padding:'12px 16px', fontWeight:500, color:'var(--ink-0f172a)' }}>{g.title}</td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{g.target_value ? `${g.target_value} ${g.unit || ''}` : '—'}</td>
                       <td style={{ padding:'12px 16px', minWidth:'120px' }}>
                         <div style={{ display:'flex', alignItems:'center', gap:'8px' }}>
-                          <div style={{ flex:1, height:'6px', background:'#e5e7eb', borderRadius:'4px', overflow:'hidden' }}>
+                          <div style={{ flex:1, height:'6px', background:'var(--bg-e5e7eb)', borderRadius:'4px', overflow:'hidden' }}>
                             <div style={{ height:'100%', width:`${g.progress || 0}%`,
                               background: g.progress >= 100 ? '#059669' : g.progress > 50 ? '#f59e0b' : '#2563eb',
                               borderRadius:'4px' }} />
                           </div>
-                          <span style={{ fontSize:'12px', color:'#64748b', minWidth:'32px' }}>{g.progress || 0}%</span>
+                          <span style={{ fontSize:'12px', color:'var(--ink-64748b)', minWidth:'32px' }}>{g.progress || 0}%</span>
                         </div>
                       </td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(g.due_date)}</td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{fmtDate(g.due_date)}</td>
                       <td style={{ padding:'12px 16px' }}>
                         <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
-                          background: g.status === 'Completed' ? '#dcfce7' : g.status === 'Active' ? '#eff6ff' : '#f1f5f9',
-                          color: g.status === 'Completed' ? '#059669' : g.status === 'Active' ? '#2563eb' : '#6b7280' }}>{g.status}</span>
+                          background: g.status === 'Completed' ? 'var(--bg-dcfce7)' : g.status === 'Active' ? 'var(--bg-eff6ff)' : 'var(--bg-f1f5f9)',
+                          color: g.status === 'Completed' ? 'var(--ink-059669)' : g.status === 'Active' ? 'var(--ink-2563eb)' : 'var(--ink-6b7280)' }}>{g.status}</span>
                       </td>
                       <td style={{ padding:'12px 16px' }}>
                         <input type="range" min={0} max={100} value={g.progress || 0}
@@ -580,17 +581,17 @@ const Performance = () => {
           {activeTab === 'pip' && (
             <div style={{ display:'grid', gap:'12px' }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'12px', flexWrap:'wrap' }}>
-                <div style={{ fontSize:'13px', color:'#64748b' }}>Start a PIP, review it on the date set, then close it as improved or start separation.</div>
+                <div style={{ fontSize:'13px', color:'var(--ink-64748b)' }}>Start a PIP, review it on the date set, then close it as improved or start separation.</div>
                 <button onClick={() => setShowStartPip(true)} style={{ padding:'8px 16px', border:'none', borderRadius:'8px', background:'#dc2626', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600, display:'flex', alignItems:'center', gap:'6px' }}>
                   <Plus size={14} /> Start PIP
                 </button>
               </div>
-              <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
+              <div style={{ background:'var(--bg-ffffff)', border:'1px solid var(--line-e5e7eb)', borderRadius:'12px', overflowX:'auto' }}>
                 <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                   <thead>
-                    <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
+                    <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
                       {['Employee', 'What must improve', 'Started', 'Review on', 'Status', ''].map(h => (
-                        <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
+                        <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600 }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -600,28 +601,28 @@ const Performance = () => {
                     ) : pips.map(p => {
                       const overdue = p.status === 'Active' && new Date(p.review_date) <= new Date();
                       return (
-                        <tr key={p.id} style={{ borderBottom:'1px solid #f3f4f6', verticalAlign:'top' }}>
+                        <tr key={p.id} style={{ borderBottom:'1px solid var(--line-f3f4f6)', verticalAlign:'top' }}>
                           <td style={{ padding:'12px 16px' }}>
-                            <div style={{ fontWeight:600, color:'#0f172a' }}>{p.first_name} {p.last_name}</div>
+                            <div style={{ fontWeight:600, color:'var(--ink-0f172a)' }}>{p.first_name} {p.last_name}</div>
                             <div style={{ fontSize:'11px', color:'#94a3b8' }}>{p.employee_code}{p.department_name ? ` · ${p.department_name}` : ''}</div>
                           </td>
-                          <td style={{ padding:'12px 16px', color:'#334155', maxWidth:'360px', whiteSpace:'pre-wrap' }}>{p.expectations}</td>
-                          <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(p.start_date)}</td>
-                          <td style={{ padding:'12px 16px', color: overdue ? '#dc2626' : '#64748b', fontWeight: overdue ? 700 : 400 }}>{fmtDate(p.review_date)}{overdue ? ' · due' : ''}</td>
+                          <td style={{ padding:'12px 16px', color:'var(--ink-334155)', maxWidth:'360px', whiteSpace:'pre-wrap' }}>{p.expectations}</td>
+                          <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{fmtDate(p.start_date)}</td>
+                          <td style={{ padding:'12px 16px', color: overdue ? 'var(--ink-dc2626)' : 'var(--ink-64748b)', fontWeight: overdue ? 700 : 400 }}>{fmtDate(p.review_date)}{overdue ? ' · due' : ''}</td>
                           <td style={{ padding:'12px 16px' }}>
                             <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
-                              background: p.status === 'Active' ? '#fef3c7' : p.status === 'Improved' ? '#dcfce7' : '#fee2e2',
-                              color: p.status === 'Active' ? '#b45309' : p.status === 'Improved' ? '#059669' : '#b91c1c' }}>
+                              background: p.status === 'Active' ? 'var(--bg-fef3c7)' : p.status === 'Improved' ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)',
+                              color: p.status === 'Active' ? 'var(--ink-b45309)' : p.status === 'Improved' ? 'var(--ink-059669)' : 'var(--ink-b91c1c)' }}>
                               {p.status === 'Separated' ? 'Moved to separation' : p.status}</span>
                           </td>
                           <td style={{ padding:'12px 16px', textAlign:'right', whiteSpace:'nowrap' }}>
                             {p.status === 'Active' ? (
                               <div style={{ display:'inline-flex', gap:'6px' }}>
-                                <button onClick={() => handleClosePip(p, 'improved')} style={{ padding:'5px 10px', border:'1px solid #86efac', borderRadius:'6px', background:'#f0fdf4', color:'#047857', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Improved</button>
-                                <button onClick={() => setSeparating(p)} style={{ padding:'5px 10px', border:'1px solid #fca5a5', borderRadius:'6px', background:'#fef2f2', color:'#b91c1c', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Start separation</button>
+                                <button onClick={() => handleClosePip(p, 'improved')} style={{ padding:'5px 10px', border:'1px solid #86efac', borderRadius:'6px', background:'var(--bg-f0fdf4)', color:'var(--ink-047857)', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Improved</button>
+                                <button onClick={() => setSeparating(p)} style={{ padding:'5px 10px', border:'1px solid var(--line-fca5a5)', borderRadius:'6px', background:'var(--bg-fef2f2)', color:'var(--ink-b91c1c)', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Start separation</button>
                               </div>
                             ) : p.status === 'Separated' ? (
-                              <button onClick={() => navigate('/app/offboarding')} style={{ padding:'5px 10px', border:'1px solid #d1d5db', borderRadius:'6px', background:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Open offboarding</button>
+                              <button onClick={() => navigate('/app/offboarding')} style={{ padding:'5px 10px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', background:'var(--bg-ffffff)', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Open offboarding</button>
                             ) : null}
                           </td>
                         </tr>
@@ -635,12 +636,12 @@ const Performance = () => {
 
           {/* Reviews Tab */}
           {activeTab === 'reviews' && (
-            <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', overflow:'hidden' }}>
+            <div style={{ background:'var(--bg-ffffff)', border:'1px solid var(--line-e5e7eb)', borderRadius:'12px', overflowX:'auto' }}>
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                 <thead>
-                  <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
+                  <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
                     {['Employee', 'Reviewer', 'Cycle', 'Type', 'Date', 'Rating', 'Status', ''].map(h => (
-                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>
+                      <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -648,12 +649,12 @@ const Performance = () => {
                   {reviews.length === 0 ? (
                     <tr><td colSpan="8" style={{ textAlign:'center', padding:'48px', color:'#9ca3af' }}>No performance reviews yet. Click "Give Review" to write one.</td></tr>
                   ) : reviews.map(r => (
-                    <tr key={r.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
-                      <td style={{ padding:'12px 16px', fontWeight:600, color:'#0f172a' }}>{r.employee_first} {r.employee_last}</td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{r.reviewer_first} {r.reviewer_last}</td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{r.cycle_name || '—'}</td>
-                      <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'#f1f5f9', borderRadius:'4px', fontSize:'12px' }}>{r.review_type}</span></td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{fmtDate(r.submitted_at || r.due_date)}</td>
+                    <tr key={r.id} style={{ borderBottom:'1px solid var(--line-f3f4f6)' }}>
+                      <td style={{ padding:'12px 16px', fontWeight:600, color:'var(--ink-0f172a)' }}>{r.employee_first} {r.employee_last}</td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{r.reviewer_first} {r.reviewer_last}</td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{r.cycle_name || '—'}</td>
+                      <td style={{ padding:'12px 16px' }}><span style={{ padding:'3px 8px', background:'var(--bg-f1f5f9)', borderRadius:'4px', fontSize:'12px' }}>{r.review_type}</span></td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{fmtDate(r.submitted_at || r.due_date)}</td>
                       <td style={{ padding:'12px 16px' }}>
                         {r.overall_rating ? (
                           <div style={{ display:'flex', alignItems:'center', gap:'4px' }}>
@@ -664,12 +665,12 @@ const Performance = () => {
                       </td>
                       <td style={{ padding:'12px 16px' }}>
                         <span style={{ padding:'4px 10px', borderRadius:'20px', fontSize:'12px', fontWeight:600,
-                          background: r.status === 'Completed' ? '#dcfce7' : '#fef3c7',
-                          color: r.status === 'Completed' ? '#059669' : '#d97706' }}>{r.status === 'Completed' ? (r.employee_acknowledged_at ? 'Acknowledged' : 'Sent') : r.status}</span>
+                          background: r.status === 'Completed' ? 'var(--bg-dcfce7)' : 'var(--bg-fef3c7)',
+                          color: r.status === 'Completed' ? 'var(--ink-059669)' : 'var(--ink-d97706)' }}>{r.status === 'Completed' ? (r.employee_acknowledged_at ? 'Acknowledged' : 'Sent') : r.status}</span>
                       </td>
                       <td style={{ padding:'12px 16px', textAlign:'right' }}>
                         {r.status === 'Completed' ? (
-                          <button onClick={() => setViewing(r)} style={{ padding:'5px 12px', border:'1px solid #d1d5db', borderRadius:'6px', background:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>View</button>
+                          <button onClick={() => setViewing(r)} style={{ padding:'5px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'6px', background:'var(--bg-ffffff)', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>View</button>
                         ) : (
                           <button onClick={() => setReviewing(r)} style={{ padding:'5px 12px', border:'none', borderRadius:'6px', background:'#2563eb', color:'#fff', cursor:'pointer', fontSize:'12px', fontWeight:600 }}>Write review</button>
                         )}

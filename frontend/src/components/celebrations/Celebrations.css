@@ -1,0 +1,34 @@
+.cel { --c-surface: #fff; --c-line: #e6e8ec; --c-ink: #0f1729; --c-ink-2: #4b5565; --c-accent: #1f4fd8; --c-soft: #eef3ff;
+  display: grid; gap: 14px; margin-bottom: 20px; color: var(--c-ink); }
+[data-theme="dark"] .cel { --c-surface: #171a21; --c-line: #2a2f3a; --c-ink: #eef1f6; --c-ink-2: #b4bccb; --c-accent: #7aa2ff; --c-soft: #1d2740; }
+.cel h2, .cel h3, .cel p { margin: 0; }
+.cel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; }
+.cel-head h2 { font-size: 16px; font-weight: 700; }
+.cel-head time { font-size: 13px; font-weight: 500; color: var(--c-ink-2); }
+.cel-wish, .cel-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 14px; }
+.cel-wish { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 18px; background: var(--c-soft); }
+.cel-wish .cel-face { width: 48px; height: 48px; font-size: 16px; }
+.cel-wish-main { flex: 1 1 200px; min-width: 0; }
+.cel-wish h3 { font-size: 17px; margin: 3px 0 2px; }
+.cel-wish p { font-size: 13.5px; color: var(--c-ink-2); }
+.cel-kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c-accent); }
+.cel-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px 28px; padding: 18px; }
+.cel-card > div { min-width: 0; }
+.cel-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
+.cel-title svg { color: var(--c-accent); }
+.cel-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.cel-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--c-line); }
+.cel-list li:last-child { border-bottom: 0; }
+.cel-row { flex: 1; min-width: 0; display: grid; font-size: 13px; }
+.cel-row b { font-weight: 600; overflow-wrap: anywhere; }
+.cel-row small { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--c-ink-2); }
+.cel-text { overflow-wrap: anywhere; }
+.cel-when, .cel-years { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--c-ink-2); }
+.cel-years { color: var(--c-accent); }
+.cel-face { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
+  background: var(--c-soft); color: var(--c-accent); font-size: 12px; font-weight: 700; }
+.cel-wish .cel-face { background: var(--c-surface); }
+.cel-empty { padding-top: 10px; font-size: 13px; color: var(--c-ink-2); }
+.cel-btn { padding: 9px 14px; border: 0; border-radius: 9px; background: #1f4fd8; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cel-link { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--c-accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+.cel-btn:focus-visible, .cel-link:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }

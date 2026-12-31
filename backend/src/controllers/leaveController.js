@@ -118,6 +118,7 @@ exports.createLeaveType = async (req, res, next) => {
   try {
     const { name, description, colorCode, isPaid, requiresAttachment, yearlyAllowance, maxCarryForward, requireAttachmentAfterDays } = req.body;
     const organizationId = req.user.organization_id;
+    if (!String(name || '').trim()) return res.status(400).json({ success: false, message: 'Leave type name is required' });
     
     const connection = await db.getConnection();
     try {

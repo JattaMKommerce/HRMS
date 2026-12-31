@@ -68,6 +68,16 @@ export const getFileUrl = (filePath) => {
 
 export const getBaseUrl = getApiBaseUrl;
 
+// One refresh at a time: several requests can find the session expired together.
+let refreshing = null;
+const refreshAccessToken = (refreshToken) => {
+  if (!refreshing) {
+    refreshing = axios.post(`${getBaseUrl()}/auth/refresh`, { refreshToken }, { timeout: 30000 })
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+};
+
 const api = axios.create({
   baseURL: getApiBaseUrl(),
   timeout: 15000,
@@ -114,7 +124,7 @@ api.interceptors.response.use(
            throw new Error('No refresh token available');
         }
 
-        const res = await axios.post(`${getBaseUrl()}/auth/refresh`, { refreshToken });
+        const res = await refreshAccessToken(refreshToken);
         
         if (res.data?.success) {
           const newAccessToken = res.data.data.accessToken;
@@ -124,6 +134,9 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshError) {
+        // A weak connection or a restarting server is not a sign-out: keep the person signed in.
+        const refused = refreshError.response ? [400, 401, 403].includes(refreshError.response.status) : !refreshError.isAxiosError;
+        if (!refused) return Promise.reject(refreshError);
         // If refresh fails, clear tokens, set session expired notification, and redirect to login if not already there
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');

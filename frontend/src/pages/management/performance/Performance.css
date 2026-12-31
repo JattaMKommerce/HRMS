@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 24px;
   padding: 24px;
-  background-color: #f8fafc;
+  background-color: var(--bg-f8fafc);
   min-height: 100vh;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
@@ -17,16 +17,17 @@
 .perf-title {
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   margin: 0 0 4px 0;
 }
 .perf-subtitle {
   font-size: 14px;
-  color: #64748b;
+  color: var(--ink-64748b);
   margin: 0;
 }
 .perf-header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
 }
@@ -35,11 +36,11 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 8px;
   font-size: 14px;
-  color: #334155;
+  color: var(--ink-334155);
   cursor: pointer;
 }
 .perf-export-btn {
@@ -47,9 +48,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #fff;
-  border: 1px solid #fca5a5;
-  color: #ef4444;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-fca5a5);
+  color: var(--ink-ef4444);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
@@ -57,7 +58,7 @@
   transition: all 0.2s;
 }
 .perf-export-btn:hover {
-  background: #fef2f2;
+  background: var(--bg-fef2f2);
 }
 
 /* KPI Cards */
@@ -67,10 +68,10 @@
   gap: 16px;
 }
 .perf-kpi-card {
-  background: #fff;
+  background: var(--bg-ffffff);
   padding: 20px;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line-e2e8f0);
   box-shadow: 0 1px 3px rgba(0,0,0,0.02);
   display: flex;
   flex-direction: column;
@@ -91,14 +92,14 @@
 }
 .perf-kpi-label {
   font-size: 13px;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   font-weight: 600;
   margin-bottom: 4px;
 }
 .perf-kpi-value {
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   line-height: 1;
 }
 .perf-kpi-bottom {
@@ -107,14 +108,14 @@
   gap: 8px;
   font-size: 12px;
 }
-.perf-kpi-desc { color: #64748b; }
-.perf-kpi-vs { color: #64748b; font-size: 11px; }
+.perf-kpi-desc { color: var(--ink-64748b); }
+.perf-kpi-vs { color: var(--ink-64748b); font-size: 11px; }
 .perf-kpi-trend {
   display: flex;
   align-items: center;
   gap: 4px;
   font-weight: 600;
-  background: #f1f5f9;
+  background: var(--bg-f1f5f9);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -137,9 +138,9 @@
 }
 
 .perf-panel {
-  background: #fff;
+  background: var(--bg-ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line-e2e8f0);
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.02);
 }
@@ -153,24 +154,24 @@
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 .perf-link {
   font-size: 13px;
-  color: #ef4444;
+  color: var(--ink-ef4444);
   text-decoration: none;
   font-weight: 500;
 }
 
 /* Utilities */
-.bg-purple { background: #ede9fe; }
-.bg-green { background: #d1fae5; }
-.bg-blue { background: #dbeafe; }
-.bg-orange { background: #ffedd5; }
-.bg-red { background: #fee2e2; }
+.bg-purple { background: var(--bg-ede9fe); }
+.bg-green { background: var(--bg-d1fae5); }
+.bg-blue { background: var(--bg-dbeafe); }
+.bg-orange { background: var(--bg-ffedd5); }
+.bg-red { background: var(--bg-fee2e2); }
 
-.text-green { color: #10b981; }
-.text-red { color: #ef4444; }
+.text-green { color: var(--ink-10b981); }
+.text-red { color: var(--ink-ef4444); }
 
 /* Table */
 .perf-table {
@@ -182,15 +183,15 @@
   padding: 12px 0;
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--ink-64748b);
+  border-bottom: 1px solid var(--line-e2e8f0);
 }
 .perf-table td {
   padding: 16px 0;
   font-size: 13px;
-  color: #0f172a;
+  color: var(--ink-0f172a);
   font-weight: 500;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-f1f5f9);
 }
 .perf-dept-cell {
   display: flex;
@@ -217,7 +218,7 @@
 .perf-comp-bar-bg {
   flex: 1;
   height: 6px;
-  background: #f1f5f9;
+  background: var(--bg-f1f5f9);
   border-radius: 3px;
 }
 .perf-comp-bar-fill {
@@ -261,11 +262,11 @@
 .perf-donut-val {
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 .perf-donut-lbl {
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-64748b);
 }
 .perf-legend-right {
   display: flex;
@@ -277,11 +278,11 @@
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #475569;
+  color: var(--ink-475569);
 }
 .perf-legend-item strong {
   margin-left: auto;
-  color: #64748b;
+  color: var(--ink-64748b);
   font-weight: 500;
 }
 .dot {
@@ -314,7 +315,7 @@
   flex: 1;
   display: flex;
   justify-content: space-around;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line-e2e8f0);
   padding-bottom: 8px;
   position: relative;
 }
@@ -345,7 +346,7 @@
   position: absolute;
   bottom: -24px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-64748b);
   white-space: nowrap;
 }
 
@@ -356,7 +357,7 @@
   gap: 16px;
 }
 .perf-insight-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -375,16 +376,16 @@
   margin: 0 0 8px 0;
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 .perf-insight-content p {
   margin: 0;
   font-size: 13px;
-  color: #475569;
+  color: var(--ink-475569);
   line-height: 1.5;
 }
 .perf-insight-content strong {
-  color: #0f172a;
+  color: var(--ink-0f172a);
   font-weight: 600;
 }
 
@@ -399,7 +400,7 @@
   justify-content: space-between;
   align-items: center;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-f1f5f9);
 }
 .perf-upcoming-item:last-child {
   border-bottom: none;
@@ -424,12 +425,12 @@
   margin: 0 0 4px 0;
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 .perf-upcoming-left p {
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--ink-64748b);
 }
 .perf-upcoming-right {
   display: flex;
@@ -439,9 +440,9 @@
 .perf-upcoming-right strong {
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink-0f172a);
 }
 .perf-upcoming-right span {
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-64748b);
 }

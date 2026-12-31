@@ -15,6 +15,14 @@ async function mustChangePassword(userId) {
   }
 }
 
+/** Tolerates surrounding spaces and a mobile keyboard capitalising the first letter. */
+async function passwordMatches(password, hash) {
+  if (!hash) return false;
+  const clean = String(password || '').trim();
+  for (const attempt of new Set([clean, password, clean.toLowerCase()])) if (await bcrypt.compare(attempt, hash)) return true;
+  return false;
+}
+
 class AuthService {
   async login(identifier, password, ipAddress, userAgent) {
     const cleanId = (identifier || '').trim();
@@ -35,35 +43,15 @@ class AuthService {
     if (emailUsers.length > 0) {
       users = emailUsers;
     } else {
-      // Lookup employee by employee_code or email
-      const [empMatch] = await db.execute(
-        `SELECT user_id, email, employee_code FROM employees 
-         WHERE employee_code = ? OR UPPER(employee_code) = UPPER(?) OR email = ? OR LOWER(email) = LOWER(?)
-         LIMIT 1`,
-        [cleanId, cleanId, cleanId, cleanId]
+      // Two companies can use the same Employee ID, so take everyone it matches; the password decides below
+      [users] = await db.execute(
+        `SELECT DISTINCT u.id, u.organization_id, u.email, u.password_hash, u.first_name, u.last_name, u.status
+           FROM employees e
+           JOIN users u ON u.id = e.user_id OR (e.user_id IS NULL AND LOWER(u.email) = LOWER(e.email))
+          WHERE (e.employee_code = ? OR LOWER(e.email) = LOWER(?)) AND e.deleted_at IS NULL
+          LIMIT 20`,
+        [cleanId, cleanId]
       );
-
-      if (empMatch.length > 0) {
-        if (empMatch[0].user_id) {
-          const [userById] = await db.execute(
-            `SELECT id, organization_id, email, password_hash, first_name, last_name, status 
-             FROM users 
-             WHERE id = ? 
-             LIMIT 1`,
-            [empMatch[0].user_id]
-          );
-          users = userById;
-        } else if (empMatch[0].email) {
-          const [userByEmpEmail] = await db.execute(
-            `SELECT id, organization_id, email, password_hash, first_name, last_name, status 
-             FROM users 
-             WHERE email = ? OR LOWER(email) = LOWER(?) 
-             LIMIT 1`,
-            [empMatch[0].email, empMatch[0].email]
-          );
-          users = userByEmpEmail;
-        }
-      }
     }
 
     if (users.length === 0) {
@@ -84,24 +72,14 @@ class AuthService {
       throw new Error('Invalid email, employee ID, or password');
     }
 
-    const user = users[0];
-
-    // Compare password (tolerates surrounding spaces and a mobile keyboard capitalising the first letter)
-    const cleanPassword = (password || '').trim();
-    let isMatch = false;
-    if (user.password_hash) {
-      isMatch = await bcrypt.compare(cleanPassword, user.password_hash);
-      if (!isMatch && cleanPassword !== password) {
-        isMatch = await bcrypt.compare(password, user.password_hash);
-      }
-      if (!isMatch && cleanPassword.toLowerCase() !== cleanPassword) {
-        isMatch = await bcrypt.compare(cleanPassword.toLowerCase(), user.password_hash);
-      }
-    }
-    if (!isMatch) {
-      this.safeLogLogin(user.id, ipAddress, userAgent, 'failed');
+    const matches = [];
+    for (const u of users) if (await passwordMatches(password, u.password_hash)) matches.push(u);
+    if (matches.length === 0) {
+      if (users.length === 1) this.safeLogLogin(users[0].id, ipAddress, userAgent, 'failed');
       throw new Error('Invalid email or password');
     }
+    if (matches.length > 1) throw new Error('This Employee ID is used in more than one company. Please sign in with your email address.');
+    const user = matches[0];
 
     await this.assertCanSignIn(user, ipAddress, userAgent);
     return this.createSession(user, ipAddress, userAgent);
@@ -456,7 +434,7 @@ class AuthService {
        LEFT JOIN employees e ON (e.user_id = u.id OR (e.email = u.email AND e.organization_id = u.organization_id))
        LEFT JOIN organizations o ON u.organization_id = o.id
        WHERE u.email = ? OR LOWER(u.email) = LOWER(?) OR e.employee_code = ? OR UPPER(e.employee_code) = UPPER(?)
-       LIMIT 1`,
+       LIMIT 20`,
       [cleanId, cleanId, cleanId, cleanId]
     );
 
@@ -464,14 +442,15 @@ class AuthService {
       throw new Error('No employee account found matching that email or employee ID');
     }
 
-    const user = users[0];
-    const isMatch = await bcrypt.compare(cleanPass, user.password_hash);
-    if (!isMatch) {
-      throw new Error('Temporary password does not match. Please check your invitation email.');
-    }
+    const matches = new Map();
+    for (const u of users) if (!matches.has(u.id) && u.password_hash && await bcrypt.compare(cleanPass, u.password_hash)) matches.set(u.id, u);
+    if (matches.size === 0) throw new Error('Temporary password does not match. Please check your invitation email.');
+    if (matches.size > 1) throw new Error('This Employee ID is used in more than one company. Please use your email address.');
+    const [user] = matches.values();
 
     return {
       user_id: user.id,
+      organization_id: user.organization_id,
       email: user.email,
       first_name: user.first_name,
       last_name: user.last_name,
@@ -537,28 +516,8 @@ class AuthService {
         };
 
       } else if (identifier && tempPassword) {
-        const cleanId = identifier.trim();
-        const cleanPass = tempPassword.trim();
-
-        const [users] = await connection.execute(
-          `SELECT u.id, u.organization_id, u.email, u.first_name, u.last_name, u.password_hash
-           FROM users u
-           LEFT JOIN employees e ON (e.user_id = u.id OR (e.email = u.email AND e.organization_id = u.organization_id))
-           WHERE u.email = ? OR LOWER(u.email) = LOWER(?) OR e.employee_code = ? OR UPPER(e.employee_code) = UPPER(?)
-           LIMIT 1
-           FOR UPDATE`,
-          [cleanId, cleanId, cleanId, cleanId]
-        );
-
-        if (users.length === 0) {
-          throw new Error('No employee account found matching that email or employee ID');
-        }
-
-        const user = users[0];
-        const isMatch = await bcrypt.compare(cleanPass, user.password_hash);
-        if (!isMatch) {
-          throw new Error('Temporary password does not match. Please check your invitation email.');
-        }
+        const found = await this.verifyActivationCredentials(identifier, tempPassword);
+        const user = { ...found, id: found.user_id };
 
         targetUserId = user.id;
         targetOrgId = user.organization_id;

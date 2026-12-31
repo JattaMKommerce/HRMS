@@ -1,3 +1,4 @@
+import { formatDateTime, formatDay, formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { attendanceApi } from '../../services/attendanceApi';
@@ -129,8 +130,8 @@ const AttendanceRecords = () => {
     { key: 'name', label: 'Name', value: (r) => `${r.first_name || ''} ${r.last_name || ''}`.trim() },
     { key: 'department_name', label: 'Department' },
     { key: 'shift_name', label: 'Shift' },
-    { key: 'check_in_time', label: 'Check In', format: (v) => (v ? new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '') },
-    { key: 'check_out_time', label: 'Check Out', format: (v) => (v ? new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '') },
+    { key: 'check_in_time', label: 'Check In', format: (v) => (v ? formatTime(v) : '') },
+    { key: 'check_out_time', label: 'Check Out', format: (v) => (v ? formatTime(v) : '') },
     { key: 'hours', label: 'Hours Worked', value: (r) => (r.work_duration_minutes > 0 ? Number((r.work_duration_minutes / 60).toFixed(1)) : 0) },
     { key: 'late_minutes', label: 'Late (min)', value: (r) => Number(r.late_minutes) || 0 },
     { key: 'status', label: 'Status' }
@@ -162,8 +163,10 @@ const AttendanceRecords = () => {
     if (!editModal) return;
     try {
       const recDate = editModal.date ? new Date(editModal.date).toISOString().split('T')[0] : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      // Only a worked day has punch times; an absence or leave must not carry the form's default 9 to 6.
+      const worked = ['present', 'late', 'half_day', 'wfh'].includes(editForm.status);
       let duration = 0;
-      if (editForm.checkInTime && editForm.checkOutTime) {
+      if (worked && editForm.checkInTime && editForm.checkOutTime) {
         const [inH, inM] = editForm.checkInTime.split(':').map(Number);
         const [outH, outM] = editForm.checkOutTime.split(':').map(Number);
         duration = (outH * 60 + outM) - (inH * 60 + inM);
@@ -173,8 +176,8 @@ const AttendanceRecords = () => {
         employeeId: editModal.employee_id,
         date: recDate,
         status: editForm.status,
-        checkInTime: editForm.checkInTime ? `${recDate} ${editForm.checkInTime}:00` : null,
-        checkOutTime: editForm.checkOutTime ? `${recDate} ${editForm.checkOutTime}:00` : null,
+        checkInTime: worked && editForm.checkInTime ? `${recDate} ${editForm.checkInTime}:00` : null,
+        checkOutTime: worked && editForm.checkOutTime ? `${recDate} ${editForm.checkOutTime}:00` : null,
         workDurationMinutes: duration > 0 ? duration : 0
       });
 
@@ -189,7 +192,7 @@ const AttendanceRecords = () => {
     <div className="attendance-records">
       <div className="section-header">
         <h2>Attendance Records</h2>
-        <p style={{ color: '#6b7280', fontSize: '14px', marginTop: '5px' }}>
+        <p style={{ color: 'var(--ink-6b7280)', fontSize: '14px', marginTop: '5px' }}>
           This section provides a detailed daily log of all employee check-ins, check-outs, and total hours worked. Use this to audit daily attendance, verify late arrivals, and review detailed timelines for payroll or compliance.
         </p>
       </div>
@@ -203,7 +206,7 @@ const AttendanceRecords = () => {
           placeholder="Search Employee..."
           style={{ minWidth: '160px' }}
         />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#475569' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--ink-475569)' }}>
           <span>Range:</span>
           <input
             type="date"
@@ -254,7 +257,7 @@ const AttendanceRecords = () => {
           <option value="leave">On Leave</option>
         </select>
         <button type="submit" className="btn btn-primary" style={{ padding: '8px 16px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Search</button>
-        <button type="button" onClick={handleReset} style={{ padding: '8px 16px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Clear Filters</button>
+        <button type="button" onClick={handleReset} style={{ padding: '8px 16px', background: 'var(--bg-e5e7eb)', color: 'var(--ink-374151)', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Clear Filters</button>
         <ExportMenu
           title="Attendance records"
           fileName={`attendance_records_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}`}
@@ -270,7 +273,7 @@ const AttendanceRecords = () => {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ borderBottom: '2px solid #e5e7eb', background: '#f8fafc' }}>
+              <tr style={{ borderBottom: '2px solid var(--line-e5e7eb)', background: 'var(--bg-f8fafc)' }}>
                 <th onClick={() => handleSort('first_name')} style={{ padding: '12px 8px', cursor: 'pointer', userSelect: 'none' }}>
                   Employee {sortColumn === 'first_name' ? (sortDirection === 'asc' ? '▲' : '▼') : ''}
                 </th>
@@ -297,19 +300,19 @@ const AttendanceRecords = () => {
             </thead>
             <tbody>
               {sortedRecords.length > 0 ? sortedRecords.map(record => (
-                <tr key={record.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                <tr key={record.id} style={{ borderBottom: '1px solid var(--line-e5e7eb)' }}>
                   <td style={{ padding: '12px 8px' }}>
                     <strong>{record.first_name} {record.last_name}</strong>
-                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{record.employee_code}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>{record.employee_code}</div>
                   </td>
                   <td style={{ padding: '12px 8px' }}>{record.department_name || 'N/A'}</td>
                   <td style={{ padding: '12px 8px' }}>{record.shift_name || 'N/A'}</td>
-                  <td style={{ padding: '12px 8px' }}>{record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString() : '-'}</td>
-                  <td style={{ padding: '12px 8px' }}>{record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString() : '-'}</td>
+                  <td style={{ padding: '12px 8px' }}>{formatDateTime(record.check_in_time, '-')}</td>
+                  <td style={{ padding: '12px 8px' }}>{formatDateTime(record.check_out_time, '-')}</td>
                   <td style={{ padding: '12px 8px' }}>
                     <div>{record.work_duration_minutes > 0 ? (record.work_duration_minutes / 60).toFixed(1) + 'h' : '-'}</div>
                     {(record.total_punches > 1 || (record.sessions && (typeof record.sessions === 'string' ? record.sessions.includes('},{') : record.sessions.length > 1))) && (
-                      <div style={{ fontSize: '10.5px', color: '#16a34a', fontWeight: 600 }}>
+                      <div style={{ fontSize: '10.5px', color: 'var(--ink-16a34a)', fontWeight: 600 }}>
                         {record.total_punches || 2} punches
                       </div>
                     )}
@@ -319,8 +322,8 @@ const AttendanceRecords = () => {
                       padding: '4px 8px', 
                       borderRadius: '4px', 
                       fontSize: '12px',
-                      background: record.status === 'present' ? '#d1fae5' : record.status === 'absent' ? '#fee2e2' : '#fef3c7',
-                      color: record.status === 'present' ? '#065f46' : record.status === 'absent' ? '#991b1b' : '#92400e'
+                      background: record.status === 'present' ? 'var(--bg-d1fae5)' : record.status === 'absent' ? 'var(--bg-fee2e2)' : 'var(--bg-fef3c7)',
+                      color: record.status === 'present' ? 'var(--ink-065f46)' : record.status === 'absent' ? 'var(--ink-991b1b)' : 'var(--ink-92400e)'
                     }}>
                       {record.status.toUpperCase()}
                     </span>
@@ -328,7 +331,7 @@ const AttendanceRecords = () => {
                   <td style={{ padding: '12px 8px' }}>
                     <button 
                       onClick={() => handleEditClick(record)}
-                      style={{ padding: '4px 8px', background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                      style={{ padding: '4px 8px', background: 'var(--bg-e5e7eb)', color: 'var(--ink-374151)', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
                     >
                       Edit
                     </button>
@@ -336,28 +339,28 @@ const AttendanceRecords = () => {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan="8" style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>No records found.</td>
+                  <td colSpan="8" style={{ padding: '20px', textAlign: 'center', color: 'var(--ink-6b7280)' }}>No records found.</td>
                 </tr>
               )}
             </tbody>
           </table>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', alignItems: 'center' }}>
-            <span style={{ fontSize: '14px', color: '#6b7280' }}>
+            <span style={{ fontSize: '14px', color: 'var(--ink-6b7280)' }}>
               Showing {sortedRecords.length} of {total}
             </span>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button 
                 disabled={page === 1} 
                 onClick={() => setPage(p => p - 1)}
-                style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #d1d5db', background: '#fff', cursor: page === 1 ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid var(--line-d1d5db)', background: 'var(--bg-ffffff)', cursor: page === 1 ? 'not-allowed' : 'pointer' }}
               >
                 Previous
               </button>
               <button 
                 disabled={page * limit >= total} 
                 onClick={() => setPage(p => p + 1)}
-                style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #d1d5db', background: '#fff', cursor: page * limit >= total ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid var(--line-d1d5db)', background: 'var(--bg-ffffff)', cursor: page * limit >= total ? 'not-allowed' : 'pointer' }}
               >
                 Next
               </button>
@@ -369,19 +372,19 @@ const AttendanceRecords = () => {
       {/* Edit Record Modal */}
       {editModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', borderRadius: '8px', padding: '24px', width: '400px', maxWidth: '90%' }}>
+          <div style={{ background: 'var(--bg-ffffff)', borderRadius: '8px', padding: '24px', width: '400px', maxWidth: '90%' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 700 }}>Adjust Attendance Record</h3>
-            <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#64748b' }}>
+            <p style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--ink-64748b)' }}>
               Employee: <strong>{editModal.first_name} {editModal.last_name}</strong> ({editModal.employee_code})<br />
-              Date: <strong>{editModal.date ? new Date(editModal.date).toLocaleDateString() : '—'}</strong>
+              Date: <strong>{formatDay(editModal.date, '—')}</strong>
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>Status</label>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--ink-374151)', marginBottom: '4px' }}>Status</label>
                 <select 
                   value={editForm.status} 
                   onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}
-                  style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--line-d1d5db)', borderRadius: '6px', fontSize: '13px' }}
                 >
                   <option value="present">Present</option>
                   <option value="late">Late</option>
@@ -391,21 +394,21 @@ const AttendanceRecords = () => {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>Check In</label>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--ink-374151)', marginBottom: '4px' }}>Check In</label>
                   <input 
                     type="time" 
                     value={editForm.checkInTime} 
                     onChange={e => setEditForm(f => ({ ...f, checkInTime: e.target.value }))}
-                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--line-d1d5db)', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>Check Out</label>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--ink-374151)', marginBottom: '4px' }}>Check Out</label>
                   <input 
                     type="time" 
                     value={editForm.checkOutTime} 
                     onChange={e => setEditForm(f => ({ ...f, checkOutTime: e.target.value }))}
-                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--line-d1d5db)', borderRadius: '6px', fontSize: '13px' }}
                   />
                 </div>
               </div>
@@ -414,7 +417,7 @@ const AttendanceRecords = () => {
               <button 
                 type="button" 
                 onClick={() => setEditModal(null)}
-                style={{ padding: '8px 14px', border: '1px solid #d1d5db', background: '#fff', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}
+                style={{ padding: '8px 14px', border: '1px solid var(--line-d1d5db)', background: 'var(--bg-ffffff)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}
               >
                 Cancel
               </button>

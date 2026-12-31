@@ -13,6 +13,7 @@ router.use(authenticate);
 
 const ACTIVE_MS = 35 * 1000;       // seen within this long = online
 const FORGET_MS = 60 * 60 * 1000;  // older sessions are deleted
+let lastCleanup = 0; // clearing on every heartbeat made open tabs lock each other out of the table
 const SESSION_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const clean = (value, max) => String(value || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 
@@ -35,8 +36,10 @@ router.post('/heartbeat', async (req, res, next) => {
          last_seen = VALUES(last_seen)`,
       [sessionId, orgId, req.user.id, name, clean(req.body?.path, 255), clean(req.body?.label, 160), now]
     );
-    await db.query('DELETE FROM presence_sessions WHERE organization_id = ? AND last_seen < ?',
-      [orgId, new Date(now - FORGET_MS)]);
+    if (now - lastCleanup > FORGET_MS) {
+      lastCleanup = now;
+      db.query('DELETE FROM presence_sessions WHERE last_seen < ?', [new Date(now - FORGET_MS)]).catch(() => {});
+    }
 
     const [rows] = await db.query(
       `SELECT session_id, display_name, page_path, page_label, last_seen FROM presence_sessions

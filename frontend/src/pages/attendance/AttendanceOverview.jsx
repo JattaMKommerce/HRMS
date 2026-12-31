@@ -1,3 +1,4 @@
+import { formatDateTime, formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Eye, QrCode, ArrowLeft } from 'lucide-react';
@@ -66,8 +67,8 @@ const AttendanceOverview = () => {
     { key: 'name', label: 'Name', value: (r) => `${r.first_name || ''} ${r.last_name || ''}`.trim() },
     { key: 'department_name', label: 'Department' },
     { key: 'shift_name', label: 'Shift', format: (v) => (v ? v.replace(/\s*\(.*?\)/, '') : '') },
-    { key: 'check_in_time', label: 'Check In' },
-    { key: 'check_out_time', label: 'Check Out' },
+    { key: 'check_in_time', label: 'Check In', format: (v) => formatDateTime(v) },
+    { key: 'check_out_time', label: 'Check Out', format: (v) => formatDateTime(v) },
     { key: 'hours', label: 'Hours', value: (r) => (r.work_duration_minutes ? `${Math.floor(r.work_duration_minutes / 60)}h ${r.work_duration_minutes % 60}m` : '') },
     { key: 'status', label: 'Status', format: (v) => (v === 'not_marked' ? 'No Record' : v || '') },
     { key: 'leave_taken', label: 'Leave taken (year)', value: (r) => leaveSummary[r.employee_id]?.taken ?? '' },
@@ -197,7 +198,7 @@ const AttendanceOverview = () => {
           <button 
             type="button" 
             onClick={() => navigate(-1)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid var(--line-cbd5e1)', background: 'var(--bg-ffffff)', cursor: 'pointer', color: 'var(--ink-334155)', fontWeight: 500 }}
             title="Go Back"
           >
             <ArrowLeft size={14} /> Back
@@ -222,9 +223,9 @@ const AttendanceOverview = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              color: '#0f172a',
+              backgroundColor: 'var(--bg-ffffff)',
+              border: '1px solid var(--line-cbd5e1)',
+              color: 'var(--ink-0f172a)',
               borderRadius: '8px',
               padding: '8px 14px',
               fontSize: '13.5px',
@@ -285,7 +286,7 @@ const AttendanceOverview = () => {
                   <select 
                     value={selectedDepartment} 
                     onChange={e => setSelectedDepartment(e.target.value)}
-                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: '#64748b', outline: 'none', cursor: 'pointer', padding: 0, width: '110px', textOverflow: 'ellipsis' }}
+                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: 'var(--ink-64748b)', outline: 'none', cursor: 'pointer', padding: 0, width: '110px', textOverflow: 'ellipsis' }}
                   >
                     <option value="">Department</option>
                     {departments.map(dept => (
@@ -297,7 +298,7 @@ const AttendanceOverview = () => {
                   <select 
                     value={selectedShift} 
                     onChange={e => setSelectedShift(e.target.value)}
-                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: '#64748b', outline: 'none', cursor: 'pointer', padding: 0, width: '75px', textOverflow: 'ellipsis' }}
+                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: 'var(--ink-64748b)', outline: 'none', cursor: 'pointer', padding: 0, width: '75px', textOverflow: 'ellipsis' }}
                   >
                     <option value="">Shift</option>
                     {shifts.map(shift => (
@@ -311,7 +312,7 @@ const AttendanceOverview = () => {
                   <select 
                     value={statusFilter} 
                     onChange={e => setStatusFilter(e.target.value)}
-                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: '#64748b', outline: 'none', cursor: 'pointer', padding: 0, width: '85px' }}
+                    style={{ border: 'none', background: 'transparent', fontWeight: '600', color: 'var(--ink-64748b)', outline: 'none', cursor: 'pointer', padding: 0, width: '85px' }}
                   >
                     <option value="all">Status</option>
                     <option value="present">Present</option>
@@ -360,7 +361,7 @@ const AttendanceOverview = () => {
                       <td>{row.department_name || '-'}</td>
                       <td>{cleanShiftName}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        {row.check_in_time ? <>{row.check_in_time} – {row.check_out_time || <span style={{ color: '#b45309' }}>no check-out</span>}</> : '—'}
+                        {row.check_in_time ? <>{formatTime(row.check_in_time)} – {formatTime(row.check_out_time) || <span style={{ color: 'var(--ink-b45309)' }}>no check-out</span>}</> : '—'}
                       </td>
                       <td>{row.work_duration_minutes ? `${Math.floor(row.work_duration_minutes/60)}h ${row.work_duration_minutes%60}m` : '—'}</td>
                       <td>

@@ -32,7 +32,8 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
 
   if (!user) return null;
 
-  const isSuperAdmin = user.roles.includes('SUPER_ADMIN');
+  // The developer is also an organisation admin and works in the company portal.
+  const isSuperAdmin = user.roles.includes('SUPER_ADMIN') && !user.roles.includes('ORG_ADMIN');
 
   const isOnlyEmployee =
     user.roles.includes('EMPLOYEE') &&

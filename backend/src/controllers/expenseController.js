@@ -91,7 +91,7 @@ class ExpenseController {
           title: `Expense claim: ${name}`,
           message: `${name} submitted an expense claim of ${rupees(amount)}${what}. It needs your review.`,
           type: 'expense_request',
-          actionUrl: '/app/expenses'
+          actionUrl: '/app/ai'
         }, { roles: ['ORG_ADMIN', 'HR_ADMIN', 'FINANCE'], excludeUserId: req.user.id });
       } else {
         // Filed on the employee's behalf: tell the employee.

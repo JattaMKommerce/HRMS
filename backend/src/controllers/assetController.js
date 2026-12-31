@@ -89,17 +89,22 @@ class AssetController {
       const [[asset]] = await db.query('SELECT id, name, assigned_employee_id FROM assets WHERE id = ? AND organization_id = ?', [id, organizationId]);
       if (!asset) return res.status(404).json({ success: false, message: 'Asset not found' });
 
-      await db.query(
-        `UPDATE assets SET
-           name = COALESCE(?, name), category = COALESCE(?, category), serial_number = COALESCE(?, serial_number),
-           asset_tag = COALESCE(?, asset_tag), condition_status = COALESCE(?, condition_status),
-           purchase_date = COALESCE(?, purchase_date), purchase_cost = COALESCE(?, purchase_cost),
-           vendor = COALESCE(?, vendor), warranty_expiry = COALESCE(?, warranty_expiry), notes = COALESCE(?, notes),
-           status = COALESCE(?, status)
-         WHERE id = ? AND organization_id = ?`,
-        [b.asset_name, b.asset_type, b.serial_no, b.asset_tag, b.condition_status, b.purchase_date, b.purchase_cost,
-          b.vendor, b.warranty_expiry, b.notes, b.status, id, organizationId]
-      );
+      // Only the fields that were sent change; a blank optional field is cleared.
+      const columns = {
+        asset_name: 'name', asset_type: 'category', condition_status: 'condition_status', status: 'status',
+        serial_no: 'serial_number', asset_tag: 'asset_tag', purchase_date: 'purchase_date', purchase_cost: 'purchase_cost',
+        vendor: 'vendor', warranty_expiry: 'warranty_expiry', notes: 'notes'
+      };
+      const required = ['asset_name', 'asset_type', 'condition_status', 'status'];
+      const changes = Object.keys(columns)
+        .filter(k => b[k] !== undefined && !(required.includes(k) && !b[k]))
+        .map(k => [columns[k], b[k] === '' ? null : b[k]]);
+      if (changes.length) {
+        await db.query(
+          `UPDATE assets SET ${changes.map(([c]) => `${c} = ?`).join(', ')} WHERE id = ? AND organization_id = ?`,
+          [...changes.map(([, v]) => v), id, organizationId]
+        );
+      }
 
       // Hand-over to a different employee from the edit form.
       const requested = employeeIdFrom(b);

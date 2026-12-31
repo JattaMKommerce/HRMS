@@ -171,10 +171,8 @@ async function executeOnboardWorkflow(organizationId, params, userContext) {
     steps[4].label = `Designation assigned (${designationName})`;
 
     // 3. Generate Employee ID / Code
-    const [latest] = await connection.query(
-      'SELECT employee_code FROM employees WHERE organization_id = ? ORDER BY id DESC LIMIT 50',
-      [organizationId]
-    );
+    // Counted across all companies: people sign in with this ID, so two must never share one.
+    const [latest] = await connection.query("SELECT employee_code FROM employees WHERE employee_code LIKE 'EMP-%'");
     let maxNum = 0;
     for (const r of latest) {
       const m = r.employee_code && r.employee_code.match(/^EMP-(\d+)$/i);

@@ -32,6 +32,8 @@ const THEMES = {
   probation_confirmed: t('brand', 'badge-check', 'Confirmation', 'Congratulations, You’re Confirmed!', '🏅', ['sparkles', 'Onwards and upwards', 'Thank you for everything you have brought to the team so far.'], true),
   probation_extended: t('slate', 'hourglass', 'Probation update', 'Your Probation Has Been Extended', '⏳', ['handshake', 'We’re in this together', 'Your manager and HR will support you with regular feedback.']),
   anniversary: t('brand', 'trophy', 'Work anniversary', 'Happy Work Anniversary!', '🏆', ['cake', 'Here’s to many more', 'Thank you for your dedication, ideas and energy.'], true),
+  birthday: t('brand', 'cake', 'Birthday wishes', 'Happy Birthday!', '🎂', ['cake', 'Have a wonderful day', 'Warm wishes from the whole Jatta Family.'], true),
+  wedding_anniversary: t('brand', 'heart', 'Wedding anniversary', 'Happy Wedding Anniversary!', '💐', ['sparkles', 'Many more happy years', 'Warm wishes from the whole Jatta Family.'], true),
 
   // Leaving
   exit_started: t('brand', 'door-open', 'Exit process', 'Your Exit Process Has Started', '🤝', ['handshake', 'A smooth handover', 'HR will guide you through each step, one at a time.']),

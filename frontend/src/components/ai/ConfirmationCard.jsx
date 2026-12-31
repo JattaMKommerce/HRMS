@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState } from 'react';
 import { AlertTriangle, Check, X, Loader2 } from 'lucide-react';
 
@@ -42,21 +43,21 @@ export default function ConfirmationCard({ confirmationData, onConfirm, onCancel
           <div className="ai-pre-summary" style={{
             margin: '10px 0',
             padding: '10px 12px',
-            backgroundColor: '#f8fafc',
+            backgroundColor: 'var(--bg-f8fafc)',
             borderRadius: '6px',
             fontSize: '13px',
-            border: '1px solid #e2e8f0',
-            color: '#334155'
+            border: '1px solid var(--line-e2e8f0)',
+            color: 'var(--ink-334155)'
           }}>
-            <div style={{ fontWeight: 600, marginBottom: '6px', color: '#0f172a' }}>Pre-Execution Summary:</div>
+            <div style={{ fontWeight: 600, marginBottom: '6px', color: 'var(--ink-0f172a)' }}>Pre-Execution Summary:</div>
             {summary.name && <div><strong>Name:</strong> {summary.name}</div>}
             {summary.department && <div><strong>Department:</strong> {summary.department}</div>}
             {summary.designation && <div><strong>Designation:</strong> {summary.designation}</div>}
-            {summary.joining_date && <div><strong>Joining Date:</strong> {summary.joining_date}</div>}
+            {summary.joining_date && <div><strong>Joining Date:</strong> {formatDay(summary.joining_date, summary.joining_date)}</div>}
             {summary.email && <div><strong>Email:</strong> {summary.email}</div>}
             {summary.employee_code_preview && <div><strong>Employee Code:</strong> {summary.employee_code_preview}</div>}
             {summary.default_password_notice && (
-              <div style={{ marginTop: '4px', fontSize: '11px', color: '#64748b' }}>
+              <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--ink-64748b)' }}>
                 Note: {summary.default_password_notice}
               </div>
             )}
@@ -74,7 +75,7 @@ export default function ConfirmationCard({ confirmationData, onConfirm, onCancel
         )}
 
         {confirmationData.confirmation_details?.impact && (
-          <div style={{ fontSize: '12px', color: '#9f1239', backgroundColor: 'rgba(254, 205, 211, 0.5)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px' }}>
+          <div style={{ fontSize: '12px', color: 'var(--ink-9f1239)', backgroundColor: 'rgba(254, 205, 211, 0.5)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px' }}>
             <strong>Impact:</strong> {confirmationData.confirmation_details.impact}
           </div>
         )}

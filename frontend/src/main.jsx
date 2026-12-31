@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles/variables.css';
+import './styles/theme-colors.css';
 import './styles/components.css';
 import { initMobileApp } from './services/mobileInit';
 

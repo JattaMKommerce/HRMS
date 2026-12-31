@@ -21,7 +21,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  border: 2px solid #fff;
+  border: 2px solid var(--line-ffffff);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
 }
 .presence-stack .presence-dot + .presence-dot { margin-left: -9px; }
@@ -36,8 +36,8 @@
   right: 0;
   z-index: 1200;
   width: 300px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e2e8f0);
   border-radius: 12px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
   padding: 12px;
@@ -45,21 +45,21 @@
   flex-direction: column;
   gap: 10px;
 }
-.presence-panel-head { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+.presence-panel-head { font-size: 12px; font-weight: 700; color: var(--ink-64748b); text-transform: uppercase; letter-spacing: 0.04em; }
 .presence-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
 .presence-list li { display: flex; align-items: center; gap: 10px; }
-.presence-list strong { display: block; font-size: 13px; color: #0f172a; }
-.presence-list em { font-style: normal; font-weight: 500; color: #64748b; }
-.presence-list small { display: block; font-size: 12px; color: #64748b; }
+.presence-list strong { display: block; font-size: 13px; color: var(--ink-0f172a); }
+.presence-list em { font-style: normal; font-weight: 500; color: var(--ink-64748b); }
+.presence-list small { display: block; font-size: 12px; color: var(--ink-64748b); }
 .presence-last {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--bg-f8fafc);
   font-size: 12px;
-  color: #475569;
+  color: var(--ink-475569);
   line-height: 1.45;
 }
 .presence-last svg { flex-shrink: 0; margin-top: 2px; }
@@ -73,7 +73,7 @@
   padding: 2px 0;
   font-size: 12px;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--ink-2563eb);
   cursor: pointer;
 }
 
@@ -107,11 +107,11 @@
   margin-bottom: 16px;
   padding: 6px 12px 6px 10px;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--bg-f1f5f9);
+  color: var(--ink-475569);
   font-size: 12px;
 }
-.last-changed strong { color: #0f172a; }
+.last-changed strong { color: var(--ink-0f172a); }
 
 /* ── "Who's using the HRMS?" card ───────────────────────────────────────── */
 .way-overlay {
@@ -128,7 +128,7 @@
 .way-card {
   width: 100%;
   max-width: 400px;
-  background: #fff;
+  background: var(--bg-ffffff);
   border-radius: 16px;
   padding: 26px 24px 20px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
@@ -136,16 +136,16 @@
   flex-direction: column;
   gap: 12px;
 }
-.way-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fdf2f8; color: #db2777; }
-.way-card h2 { margin: 2px 0 0; font-size: 20px; color: #0f172a; }
-.way-lead { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; }
-.way-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+.way-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--bg-fdf2f8); color: var(--ink-db2777); }
+.way-card h2 { margin: 2px 0 0; font-size: 20px; color: var(--ink-0f172a); }
+.way-lead { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-475569); }
+.way-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-334155); }
 .way-input { position: relative; display: flex; align-items: center; }
 .way-input input {
   width: 100%;
   box-sizing: border-box;
   padding: 11px 12px 11px 48px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-cbd5e1);
   border-radius: 10px;
   font-size: 15px;
   font-weight: 400;

@@ -5,11 +5,11 @@ import { Modal, copyText, shortDate, money } from './parts';
 
 // Employer pages where a recruiter posts a job (each needs the company's own recruiter login).
 const BOARDS = [
-  { key: 'linkedin', name: 'LinkedIn', letter: 'in', color: '#0a66c2', url: 'https://www.linkedin.com/talent/post-a-job', hint: 'Post a job, or share on your company page' },
-  { key: 'naukri', name: 'Naukri', letter: 'N', color: '#275df5', url: 'https://recruit.naukri.com/', hint: 'Naukri recruiter login (RMS / Job Posting)' },
-  { key: 'indeed', name: 'Indeed', letter: 'i', color: '#003a9b', url: 'https://employers.indeed.com/', hint: 'Indeed for Employers' },
-  { key: 'apna', name: 'Apna', letter: 'a', color: '#4d3594', url: 'https://employer.apna.co/', hint: 'Best for sales, field and support roles' },
-  { key: 'foundit', name: 'Foundit', letter: 'f', color: '#6c2bd9', url: 'https://recruiter.foundit.in/', hint: 'Formerly Monster India' }
+  { key: 'linkedin', name: 'LinkedIn', letter: 'in', color: 'var(--ink-0a66c2)', url: 'https://www.linkedin.com/talent/post-a-job', hint: 'Post a job, or share on your company page' },
+  { key: 'naukri', name: 'Naukri', letter: 'N', color: 'var(--ink-275df5)', url: 'https://recruit.naukri.com/', hint: 'Naukri recruiter login (RMS / Job Posting)' },
+  { key: 'indeed', name: 'Indeed', letter: 'i', color: 'var(--ink-003a9b)', url: 'https://employers.indeed.com/', hint: 'Indeed for Employers' },
+  { key: 'apna', name: 'Apna', letter: 'a', color: 'var(--ink-4d3594)', url: 'https://employer.apna.co/', hint: 'Best for sales, field and support roles' },
+  { key: 'foundit', name: 'Foundit', letter: 'f', color: 'var(--ink-6c2bd9)', url: 'https://recruiter.foundit.in/', hint: 'Formerly Monster India' }
 ];
 
 /** Where the public apply page lives (the app itself runs on localhost inside the phone). */

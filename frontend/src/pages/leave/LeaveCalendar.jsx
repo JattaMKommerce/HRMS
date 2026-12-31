@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { leaveApi } from '../../services/leaveApi';
+import { toYmd } from '../../utils/dateTime';
 
 const LeaveCalendar = () => {
   const [leaves, setLeaves] = useState([]);
@@ -71,30 +72,30 @@ const LeaveCalendar = () => {
   return (
     <div className="leave-calendar">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h3 style={{ margin: 0, fontSize: '18px', color: '#1f2937' }}>Capacity Planner</h3>
+        <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--ink-1f2937)' }}>Capacity Planner</h3>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button onClick={handlePrev} style={{ padding: '6px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '4px', cursor: 'pointer' }}>&lt; Prev</button>
-          <button onClick={handleNext} style={{ padding: '6px 12px', background: '#fff', border: '1px solid #d1d5db', borderRadius: '4px', cursor: 'pointer' }}>Next &gt;</button>
+          <button onClick={handlePrev} style={{ padding: '6px 12px', background: 'var(--bg-ffffff)', border: '1px solid var(--line-d1d5db)', borderRadius: '4px', cursor: 'pointer' }}>&lt; Prev</button>
+          <button onClick={handleNext} style={{ padding: '6px 12px', background: 'var(--bg-ffffff)', border: '1px solid var(--line-d1d5db)', borderRadius: '4px', cursor: 'pointer' }}>Next &gt;</button>
         </div>
       </div>
 
       {loading ? (
-        <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>Loading calendar...</div>
+        <div style={{ padding: '20px', textAlign: 'center', color: 'var(--ink-6b7280)' }}>Loading calendar...</div>
       ) : (
-        <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+        <div style={{ overflowX: 'auto', background: 'var(--bg-ffffff)', borderRadius: '8px', border: '1px solid var(--line-e5e7eb)' }}>
           <table className="leave-table" style={{ minWidth: '1000px', tableLayout: 'fixed' }}>
             <thead>
               <tr>
-                <th style={{ width: '150px', background: '#f9fafb', position: 'sticky', left: 0, zIndex: 1, borderRight: '1px solid #e5e7eb' }}>Employee</th>
+                <th style={{ width: '150px', background: 'var(--bg-f9fafb)', position: 'sticky', left: 0, zIndex: 1, borderRight: '1px solid var(--line-e5e7eb)' }}>Employee</th>
                 {days.map((d, i) => {
                   const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                   const holiday = holidays.find(h => h.holiday_date.startsWith(dStr));
                   return (
-                    <th key={i} style={{ width: '70px', textAlign: 'center', fontSize: '12px', background: holiday ? '#fef2f2' : 'transparent' }}>
-                      <div style={{ color: '#6b7280', fontWeight: 400 }}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</div>
+                    <th key={i} style={{ width: '70px', textAlign: 'center', fontSize: '12px', background: holiday ? 'var(--bg-fef2f2)' : 'transparent' }}>
+                      <div style={{ color: 'var(--ink-6b7280)', fontWeight: 400 }}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</div>
                       <div>{d.getDate()}</div>
                       {holiday && (
-                        <div style={{ fontSize: '10px', color: '#dc2626', background: '#fee2e2', borderRadius: '4px', padding: '2px', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={holiday.name}>
+                        <div style={{ fontSize: '10px', color: 'var(--ink-dc2626)', background: 'var(--bg-fee2e2)', borderRadius: '4px', padding: '2px', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={holiday.name}>
                           {holiday.name}
                         </div>
                       )}
@@ -106,15 +107,15 @@ const LeaveCalendar = () => {
             <tbody>
               {leaves.length > 0 ? leaves.map(leave => (
                 <tr key={leave.id}>
-                  <td style={{ position: 'sticky', left: 0, background: '#fff', borderRight: '1px solid #e5e7eb', zIndex: 1 }}>
+                  <td style={{ position: 'sticky', left: 0, background: 'var(--bg-ffffff)', borderRight: '1px solid var(--line-e5e7eb)', zIndex: 1 }}>
                     <div style={{ fontWeight: 500, fontSize: '13px' }}>{leave.first_name} {leave.last_name}</div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>{leave.department_name}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--ink-6b7280)' }}>{leave.department_name}</div>
                   </td>
                   {days.map((d, i) => {
-                    const dStr = d.toISOString().split('T')[0];
+                    const dStr = toYmd(d);
                     const active = isLeaveOnDate(leave, dStr);
                     return (
-                      <td key={i} style={{ padding: '4px', textAlign: 'center', borderRight: '1px solid #f3f4f6' }}>
+                      <td key={i} style={{ padding: '4px', textAlign: 'center', borderRight: '1px solid var(--line-f3f4f6)' }}>
                         {active && (
                           <div style={{ 
                             height: '24px', 
@@ -133,7 +134,7 @@ const LeaveCalendar = () => {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={15} style={{ textAlign: 'center', padding: '20px', color: '#6b7280' }}>
+                  <td colSpan={15} style={{ textAlign: 'center', padding: '20px', color: 'var(--ink-6b7280)' }}>
                     No approved leaves in this period.
                   </td>
                 </tr>

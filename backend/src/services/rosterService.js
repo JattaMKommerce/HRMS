@@ -1,5 +1,16 @@
 const db = require('../config/db');
 
+const bad = (message, status = 400) => Object.assign(new Error(message), { status });
+
+/** The chosen employees and dates must be there, and every employee must belong to this company. */
+async function assertSelection(organizationId, employeeIds, ...dates) {
+  if (!Array.isArray(employeeIds) || !employeeIds.length) throw bad('Choose at least one employee');
+  if (dates.some(d => !d || Number.isNaN(Date.parse(d)))) throw bad('Choose the dates');
+  const ids = [...new Set(employeeIds.map(Number))];
+  const [rows] = await db.query('SELECT id FROM employees WHERE organization_id = ? AND id IN (?)', [organizationId, ids]);
+  if (rows.length !== ids.length) throw bad('Employee not found', 404);
+}
+
 class RosterService {
   async getRoster(organizationId, startDate, endDate, filters = {}) {
     let empQuery = `
@@ -63,6 +74,8 @@ class RosterService {
 
   async bulkAssign(organizationId, data, userId) {
     const { employeeIds, startDate, endDate, shiftId, isWeekOff } = data;
+    await assertSelection(organizationId, employeeIds, startDate, endDate);
+    if (!shiftId && !isWeekOff) throw bad('Choose a shift or a week off');
     const connection = await db.getConnection();
     
     try {
@@ -119,11 +132,11 @@ class RosterService {
     const { shiftId, isWeekOff, status, auditReason } = data;
     
     const [existing] = await db.execute('SELECT * FROM rosters WHERE id = ? AND organization_id = ?', [rosterId, organizationId]);
-    if (existing.length === 0) throw new Error('Roster not found');
+    if (existing.length === 0) throw bad('Roster not found', 404);
 
     const roster = existing[0];
-    if (roster.status === 'published' && !auditReason && (roster.shift_id !== shiftId || roster.is_week_off !== isWeekOff)) {
-      throw new Error('Audit reason is required when modifying a published roster');
+    if (roster.status === 'published' && !auditReason && ((roster.shift_id || null) !== (Number(shiftId) || null) || Boolean(roster.is_week_off) !== Boolean(isWeekOff))) {
+      throw bad('Audit reason is required when modifying a published roster');
     }
 
     await db.execute(`
@@ -150,6 +163,7 @@ class RosterService {
 
   async publishRoster(organizationId, data, userId) {
     const { employeeIds, startDate, endDate } = data;
+    await assertSelection(organizationId, employeeIds, startDate, endDate);
     const connection = await db.getConnection();
     
     try {
@@ -190,6 +204,7 @@ class RosterService {
 
   async copyRoster(organizationId, data, userId) {
     const { sourceStartDate, sourceEndDate, targetStartDate, employeeIds } = data;
+    await assertSelection(organizationId, employeeIds, sourceStartDate, sourceEndDate, targetStartDate);
     const connection = await db.getConnection();
     
     try {
@@ -241,15 +256,17 @@ class RosterService {
 
   async applyTemplate(organizationId, data, userId) {
     const { templateId, employeeIds, startDate } = data;
+    await assertSelection(organizationId, employeeIds, startDate);
     const connection = await db.getConnection();
     
     try {
       await connection.beginTransaction();
 
       const [templates] = await connection.execute('SELECT * FROM roster_templates WHERE id = ? AND organization_id = ?', [templateId, organizationId]);
-      if (templates.length === 0) throw new Error('Template not found');
+      if (templates.length === 0) throw bad('Template not found', 404);
       
-      const pattern = templates[0].pattern; // JSON array of shiftIds / "WO"
+      const saved = templates[0].pattern; // JSON array of shiftIds / "WO" (MariaDB returns it as text)
+      const pattern = typeof saved === 'string' ? JSON.parse(saved) : saved;
 
       for (const empId of employeeIds) {
         let currentDate = new Date(startDate);

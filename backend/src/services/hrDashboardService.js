@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const { istDateString, istNow, isWorkingDay } = require('../utils/istTime');
+const { upcoming, yearsText } = require('./celebrationService');
 
 const ACTIVE = "('active', 'probation', 'notice_period', 'on_leave')";
 const name = r => `${r.first_name || ''} ${r.last_name || ''}`.trim();
@@ -111,12 +112,7 @@ async function getHrDashboard(orgId) {
   const [holidays] = await db.query(
     `SELECT name, holiday_date FROM holidays WHERE organization_id = ? AND COALESCE(is_active, 1) = 1
        AND holiday_date BETWEEN ? AND ? + INTERVAL 7 DAY ORDER BY holiday_date`, [orgId, today, today]);
-  const [celebrations] = await db.query(
-    `SELECT id, first_name, last_name, date_of_birth, joining_date FROM employees
-     WHERE organization_id = ? AND deleted_at IS NULL AND status IN ${ACTIVE}
-       AND ((date_of_birth IS NOT NULL AND DATE_FORMAT(date_of_birth, '%m-%d') BETWEEN DATE_FORMAT(?, '%m-%d') AND DATE_FORMAT(? + INTERVAL 7 DAY, '%m-%d'))
-         OR (joining_date < ? - INTERVAL 300 DAY AND DATE_FORMAT(joining_date, '%m-%d') BETWEEN DATE_FORMAT(?, '%m-%d') AND DATE_FORMAT(? + INTERVAL 7 DAY, '%m-%d')))`,
-    [orgId, today, today, today, today, today]);
+  const celebrations = await upcoming(orgId, 7, today);
   const [upcomingLeave] = await db.query(
     `SELECT e.first_name, e.last_name, lr.start_date, lr.end_date, lt.name AS leave_type
      FROM leave_requests lr JOIN employees e ON e.id = lr.employee_id LEFT JOIN leave_types lt ON lt.id = lr.leave_type_id
@@ -127,17 +123,12 @@ async function getHrDashboard(orgId) {
     ...upcomingLeave.map(l => ({ kind: 'leave', date: ymd(l.start_date), title: `${name(l)} on ${l.leave_type || 'leave'}`, until: ymd(l.end_date) })),
     ...probation.filter(p => ymd(p.probation_end_date) >= today && ymd(p.probation_end_date) <= ymd(new Date(Date.now() + 7 * 864e5)))
       .map(p => ({ kind: 'probation', date: ymd(p.probation_end_date), title: `${name(p)}'s probation ends` })),
-    ...celebrations.flatMap(c => {
-      const out = [];
-      const thisYear = (d) => `${today.slice(0, 4)}-${ymd(d).slice(5)}`;
-      const inWeek = (d) => { const x = thisYear(d); return x >= today && x <= ymd(new Date(Date.now() + 7 * 864e5)); };
-      if (c.date_of_birth && inWeek(c.date_of_birth)) out.push({ kind: 'birthday', date: thisYear(c.date_of_birth), title: `${name(c)}'s birthday` });
-      if (c.joining_date && inWeek(c.joining_date)) {
-        const years = Number(today.slice(0, 4)) - Number(ymd(c.joining_date).slice(0, 4));
-        if (years >= 1) out.push({ kind: 'anniversary', date: thisYear(c.joining_date), title: `${name(c)}: ${years} year${years > 1 ? 's' : ''} with us` });
-      }
-      return out;
-    })
+    ...celebrations.map(c => ({
+      kind: c.kind, date: c.date,
+      title: c.kind === 'birthday' ? `${c.name}'s birthday`
+        : c.kind === 'wedding_anniversary' ? `${c.name}'s wedding anniversary`
+          : `${c.name} completes ${yearsText(c.years)} with the Jatta Family`
+    }))
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10);
 
   const [activity] = await db.query(

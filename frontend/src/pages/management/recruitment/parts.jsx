@@ -1,3 +1,4 @@
+import { formatDateTime, formatDay } from '../../../utils/dateTime';
 import React, { useEffect } from 'react';
 import { Star, X, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -88,8 +89,8 @@ export const daysSince = (d) => {
   const ms = Date.now() - new Date(d).getTime();
   return Math.max(0, Math.floor(ms / 86400000));
 };
-export const shortDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
-export const dateTime = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+export const shortDate = (d) => (d ? formatDay(d) : '');
+export const dateTime = (d) => (d ? formatDateTime(d) : '');
 export const money = (n) => {
   const v = Number(n);
   if (!v) return null;

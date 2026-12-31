@@ -1,3 +1,4 @@
+import { formatDay, formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { attendanceApi } from '../../services/attendanceApi';
 
@@ -53,7 +54,7 @@ const AttendanceRegularization = () => {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
+              <tr style={{ borderBottom: '2px solid var(--line-e5e7eb)' }}>
                 <th style={{ padding: '12px 8px' }}>Employee</th>
                 <th style={{ padding: '12px 8px' }}>Date</th>
                 <th style={{ padding: '12px 8px' }}>Type</th>
@@ -65,29 +66,29 @@ const AttendanceRegularization = () => {
             </thead>
             <tbody>
               {requests.length > 0 ? requests.map(req => (
-                <tr key={req.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                <tr key={req.id} style={{ borderBottom: '1px solid var(--line-e5e7eb)' }}>
                   <td style={{ padding: '12px 8px' }}>
                     <strong>{req.first_name} {req.last_name}</strong>
-                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{req.employee_code} | {req.department_name || 'N/A'}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>{req.employee_code} | {req.department_name || 'N/A'}</div>
                   </td>
-                  <td style={{ padding: '12px 8px' }}>{new Date(req.attendance_date).toLocaleDateString()}</td>
+                  <td style={{ padding: '12px 8px' }}>{formatDay(req.attendance_date, '-')}</td>
                   <td style={{ padding: '12px 8px' }}>
-                    <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', background: '#f3f4f6' }}>
+                    <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', background: 'var(--bg-f3f4f6)' }}>
                       {req.request_type.replace('_', ' ').toUpperCase()}
                     </span>
                   </td>
                   <td style={{ padding: '12px 8px' }}>{req.reason}</td>
                   <td style={{ padding: '12px 8px', fontSize: '12px' }}>
-                    <div>In: {req.check_in_time ? new Date(req.check_in_time).toLocaleTimeString() : '-'}</div>
-                    <div>Out: {req.check_out_time ? new Date(req.check_out_time).toLocaleTimeString() : '-'}</div>
+                    <div>In: {formatTime(req.check_in_time, '-')}</div>
+                    <div>Out: {formatTime(req.check_out_time, '-')}</div>
                   </td>
                   <td style={{ padding: '12px 8px' }}>
                     <span style={{ 
                       padding: '4px 8px', 
                       borderRadius: '4px', 
                       fontSize: '12px',
-                      background: req.status === 'approved' ? '#d1fae5' : req.status === 'rejected' ? '#fee2e2' : '#fef3c7',
-                      color: req.status === 'approved' ? '#065f46' : req.status === 'rejected' ? '#991b1b' : '#92400e'
+                      background: req.status === 'approved' ? 'var(--bg-d1fae5)' : req.status === 'rejected' ? 'var(--bg-fee2e2)' : 'var(--bg-fef3c7)',
+                      color: req.status === 'approved' ? 'var(--ink-065f46)' : req.status === 'rejected' ? 'var(--ink-991b1b)' : 'var(--ink-92400e)'
                     }}>
                       {req.status.toUpperCase()}
                     </span>
@@ -100,7 +101,7 @@ const AttendanceRegularization = () => {
                       </div>
                     )}
                     {req.status !== 'pending' && (
-                      <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--ink-6b7280)' }}>
                         By: {req.approver_first_name} {req.approver_last_name}
                       </span>
                     )}
@@ -108,7 +109,7 @@ const AttendanceRegularization = () => {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan="7" style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>No requests found.</td>
+                  <td colSpan="7" style={{ padding: '20px', textAlign: 'center', color: 'var(--ink-6b7280)' }}>No requests found.</td>
                 </tr>
               )}
             </tbody>

@@ -8,7 +8,8 @@ import {
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeContext } from '../../context/EmployeeContext';
 import { employeePortalApi } from '../../services/employeePortalApi';
-import { formatFullDate, formatTimeAgo, getNotificationMeta, notificationTarget, sectionName } from '../../components/employee/notificationMeta';
+import { formatDateTime } from '../../utils/dateTime';
+import { getNotificationMeta, notificationTarget, sectionName } from '../../components/employee/notificationMeta';
 import './Inbox.css';
 
 const useWide = () => {
@@ -224,7 +225,7 @@ export default function Inbox() {
                     {selecting && <span className={`ibx-check${isPicked ? ' on' : ''}`}>{isPicked && <Check size={14} strokeWidth={3} />}</span>}
                     <span className="ibx-ico" style={{ background: n.meta.bgColor, color: n.meta.textColor }}><Icon size={18} /></span>
                     <span className="ibx-row-main">
-                      <span className="ibx-row-top"><span className="ibx-tag" style={{ color: n.meta.textColor }}>{n.meta.tag}</span><span className="ibx-time">{formatTimeAgo(n.created_at)}</span></span>
+                      <span className="ibx-row-top"><span className="ibx-tag" style={{ color: n.meta.textColor }}>{n.meta.tag}</span><span className="ibx-time">{formatDateTime(n.created_at)}</span></span>
                       <span className="ibx-row-title" style={{ display: 'block' }}>{n.title}</span>
                       <span className="ibx-row-text">{n.message}</span>
                     </span>
@@ -269,7 +270,7 @@ export default function Inbox() {
         <div className="ibx-read">
           <div className="ibx-read-meta">
             <span className="ibx-ico" style={{ background: openItem.meta.bgColor, color: openItem.meta.textColor }}><Icon size={19} /></span>
-            <div><span className="ibx-tag" style={{ color: openItem.meta.textColor }}>{openItem.meta.tag}</span><small>{fromHr ? 'From HR · ' : ''}{formatFullDate(openItem.created_at)}</small></div>
+            <div><span className="ibx-tag" style={{ color: openItem.meta.textColor }}>{openItem.meta.tag}</span><small>{fromHr ? 'From HR · ' : ''}{formatDateTime(openItem.created_at)}</small></div>
           </div>
           <h1>{openItem.title}</h1>
           <div className="ibx-read-body">

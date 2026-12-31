@@ -40,7 +40,7 @@ export default function LocationConsent() {
       <div style={sheet}>
         <div style={iconWrap}><MapPin size={26} color="#16a34a" /></div>
         <h3 id="loc-consent-title" style={{ margin: '0 0 6px', fontSize: 19 }}>Share your location while on duty?</h3>
-        <p style={{ margin: '0 0 14px', color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
+        <p style={{ margin: '0 0 14px', color: 'var(--ink-475569)', fontSize: 14, lineHeight: 1.5 }}>
           HR has asked field team members to share location so visits and travel can be planned and you can be reached in an emergency.
         </p>
         <ul style={list}>
@@ -59,9 +59,9 @@ export default function LocationConsent() {
 }
 
 const backdrop = { position: 'fixed', inset: 0, zIndex: 2500, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' };
-const sheet = { width: '100%', maxWidth: 440, background: '#fff', borderRadius: '22px 22px 0 0', padding: '22px 20px calc(20px + env(safe-area-inset-bottom))', color: '#0f172a' };
-const iconWrap = { width: 52, height: 52, borderRadius: 16, background: '#dcfce7', display: 'grid', placeItems: 'center', marginBottom: 12 };
-const list = { listStyle: 'none', padding: 0, margin: '0 0 18px', display: 'grid', gap: 10, fontSize: 13.5, color: '#334155' };
+const sheet = { width: '100%', maxWidth: 440, background: 'var(--bg-ffffff)', borderRadius: '22px 22px 0 0', padding: '22px 20px calc(20px + env(safe-area-inset-bottom))', color: 'var(--ink-0f172a)' };
+const iconWrap = { width: 52, height: 52, borderRadius: 16, background: 'var(--bg-dcfce7)', display: 'grid', placeItems: 'center', marginBottom: 12 };
+const list = { listStyle: 'none', padding: 0, margin: '0 0 18px', display: 'grid', gap: 10, fontSize: 13.5, color: 'var(--ink-334155)' };
 const primary = { width: '100%', padding: 14, border: 0, borderRadius: 12, background: '#16a34a', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginBottom: 8 };
-const secondary = { width: '100%', padding: 12, border: '1px solid #cbd5e1', borderRadius: 12, background: '#fff', color: '#0f172a', fontSize: 14, fontWeight: 600, cursor: 'pointer' };
-const banner = { position: 'fixed', left: 12, right: 12, top: 'calc(env(safe-area-inset-top) + 8px)', zIndex: 2400, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: '#fef3c7', color: '#92400e', fontSize: 13, boxShadow: '0 6px 18px rgba(15,23,42,0.15)' };
+const secondary = { width: '100%', padding: 12, border: '1px solid var(--line-cbd5e1)', borderRadius: 12, background: 'var(--bg-ffffff)', color: 'var(--ink-0f172a)', fontSize: 14, fontWeight: 600, cursor: 'pointer' };
+const banner = { position: 'fixed', left: 12, right: 12, top: 'calc(env(safe-area-inset-top) + 8px)', zIndex: 2400, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: 'var(--bg-fef3c7)', color: 'var(--ink-92400e)', fontSize: 13, boxShadow: '0 6px 18px rgba(15,23,42,0.15)' };

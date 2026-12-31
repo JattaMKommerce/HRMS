@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { leaveApi } from '../../services/leaveApi';
 import { 
@@ -266,10 +267,10 @@ const LeaveHolidays = ({ onBack }) => {
     const t = (type || '').toLowerCase();
     if (t.includes('national')) {
       return {
-        bg: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
-        border: '#fed7aa',
+        bg: 'linear-gradient(135deg, var(--bg-fff7ed) 0%, var(--bg-ffedd5) 100%)',
+        border: 'var(--line-fed7aa)',
         borderLeft: '4px solid #ea580c',
-        color: '#9a3412',
+        color: 'var(--ink-9a3412)',
         badgeBg: '#ea580c',
         icon: Flag,
         label: 'National'
@@ -277,10 +278,10 @@ const LeaveHolidays = ({ onBack }) => {
     }
     if (t.includes('festival')) {
       return {
-        bg: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
-        border: '#e9d5ff',
+        bg: 'linear-gradient(135deg, var(--bg-faf5ff) 0%, var(--bg-f3e8ff) 100%)',
+        border: 'var(--line-e9d5ff)',
         borderLeft: '4px solid #9333ea',
-        color: '#6b21a8',
+        color: 'var(--ink-6b21a8)',
         badgeBg: '#9333ea',
         icon: PartyPopper,
         label: 'Festival'
@@ -288,20 +289,20 @@ const LeaveHolidays = ({ onBack }) => {
     }
     if (t.includes('gazetted')) {
       return {
-        bg: 'linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%)',
-        border: '#99f6e4',
+        bg: 'linear-gradient(135deg, var(--bg-f0fdfa) 0%, var(--bg-ccfbf1) 100%)',
+        border: 'var(--line-99f6e4)',
         borderLeft: '4px solid #0d9488',
-        color: '#115e59',
+        color: 'var(--ink-115e59)',
         badgeBg: '#0d9488',
         icon: Landmark,
         label: 'Gazetted'
       };
     }
     return {
-      bg: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-      border: '#bfdbfe',
+      bg: 'linear-gradient(135deg, var(--bg-eff6ff) 0%, var(--bg-dbeafe) 100%)',
+      border: 'var(--line-bfdbfe)',
       borderLeft: '4px solid #2563eb',
-      color: '#1e40af',
+      color: 'var(--ink-1e40af)',
       badgeBg: '#2563eb',
       icon: Tag,
       label: type || 'Public'
@@ -333,9 +334,9 @@ const LeaveHolidays = ({ onBack }) => {
           key={`prev-${prevDateNum}`} 
           style={{
             minHeight: '120px',
-            backgroundColor: '#f8fafc',
-            borderRight: '1px solid #f1f5f9',
-            borderBottom: '1px solid #f1f5f9',
+            backgroundColor: 'var(--bg-f8fafc)',
+            borderRight: '1px solid var(--line-f1f5f9)',
+            borderBottom: '1px solid var(--line-f1f5f9)',
             padding: '10px',
             opacity: 0.45,
             cursor: 'default'
@@ -375,8 +376,8 @@ const LeaveHolidays = ({ onBack }) => {
             backgroundColor: hasHoliday 
               ? (primaryHoliday.type?.toLowerCase().includes('national') ? '#fffaf5' : primaryHoliday.type?.toLowerCase().includes('festival') ? '#faf7ff' : '#f4fbf9')
               : (isSunday ? '#fafafa' : '#ffffff'),
-            borderRight: '1px solid #f1f5f9',
-            borderBottom: '1px solid #f1f5f9',
+            borderRight: '1px solid var(--line-f1f5f9)',
+            borderBottom: '1px solid var(--line-f1f5f9)',
             padding: '10px 8px',
             cursor: 'pointer',
             transition: 'all 0.15s ease',
@@ -397,7 +398,7 @@ const LeaveHolidays = ({ onBack }) => {
               height: isDayToday ? '26px' : '22px',
               borderRadius: '50%',
               backgroundColor: isDayToday ? '#2563eb' : 'transparent',
-              color: isDayToday ? '#ffffff' : (isSunday ? '#ef4444' : isSaturday ? '#475569' : '#1e293b'),
+              color: isDayToday ? '#ffffff' : (isSunday ? 'var(--ink-ef4444)' : isSaturday ? 'var(--ink-475569)' : 'var(--ink-1e293b)'),
               fontWeight: isDayToday || hasHoliday ? '700' : '600',
               fontSize: '13px',
               boxShadow: isDayToday ? '0 2px 6px rgba(37, 99, 235, 0.4)' : 'none'
@@ -474,9 +475,9 @@ const LeaveHolidays = ({ onBack }) => {
           key={`next-${i}`} 
           style={{
             minHeight: '120px',
-            backgroundColor: '#f8fafc',
-            borderRight: '1px solid #f1f5f9',
-            borderBottom: '1px solid #f1f5f9',
+            backgroundColor: 'var(--bg-f8fafc)',
+            borderRight: '1px solid var(--line-f1f5f9)',
+            borderBottom: '1px solid var(--line-f1f5f9)',
             padding: '10px',
             opacity: 0.45,
             cursor: 'default'
@@ -491,34 +492,34 @@ const LeaveHolidays = ({ onBack }) => {
 
     return (
       <div style={{
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-ffffff)',
         borderRadius: '16px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--line-e2e8f0)',
         boxShadow: '0 4px 20px -2px rgba(0,0,0,0.05)',
         overflow: 'hidden'
       }}>
         {/* Apple Calendar Navigation Bar */}
         <div style={{
           padding: '18px 24px',
-          borderBottom: '1px solid #f1f5f9',
+          borderBottom: '1px solid var(--line-f1f5f9)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '16px',
-          background: 'linear-gradient(180deg, #ffffff 0%, #fbfcfd 100%)'
+          background: 'linear-gradient(180deg, var(--bg-ffffff) 0%, var(--bg-fbfcfd) 100%)'
         }}>
           {/* Month / Year Title with Apple Segment Buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.02em' }}>
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '700', color: 'var(--ink-0f172a)', letterSpacing: '-0.02em' }}>
               {new Date(calendarYear, calendarMonth).toLocaleString('default', { month: 'long', year: 'numeric' })}
             </h2>
 
-            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '3px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: 'var(--bg-f1f5f9)', borderRadius: '8px', padding: '3px' }}>
               <button 
                 type="button" 
                 onClick={prevMonth}
-                style={{ background: 'none', border: 'none', padding: '5px 8px', cursor: 'pointer', borderRadius: '6px', color: '#475569', display: 'flex', alignItems: 'center' }}
+                style={{ background: 'none', border: 'none', padding: '5px 8px', cursor: 'pointer', borderRadius: '6px', color: 'var(--ink-475569)', display: 'flex', alignItems: 'center' }}
                 title="Previous Month"
               >
                 <ChevronLeft size={16} />
@@ -526,7 +527,7 @@ const LeaveHolidays = ({ onBack }) => {
               <button 
                 type="button" 
                 onClick={jumpToToday}
-                style={{ background: '#ffffff', border: 'none', padding: '4px 10px', cursor: 'pointer', borderRadius: '6px', color: '#0f172a', fontSize: '12px', fontWeight: '600', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }}
+                style={{ background: 'var(--bg-ffffff)', border: 'none', padding: '4px 10px', cursor: 'pointer', borderRadius: '6px', color: 'var(--ink-0f172a)', fontSize: '12px', fontWeight: '600', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }}
                 title="Jump to Current Month"
               >
                 Today
@@ -534,7 +535,7 @@ const LeaveHolidays = ({ onBack }) => {
               <button 
                 type="button" 
                 onClick={nextMonth}
-                style={{ background: 'none', border: 'none', padding: '5px 8px', cursor: 'pointer', borderRadius: '6px', color: '#475569', display: 'flex', alignItems: 'center' }}
+                style={{ background: 'none', border: 'none', padding: '5px 8px', cursor: 'pointer', borderRadius: '6px', color: 'var(--ink-475569)', display: 'flex', alignItems: 'center' }}
                 title="Next Month"
               >
                 <ChevronRight size={16} />
@@ -544,22 +545,22 @@ const LeaveHolidays = ({ onBack }) => {
 
           {/* Month Holiday Stats Badges */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', fontSize: '12px', fontWeight: '600', color: '#c2410c' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'var(--bg-fff7ed)', border: '1px solid var(--line-fed7aa)', fontSize: '12px', fontWeight: '600', color: 'var(--ink-c2410c)' }}>
               <Flag size={13} color="#ea580c" />
               <span>National: <strong>{nationalCount}</strong></span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: '#faf5ff', border: '1px solid #e9d5ff', fontSize: '12px', fontWeight: '600', color: '#7e22ce' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'var(--bg-faf5ff)', border: '1px solid var(--line-e9d5ff)', fontSize: '12px', fontWeight: '600', color: 'var(--ink-7e22ce)' }}>
               <PartyPopper size={13} color="#9333ea" />
               <span>Festivals: <strong>{festivalCount}</strong></span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '12px', fontWeight: '600', color: '#0f766e' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'var(--bg-f0fdfa)', border: '1px solid var(--line-99f6e4)', fontSize: '12px', fontWeight: '600', color: 'var(--ink-0f766e)' }}>
               <Landmark size={13} color="#0d9488" />
               <span>Gazetted: <strong>{gazettedCount}</strong></span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: '600', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'var(--bg-f1f5f9)', border: '1px solid var(--line-cbd5e1)', fontSize: '12px', fontWeight: '600', color: 'var(--ink-334155)' }}>
               <span>Total Holidays: <strong>{monthHolidays.length}</strong></span>
             </div>
           </div>
@@ -569,17 +570,17 @@ const LeaveHolidays = ({ onBack }) => {
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(7, 1fr)',
-          backgroundColor: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0'
+          backgroundColor: 'var(--bg-f8fafc)',
+          borderBottom: '1px solid var(--line-e2e8f0)'
         }}>
           {[
-            { label: 'Sun', color: '#ef4444' },
-            { label: 'Mon', color: '#475569' },
-            { label: 'Tue', color: '#475569' },
-            { label: 'Wed', color: '#475569' },
-            { label: 'Thu', color: '#475569' },
-            { label: 'Fri', color: '#475569' },
-            { label: 'Sat', color: '#64748b' }
+            { label: 'Sun', color: 'var(--ink-ef4444)' },
+            { label: 'Mon', color: 'var(--ink-475569)' },
+            { label: 'Tue', color: 'var(--ink-475569)' },
+            { label: 'Wed', color: 'var(--ink-475569)' },
+            { label: 'Thu', color: 'var(--ink-475569)' },
+            { label: 'Fri', color: 'var(--ink-475569)' },
+            { label: 'Sat', color: 'var(--ink-64748b)' }
           ].map((d, idx) => (
             <div 
               key={idx} 
@@ -591,7 +592,7 @@ const LeaveHolidays = ({ onBack }) => {
                 color: d.color,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                borderRight: idx < 6 ? '1px solid #f1f5f9' : 'none'
+                borderRight: idx < 6 ? '1px solid var(--line-f1f5f9)' : 'none'
               }}
             >
               {d.label}
@@ -603,7 +604,7 @@ const LeaveHolidays = ({ onBack }) => {
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(7, 1fr)',
-          backgroundColor: '#ffffff'
+          backgroundColor: 'var(--bg-ffffff)'
         }}>
           {days}
         </div>
@@ -614,10 +615,10 @@ const LeaveHolidays = ({ onBack }) => {
   // Table List View (Clean & modern)
   const renderList = () => {
     return (
-      <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 16px rgba(0,0,0,0.04)' }}>
+      <div style={{ background: 'var(--bg-ffffff)', borderRadius: '16px', border: '1px solid var(--line-e2e8f0)', overflowX: 'auto', boxShadow: '0 4px 16px rgba(0,0,0,0.04)' }}>
         <table className="leave-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
+            <tr style={{ backgroundColor: 'var(--bg-f8fafc)', borderBottom: '1px solid var(--line-e2e8f0)', color: 'var(--ink-475569)' }}>
               <th style={{ padding: '14px 18px', fontWeight: '600' }}>Holiday Name</th>
               <th style={{ padding: '14px 18px', fontWeight: '600' }}>Date</th>
               <th style={{ padding: '14px 18px', fontWeight: '600' }}>Day</th>
@@ -634,8 +635,8 @@ const LeaveHolidays = ({ onBack }) => {
               const IconComp = hStyle.icon;
 
               return (
-                <tr key={h.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '14px 18px', fontWeight: '600', color: '#0f172a' }}>
+                <tr key={h.id} style={{ borderBottom: '1px solid var(--line-f1f5f9)' }}>
+                  <td style={{ padding: '14px 18px', fontWeight: '600', color: 'var(--ink-0f172a)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: hStyle.bg, border: `1px solid ${hStyle.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: hStyle.color }}>
                         <IconComp size={15} />
@@ -646,10 +647,10 @@ const LeaveHolidays = ({ onBack }) => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '14px 18px', color: '#334155', fontWeight: '500' }}>
-                    {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  <td style={{ padding: '14px 18px', color: 'var(--ink-334155)', fontWeight: '500' }}>
+                    {formatDay(d)}
                   </td>
-                  <td style={{ padding: '14px 18px', color: '#64748b' }}>
+                  <td style={{ padding: '14px 18px', color: 'var(--ink-64748b)' }}>
                     {d.toLocaleDateString('en-US', { weekday: 'long' })}
                   </td>
                   <td style={{ padding: '14px 18px' }}>
@@ -666,11 +667,11 @@ const LeaveHolidays = ({ onBack }) => {
                       {h.type || 'Holiday'}
                     </span>
                   </td>
-                  <td style={{ padding: '14px 18px', color: '#64748b' }}>{h.location || 'All'}</td>
+                  <td style={{ padding: '14px 18px', color: 'var(--ink-64748b)' }}>{h.location || 'All'}</td>
                   <td style={{ padding: '14px 18px' }}>
                     {h.is_active ? 
-                      <span style={{ color: '#059669', background: '#d1fae5', padding: '3px 9px', borderRadius: '12px', fontSize: '12px', fontWeight: '600' }}>Active</span> : 
-                      <span style={{ color: '#9ca3af', background: '#f3f4f6', padding: '3px 9px', borderRadius: '12px', fontSize: '12px', fontWeight: '600' }}>Inactive</span>
+                      <span style={{ color: 'var(--ink-059669)', background: 'var(--bg-d1fae5)', padding: '3px 9px', borderRadius: '12px', fontSize: '12px', fontWeight: '600' }}>Active</span> : 
+                      <span style={{ color: '#9ca3af', background: 'var(--bg-f3f4f6)', padding: '3px 9px', borderRadius: '12px', fontSize: '12px', fontWeight: '600' }}>Inactive</span>
                     }
                   </td>
                   <td style={{ padding: '14px 18px' }}>
@@ -678,7 +679,7 @@ const LeaveHolidays = ({ onBack }) => {
                       <button 
                         type="button"
                         onClick={() => handleOpenModal(h)} 
-                        style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '6px', borderRadius: '6px', cursor: 'pointer', color: '#2563eb' }}
+                        style={{ background: 'var(--bg-f8fafc)', border: '1px solid var(--line-e2e8f0)', padding: '6px', borderRadius: '6px', cursor: 'pointer', color: 'var(--ink-2563eb)' }}
                         title="Edit Holiday"
                       >
                         <Edit2 size={15} />
@@ -686,7 +687,7 @@ const LeaveHolidays = ({ onBack }) => {
                       <button 
                         type="button"
                         onClick={() => handleDelete(h.id, h.name)} 
-                        style={{ background: '#fef2f2', border: '1px solid #fee2e2', padding: '6px', borderRadius: '6px', cursor: 'pointer', color: '#dc2626' }}
+                        style={{ background: 'var(--bg-fef2f2)', border: '1px solid var(--line-fee2e2)', padding: '6px', borderRadius: '6px', cursor: 'pointer', color: 'var(--ink-dc2626)' }}
                         title="Delete Holiday"
                       >
                         <Trash2 size={15} />
@@ -699,7 +700,7 @@ const LeaveHolidays = ({ onBack }) => {
               <tr>
                 <td colSpan={7} style={{ textAlign: 'center', padding: '50px 20px', color: '#94a3b8' }}>
                   <CalendarIcon size={36} color="#cbd5e1" style={{ marginBottom: '8px' }} />
-                  <div style={{ fontSize: '15px', fontWeight: '600', color: '#475569' }}>No holidays scheduled for {year}</div>
+                  <div style={{ fontSize: '15px', fontWeight: '600', color: 'var(--ink-475569)' }}>No holidays scheduled for {year}</div>
                   <div style={{ fontSize: '13px', color: '#94a3b8', marginTop: '4px' }}>Click "Import Indian Holidays" or "Custom Preset" to schedule holidays.</div>
                 </td>
               </tr>
@@ -721,9 +722,9 @@ const LeaveHolidays = ({ onBack }) => {
           right: '24px',
           padding: '12px 18px',
           borderRadius: '10px',
-          backgroundColor: toast.type === 'error' ? '#fef2f2' : '#f0fdf4',
-          color: toast.type === 'error' ? '#dc2626' : '#16a34a',
-          border: `1px solid ${toast.type === 'error' ? '#fecaca' : '#bbf7d0'}`,
+          backgroundColor: toast.type === 'error' ? 'var(--bg-fef2f2)' : 'var(--bg-f0fdf4)',
+          color: toast.type === 'error' ? 'var(--ink-dc2626)' : 'var(--ink-16a34a)',
+          border: `1px solid ${toast.type === 'error' ? 'var(--line-fecaca)' : 'var(--line-bbf7d0)'}`,
           boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)',
           display: 'flex',
           alignItems: 'center',
@@ -745,9 +746,9 @@ const LeaveHolidays = ({ onBack }) => {
         gap: '16px', 
         marginBottom: '20px',
         padding: '12px 18px',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-ffffff)',
         borderRadius: '14px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--line-e2e8f0)',
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
       }}>
         
@@ -764,9 +765,9 @@ const LeaveHolidays = ({ onBack }) => {
                 padding: '7px 13px', 
                 borderRadius: '8px', 
                 cursor: 'pointer', 
-                border: '1px solid #cbd5e1', 
-                background: '#ffffff', 
-                color: '#334155', 
+                border: '1px solid var(--line-cbd5e1)', 
+                background: 'var(--bg-ffffff)', 
+                color: 'var(--ink-334155)', 
                 fontSize: '13px', 
                 fontWeight: '600', 
                 height: '36px',
@@ -787,14 +788,14 @@ const LeaveHolidays = ({ onBack }) => {
             }}
             style={{ 
               padding: '7px 12px', 
-              border: '1px solid #cbd5e1', 
+              border: '1px solid var(--line-cbd5e1)', 
               borderRadius: '8px', 
               outline: 'none', 
               height: '36px', 
               fontSize: '13px', 
               fontWeight: '600', 
-              backgroundColor: '#f8fafc', 
-              color: '#1e293b',
+              backgroundColor: 'var(--bg-f8fafc)', 
+              color: 'var(--ink-1e293b)',
               cursor: 'pointer',
               flexShrink: 0
             }}
@@ -809,14 +810,14 @@ const LeaveHolidays = ({ onBack }) => {
             onChange={e => setTypeFilter(e.target.value)}
             style={{ 
               padding: '7px 12px', 
-              border: '1px solid #cbd5e1', 
+              border: '1px solid var(--line-cbd5e1)', 
               borderRadius: '8px', 
               outline: 'none', 
               height: '36px', 
               fontSize: '13px', 
               fontWeight: '500', 
-              backgroundColor: '#f8fafc', 
-              color: '#1e293b',
+              backgroundColor: 'var(--bg-f8fafc)', 
+              color: 'var(--ink-1e293b)',
               cursor: 'pointer',
               flexShrink: 0
             }}
@@ -837,13 +838,13 @@ const LeaveHolidays = ({ onBack }) => {
               onChange={e => setSearch(e.target.value)}
               style={{ 
                 padding: '7px 10px 7px 30px', 
-                border: '1px solid #cbd5e1', 
+                border: '1px solid var(--line-cbd5e1)', 
                 borderRadius: '8px', 
                 outline: 'none', 
                 width: '100%', 
                 height: '36px', 
                 fontSize: '13px', 
-                backgroundColor: '#ffffff'
+                backgroundColor: 'var(--bg-ffffff)'
               }}
             />
           </div>
@@ -853,7 +854,7 @@ const LeaveHolidays = ({ onBack }) => {
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
           
           {/* View Toggle */}
-          <div style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '2px', height: '36px' }}>
+          <div style={{ display: 'flex', backgroundColor: 'var(--bg-f1f5f9)', borderRadius: '8px', padding: '2px', height: '36px' }}>
             <button 
               type="button"
               onClick={() => setView('calendar')}
@@ -862,11 +863,11 @@ const LeaveHolidays = ({ onBack }) => {
                 display: 'flex', 
                 alignItems: 'center', 
                 gap: '5px', 
-                background: view === 'calendar' ? '#ffffff' : 'transparent', 
+                background: view === 'calendar' ? 'var(--bg-ffffff)' : 'transparent', 
                 border: 'none', 
                 borderRadius: '6px', 
                 cursor: 'pointer', 
-                color: view === 'calendar' ? '#0f172a' : '#64748b', 
+                color: view === 'calendar' ? 'var(--ink-0f172a)' : 'var(--ink-64748b)', 
                 fontWeight: view === 'calendar' ? '700' : '500', 
                 fontSize: '12.5px', 
                 boxShadow: view === 'calendar' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none', 
@@ -883,11 +884,11 @@ const LeaveHolidays = ({ onBack }) => {
                 display: 'flex', 
                 alignItems: 'center', 
                 gap: '5px', 
-                background: view === 'list' ? '#ffffff' : 'transparent', 
+                background: view === 'list' ? 'var(--bg-ffffff)' : 'transparent', 
                 border: 'none', 
                 borderRadius: '6px', 
                 cursor: 'pointer', 
-                color: view === 'list' ? '#0f172a' : '#64748b', 
+                color: view === 'list' ? 'var(--ink-0f172a)' : 'var(--ink-64748b)', 
                 fontWeight: view === 'list' ? '700' : '500', 
                 fontSize: '12.5px', 
                 boxShadow: view === 'list' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none', 
@@ -904,9 +905,9 @@ const LeaveHolidays = ({ onBack }) => {
             onClick={openCommonModal}
             style={{ 
               padding: '7px 14px', 
-              background: '#ffffff', 
-              color: '#334155', 
-              border: '1px solid #cbd5e1', 
+              background: 'var(--bg-ffffff)', 
+              color: 'var(--ink-334155)', 
+              border: '1px solid var(--line-cbd5e1)', 
               borderRadius: '8px', 
               cursor: 'pointer', 
               display: 'flex', 
@@ -918,8 +919,8 @@ const LeaveHolidays = ({ onBack }) => {
               boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
               transition: 'all 0.15s'
             }}
-            onMouseOver={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
-            onMouseOut={e => e.currentTarget.style.backgroundColor = '#ffffff'}
+            onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--bg-f8fafc)'}
+            onMouseOut={e => e.currentTarget.style.backgroundColor = 'var(--bg-ffffff)'}
           >
             <FileText size={15} color="#2563eb" />
             <span>Custom Preset</span>
@@ -956,8 +957,8 @@ const LeaveHolidays = ({ onBack }) => {
 
       {/* Main View */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
-          <div className="spinner" style={{ width: '28px', height: '28px', margin: '0 auto 10px', border: '3px solid #e2e8f0', borderTopColor: '#0d9488', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--ink-64748b)' }}>
+          <div className="spinner" style={{ width: '28px', height: '28px', margin: '0 auto 10px', border: '3px solid var(--line-e2e8f0)', borderTopColor: '#0d9488', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           <span>Loading holiday calendar...</span>
         </div>
       ) : (
@@ -967,9 +968,9 @@ const LeaveHolidays = ({ onBack }) => {
       {/* Add / Edit Holiday Modal */}
       {showModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}>
-          <div style={{ backgroundColor: '#ffffff', padding: '28px', borderRadius: '16px', width: '100%', maxWidth: '520px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+          <div style={{ backgroundColor: 'var(--bg-ffffff)', padding: '28px', borderRadius: '16px', width: '100%', maxWidth: '520px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--ink-0f172a)' }}>
                 {editMode ? 'Edit Holiday' : 'Add New Holiday'}
               </h3>
               <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
@@ -979,34 +980,34 @@ const LeaveHolidays = ({ onBack }) => {
             
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>Holiday Name</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', marginBottom: '6px' }}>Holiday Name</label>
                 <input 
                   type="text" 
                   required 
                   placeholder="e.g. Diwali (Deepavali)"
                   value={formData.name}
                   onChange={e => setFormData({...formData, name: e.target.value})}
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
                 />
               </div>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>Date</label>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', marginBottom: '6px' }}>Date</label>
                   <input 
                     type="date" 
                     required 
                     value={formData.holiday_date}
                     onChange={e => setFormData({...formData, holiday_date: e.target.value})}
-                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>Category</label>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', marginBottom: '6px' }}>Category</label>
                   <select 
                     value={formData.type}
                     onChange={e => setFormData({...formData, type: e.target.value})}
-                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', outline: 'none', backgroundColor: '#ffffff' }}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', fontSize: '14px', outline: 'none', backgroundColor: 'var(--bg-ffffff)' }}
                   >
                     <option value="National">🇮🇳 National Holiday</option>
                     <option value="Festival">✨ Festival Holiday</option>
@@ -1017,23 +1018,23 @@ const LeaveHolidays = ({ onBack }) => {
               </div>
               
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>Applicable Location</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', marginBottom: '6px' }}>Applicable Location</label>
                 <input 
                   type="text" 
                   value={formData.location}
                   placeholder="All or specific branch (e.g. Bengaluru, Hubballi)"
                   onChange={e => setFormData({...formData, location: e.target.value})}
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>Description (Optional)</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', marginBottom: '6px' }}>Description (Optional)</label>
                 <textarea 
                   value={formData.description}
                   placeholder="Additional details regarding celebration or holiday policy"
                   onChange={e => setFormData({...formData, description: e.target.value})}
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', minHeight: '75px', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', fontSize: '14px', minHeight: '75px', outline: 'none' }}
                 />
               </div>
 
@@ -1045,11 +1046,11 @@ const LeaveHolidays = ({ onBack }) => {
                   onChange={e => setFormData({...formData, is_active: e.target.checked})}
                   style={{ width: '16px', height: '16px', accentColor: '#2563eb', cursor: 'pointer' }}
                 />
-                <label htmlFor="active-check" style={{ fontSize: '13.5px', fontWeight: '500', color: '#1e293b', cursor: 'pointer' }}>Active (applies to employee calendars & attendance summary)</label>
+                <label htmlFor="active-check" style={{ fontSize: '13.5px', fontWeight: '500', color: 'var(--ink-1e293b)', cursor: 'pointer' }}>Active (applies to employee calendars & attendance summary)</label>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '9px 18px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', color: '#475569' }}>Cancel</button>
+                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '9px 18px', background: 'var(--bg-ffffff)', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', color: 'var(--ink-475569)' }}>Cancel</button>
                 <button type="submit" style={{ padding: '9px 20px', background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', boxShadow: '0 2px 6px rgba(37,99,235,0.3)' }}>{editMode ? 'Update Holiday' : 'Save Holiday'}</button>
               </div>
             </form>
@@ -1060,14 +1061,14 @@ const LeaveHolidays = ({ onBack }) => {
       {/* Add Common Holidays Preset Modal (with Select All and Upsert) */}
       {showCommonModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}>
-          <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '16px', width: '100%', maxWidth: '680px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+          <div style={{ backgroundColor: 'var(--bg-ffffff)', padding: '24px', borderRadius: '16px', width: '100%', maxWidth: '680px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--ink-0f172a)' }}>
                   Add Common Indian Holidays ({calendarYear})
                 </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--ink-64748b)' }}>
                   Select official Indian festivals and national holidays to schedule. Dates sync with employee portals automatically.
                 </p>
               </div>
@@ -1077,8 +1078,8 @@ const LeaveHolidays = ({ onBack }) => {
             </div>
 
             {/* Quick Actions / Select All Bar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '14px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', backgroundColor: 'var(--bg-f8fafc)', borderRadius: '8px', border: '1px solid var(--line-e2e8f0)', marginBottom: '14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: '600', color: 'var(--ink-334155)', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
                   onChange={(e) => {
@@ -1091,15 +1092,15 @@ const LeaveHolidays = ({ onBack }) => {
                 <span>Select All ({commonHolidaysForm.length} Holidays)</span>
               </label>
 
-              <span style={{ fontSize: '12px', fontWeight: '600', color: '#0d9488' }}>
+              <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--ink-0d9488)' }}>
                 {commonHolidaysForm.filter(h => h.checked).length} selected
               </span>
             </div>
             
-            <div style={{ overflowY: 'auto', flex: 1, border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+            <div style={{ overflowY: 'auto', flex: 1, border: '1px solid var(--line-e2e8f0)', borderRadius: '10px' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                <thead style={{ background: '#f8fafc', position: 'sticky', top: 0, zIndex: 1 }}>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
+                <thead style={{ background: 'var(--bg-f8fafc)', position: 'sticky', top: 0, zIndex: 1 }}>
+                  <tr style={{ borderBottom: '1px solid var(--line-e2e8f0)', color: 'var(--ink-475569)' }}>
                     <th style={{ padding: '10px 14px', textAlign: 'left', width: '40px' }}></th>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: '600' }}>Holiday Name</th>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: '600', width: '160px' }}>Scheduled Date</th>
@@ -1111,7 +1112,7 @@ const LeaveHolidays = ({ onBack }) => {
                     const hStyle = getHolidayStyle(h.type);
 
                     return (
-                      <tr key={h.id || idx} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: h.checked ? '#fafafa' : '#ffffff' }}>
+                      <tr key={h.id || idx} style={{ borderBottom: '1px solid var(--line-f1f5f9)', backgroundColor: h.checked ? 'var(--bg-fafafa)' : 'var(--bg-ffffff)' }}>
                         <td style={{ padding: '10px 14px' }}>
                           <input 
                             type="checkbox" 
@@ -1125,7 +1126,7 @@ const LeaveHolidays = ({ onBack }) => {
                           />
                         </td>
                         <td style={{ padding: '10px 14px' }}>
-                          <div style={{ fontWeight: '600', color: '#0f172a' }}>{h.name}</div>
+                          <div style={{ fontWeight: '600', color: 'var(--ink-0f172a)' }}>{h.name}</div>
                           {h.desc && <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>{h.desc}</div>}
                         </td>
                         <td style={{ padding: '10px 14px' }}>
@@ -1137,7 +1138,7 @@ const LeaveHolidays = ({ onBack }) => {
                               newForm.find(item => item.id === h.id).date = e.target.value;
                               setCommonHolidaysForm(newForm);
                             }}
-                            style={{ padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', outline: 'none', width: '100%' }}
+                            style={{ padding: '6px 10px', border: '1px solid var(--line-cbd5e1)', borderRadius: '6px', fontSize: '13px', outline: 'none', width: '100%' }}
                           />
                         </td>
                         <td style={{ padding: '10px 14px' }}>
@@ -1162,7 +1163,7 @@ const LeaveHolidays = ({ onBack }) => {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '18px' }}>
-              <button type="button" onClick={() => setShowCommonModal(false)} style={{ padding: '9px 18px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', color: '#475569' }}>Cancel</button>
+              <button type="button" onClick={() => setShowCommonModal(false)} style={{ padding: '9px 18px', background: 'var(--bg-ffffff)', border: '1px solid var(--line-cbd5e1)', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', color: 'var(--ink-475569)' }}>Cancel</button>
               <button type="button" onClick={submitCommonHolidays} style={{ padding: '9px 22px', background: '#0d9488', color: '#ffffff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: '600', boxShadow: '0 2px 6px rgba(13,148,136,0.3)' }}>Add Selected Holidays</button>
             </div>
           </div>

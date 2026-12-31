@@ -1,3 +1,4 @@
+import { completedYears, formatDay, yearsText } from '../../utils/dateTime';
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { 
@@ -67,6 +68,7 @@ const MyProfile = () => {
           passport_number: emp.passport_number || '',
           blood_group: emp.blood_group || '',
           marital_status: emp.marital_status || '',
+          wedding_anniversary: emp.wedding_anniversary ? emp.wedding_anniversary.slice(0, 10) : '',
           bank_name: emp.bank_name || '',
           account_number: emp.account_number || '',
           ifsc_code: emp.ifsc_code || '',
@@ -128,6 +130,7 @@ const MyProfile = () => {
         passport_number: profile.passport_number || '',
         blood_group: profile.blood_group || '',
         marital_status: profile.marital_status || '',
+        wedding_anniversary: profile.wedding_anniversary ? profile.wedding_anniversary.slice(0, 10) : '',
         bank_name: profile.bank_name || '',
         account_number: profile.account_number || '',
         ifsc_code: profile.ifsc_code || '',
@@ -459,6 +462,25 @@ const MyProfile = () => {
                   </div>
                 )}
               </div>
+
+              <div>
+                <label style={fieldLabelStyle}>Date of Birth (ask HR to change)</label>
+                <div style={readOnlyBoxStyle}>{formatDay(profile.date_of_birth, 'Not provided')}</div>
+              </div>
+
+              <div>
+                <label style={fieldLabelStyle}>Wedding Anniversary</label>
+                {editMode ? (
+                  <input
+                    type="date"
+                    value={formData.wedding_anniversary || ''}
+                    onChange={(e) => handleInputChange('wedding_anniversary', e.target.value)}
+                    style={inputStyle}
+                  />
+                ) : (
+                  <div style={readOnlyBoxStyle}>{formatDay(profile.wedding_anniversary, 'Not provided')}</div>
+                )}
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '16px' }}>
@@ -743,7 +765,7 @@ const MyProfile = () => {
                   />
                 ) : (
                   <div style={readOnlyBoxStyle}>
-                    {profile.nominee_dob ? new Date(profile.nominee_dob).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not provided'}
+                    {profile.nominee_dob ? formatDay(profile.nominee_dob) : 'Not provided'}
                   </div>
                 )}
               </div>
@@ -786,7 +808,7 @@ const MyProfile = () => {
             <div>
               <label style={fieldLabelStyle}>Date of Joining</label>
               <div style={readOnlyBoxStyle}>
-                {profile.joining_date ? new Date(profile.joining_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'}
+                {formatDay(profile.joining_date, '-')}{completedYears(profile.joining_date) >= 1 ? ` · ${yearsText(completedYears(profile.joining_date))} completed` : ''}
               </div>
             </div>
 

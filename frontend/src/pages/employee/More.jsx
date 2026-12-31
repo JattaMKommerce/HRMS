@@ -19,7 +19,8 @@ import {
   Sparkles,
   MessageSquare,
   Inbox,
-  TrendingUp
+  TrendingUp,
+  ClipboardList
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { EmployeeContext } from '../../context/EmployeeContext';
@@ -38,6 +39,8 @@ export default function More() {
 
   const menuItems = [
     { label: 'Inbox', path: '/app/employee/inbox', icon: Inbox },
+    { label: 'My Requests', path: '/app/employee/requests', icon: ClipboardList },
+    { label: 'My Payslips', path: '/app/employee/payslips', icon: FileText },
     { label: 'My Performance', path: '/app/employee/performance', icon: TrendingUp },
     { label: 'Work & Holiday Calendar', path: '/app/employee/calendar', icon: Calendar },
     { label: 'AI Command Assistant', path: '/app/employee/ai', icon: Sparkles },

@@ -62,9 +62,21 @@ function sanitizeDocType(type) {
   return 'other';
 }
 
+/**
+ * The developer (SUPER_ADMIN) login can only be changed by its owner: onboarding, invitations,
+ * email changes and removal done from an employee record must never reset or block it.
+ */
+async function assertNotDeveloper(conn, userId) {
+  if (!userId) return;
+  const [rows] = await conn.query(
+    "SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.name = 'SUPER_ADMIN' LIMIT 1", [userId]);
+  if (rows.length) throw Object.assign(new Error('This email belongs to the developer account. Only the developer can change it.'), { status: 403 });
+}
+
 class EmployeeService {
   async getEmployees(organizationId, filters = {}) {
-    const orgId = organizationId || 2;
+    // Each company only ever sees its own employees.
+    const orgId = organizationId || 0;
     let query = `
       SELECT e.id, e.employee_code, e.first_name, e.last_name, e.email, e.status, e.joining_date,
              e.gross_salary, e.basic_salary, e.incentives, e.employment_type,
@@ -76,9 +88,9 @@ class EmployeeService {
       LEFT JOIN departments d ON e.department_id = d.id
       LEFT JOIN designations des ON e.designation_id = des.id
       LEFT JOIN users u ON e.user_id = u.id
-      WHERE (e.organization_id = ? OR e.organization_id = 2 OR ? IS NULL)
+      WHERE e.organization_id = ?
     `;
-    const queryParams = [orgId, orgId];
+    const queryParams = [orgId];
 
     if (filters.search) {
       query += ` AND (e.first_name LIKE ? OR e.last_name LIKE ? OR e.email LIKE ? OR e.employee_code LIKE ?)`;
@@ -108,8 +120,8 @@ class EmployeeService {
     
     // Get total count for pagination
     const [countRows] = await db.execute(
-      'SELECT COUNT(*) as total FROM employees WHERE (organization_id = ? OR organization_id = 2 OR ? IS NULL)',
-      [orgId, orgId]
+      'SELECT COUNT(*) as total FROM employees WHERE organization_id = ?',
+      [orgId]
     );
     
     return {
@@ -142,6 +154,7 @@ class EmployeeService {
     const employee = rows[0];
     if (employee.date_of_birth) employee.date_of_birth = toDateOnly(employee.date_of_birth);
     if (employee.joining_date) employee.joining_date = toDateOnly(employee.joining_date);
+    if (employee.wedding_anniversary) employee.wedding_anniversary = toDateOnly(employee.wedding_anniversary);
 
     // Fetch experiences
     const [experiences] = await db.execute(
@@ -208,6 +221,7 @@ class EmployeeService {
 
       if (existingUser.length > 0) {
         userId = existingUser[0].id;
+        await assertNotDeveloper(connection, userId);
         // Update user record: ensure password is set, names are updated, and status is active
         await connection.execute(
           'UPDATE users SET password_hash = ?, first_name = ?, last_name = ?, status = "active" WHERE id = ?',
@@ -215,6 +229,7 @@ class EmployeeService {
         );
       } else {
         // If employee previously had a user_id
+        await assertNotDeveloper(connection, userId);
         if (userId) {
           const [uById] = await connection.execute('SELECT id FROM users WHERE id = ?', [userId]);
           if (uById.length > 0) {
@@ -253,10 +268,8 @@ class EmployeeService {
       // 4. Resolve Employee Code (guarantee uniqueness without duplicate key collision)
       let candidateCode = employeeCode;
       if (!candidateCode) {
-        const [latest] = await connection.execute(
-          'SELECT employee_code FROM employees WHERE organization_id = ? ORDER BY id DESC LIMIT 50',
-          [organizationId]
-        );
+        // Counted across all companies: people sign in with this ID, so two must never share one.
+        const [latest] = await connection.execute("SELECT employee_code FROM employees WHERE employee_code LIKE 'EMP-%'");
         let maxNum = 0;
         for (const r of latest) {
           const m = r.employee_code && r.employee_code.match(/^EMP-(\d+)$/i);
@@ -276,8 +289,8 @@ class EmployeeService {
       let attempt = 0;
       while (codeExists) {
         const [check] = await connection.execute(
-          'SELECT id FROM employees WHERE organization_id = ? AND employee_code = ? AND id != ?',
-          [organizationId, candidateCode, employeeId || 0]
+          'SELECT id FROM employees WHERE employee_code = ? AND id != ?',
+          [candidateCode, employeeId || 0]
         );
         if (check.length === 0) {
           codeExists = false;
@@ -506,6 +519,10 @@ class EmployeeService {
           ]
         );
         employeeId = result.insertId;
+      }
+
+      if (data.wedding_anniversary) {
+        await connection.execute('UPDATE employees SET wedding_anniversary = ? WHERE id = ?', [toDateOnly(data.wedding_anniversary), employeeId]);
       }
 
       // Probation chosen while onboarding (on probation? how many months?)
@@ -790,6 +807,7 @@ class EmployeeService {
     }
 
     const emp = emps[0];
+    await assertNotDeveloper(db, emp.user_id);
 
     // Re-send the temporary password HR already set (typed or generated) while the employee has not
     // replaced it. Only make a new one once they have set their own password, or if none is on record.
@@ -1067,8 +1085,13 @@ class EmployeeService {
         ]
       );
 
+      if (data.wedding_anniversary !== undefined) {
+        await connection.execute('UPDATE employees SET wedding_anniversary = ? WHERE id = ?', [toDateOnly(data.wedding_anniversary), employeeId]);
+      }
+
       // Sync user record if first_name, last_name, or email changed
       if (emp.user_id) {
+        if (updatedEmail !== emp.email) await assertNotDeveloper(connection, emp.user_id);
         await connection.execute(
           'UPDATE users SET first_name = ?, last_name = ?, email = ? WHERE id = ?',
           [updatedFirstName, updatedLastName, updatedEmail, emp.user_id]
@@ -1178,7 +1201,7 @@ class EmployeeService {
     try {
       await connection.beginTransaction();
 
-      const [existing] = await connection.execute('SELECT status FROM employees WHERE organization_id = ? AND id = ? FOR UPDATE', [organizationId, employeeId]);
+      const [existing] = await connection.execute('SELECT status, user_id FROM employees WHERE organization_id = ? AND id = ? FOR UPDATE', [organizationId, employeeId]);
       
       if (existing.length === 0) {
         throw new Error('Employee not found');
@@ -1195,7 +1218,20 @@ class EmployeeService {
         [organizationId, employeeId, oldStatus, newStatus, changedBy]
       );
 
+      // Someone who has left can no longer sign in; coming back to work turns the login on again.
+      const loginUserId = existing[0].user_id;
+      const working = ['active', 'probation', 'notice_period', 'on_leave'];
+      if (loginUserId && (working.includes(newStatus) || ['inactive', 'resigned', 'terminated'].includes(newStatus))) {
+        const loginStatus = working.includes(newStatus) ? 'active' : 'inactive';
+        await connection.query(
+          `UPDATE users SET status = ? WHERE id = ? AND status = ? AND id NOT IN (
+             SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.name = 'SUPER_ADMIN')`,
+          [loginStatus, loginUserId, loginStatus === 'active' ? 'inactive' : 'active']
+        );
+      }
+
       await connection.commit();
+      if (loginUserId) invalidateAuthCache(loginUserId);
 
       // Trigger real-time employee notification
       try {
@@ -1259,28 +1295,15 @@ class EmployeeService {
       await connection.execute('SET FOREIGN_KEY_CHECKS = 0');
 
       // Check if employee exists
-      let empQuery = 'SELECT id, user_id, organization_id, first_name, last_name, email FROM employees WHERE id = ?';
-      const params = [employeeId];
-      if (organizationId) {
-        empQuery += ' AND organization_id = ?';
-        params.push(organizationId);
-      }
-
-      let [emp] = await connection.execute(empQuery, params);
+      const [emp] = await connection.execute(
+        'SELECT id, user_id, organization_id, first_name, last_name, email FROM employees WHERE id = ? AND organization_id = ?',
+        [employeeId, organizationId || 0]
+      );
 
       if (emp.length === 0) {
-        // Fallback: check by ID alone
-        const [empById] = await connection.execute(
-          'SELECT id, user_id, organization_id, first_name, last_name, email FROM employees WHERE id = ?',
-          [employeeId]
-        );
-        if (empById.length > 0) {
-          emp = empById;
-        } else {
-          await connection.execute('SET FOREIGN_KEY_CHECKS = 1');
-          await connection.commit();
-          return { success: true, message: 'Employee deleted successfully' };
-        }
+        await connection.execute('SET FOREIGN_KEY_CHECKS = 1');
+        await connection.commit();
+        return { success: true, message: 'Employee deleted successfully' };
       }
 
       const targetEmp = emp[0];
@@ -1460,7 +1483,7 @@ class EmployeeService {
   }
 
   async createDepartment(organizationId, { name, description }) {
-    if (!name || !name.trim()) throw new Error('Department name is required');
+    if (!name || !name.trim()) throw Object.assign(new Error('Department name is required'), { status: 400 });
     let orgId = organizationId;
     if (!orgId) {
       const [firstOrg] = await db.execute('SELECT id FROM organizations WHERE status = "active" ORDER BY id ASC LIMIT 1');
@@ -1481,7 +1504,7 @@ class EmployeeService {
   }
 
   async createDesignation(organizationId, { name, description, level = 1 }) {
-    if (!name || !name.trim()) throw new Error('Designation name is required');
+    if (!name || !name.trim()) throw Object.assign(new Error('Designation name is required'), { status: 400 });
     let orgId = organizationId;
     if (!orgId) {
       const [firstOrg] = await db.execute('SELECT id FROM organizations WHERE status = "active" ORDER BY id ASC LIMIT 1');

@@ -43,8 +43,41 @@ function themeFor(type, title = '') {
     case 'expense_update':
       return /was approved/i.test(t) ? 'expense_approved' : /not approved|paid|reimbursed/i.test(t) ? 'expense_update' : null;
     case 'work_anniversary': return 'anniversary';
+    case 'birthday': return 'birthday';
+    case 'wedding_anniversary': return 'wedding_anniversary';
     default: return null;
   }
+}
+
+// What an employee can switch off for themselves. Exit, probation and improvement plan mails are formal and always sent.
+const EMAIL_GROUPS = {
+  leave: ['leave_approved', 'leave_rejected', 'leave_balance'],
+  attendance: ['attendance_updated', 'attendance_ok', 'attendance_rejected', 'attendance_late'],
+  payslip: ['payslip', 'salary_update', 'expense_approved', 'expense_update'],
+  documents: ['documents_pending', 'asset_assigned', 'asset_returned'],
+  performance: ['review', 'goal_assigned'],
+  celebrations: ['anniversary', 'birthday', 'wedding_anniversary']
+};
+
+async function getPreferences(userId) {
+  const [[row]] = await db.query('SELECT email FROM notification_preferences WHERE user_id = ?', [userId]);
+  let saved = row?.email || {};
+  if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch { saved = {}; } }
+  return Object.fromEntries(Object.keys(EMAIL_GROUPS).map(k => [k, saved[k] !== false]));
+}
+
+async function savePreferences(userId, changes) {
+  const next = await getPreferences(userId);
+  for (const key of Object.keys(EMAIL_GROUPS)) if (typeof changes?.[key] === 'boolean') next[key] = changes[key];
+  await db.query('INSERT INTO notification_preferences (user_id, email) VALUES (?, ?) ON DUPLICATE KEY UPDATE email = VALUES(email)', [userId, JSON.stringify(next)]);
+  return next;
+}
+
+/** Has this person kept emails of this kind switched on? (Yes, if the setting cannot be read.) */
+async function wantsEmail(userId, event) {
+  const group = Object.keys(EMAIL_GROUPS).find(k => EMAIL_GROUPS[k].includes(event));
+  if (!group) return true;
+  try { return (await getPreferences(userId))[group]; } catch { return true; }
 }
 
 const BUTTON = {
@@ -57,7 +90,7 @@ const BUTTON = {
   asset_assigned: 'View my assets', asset_returned: 'View my assets',
   documents_pending: 'Upload documents',
   expense_approved: 'View my expenses', expense_update: 'View my expenses',
-  anniversary: 'Open the app'
+  anniversary: 'Open the app', birthday: 'Open the app', wedding_anniversary: 'Open the app'
 };
 
 function enabled() {
@@ -65,7 +98,7 @@ function enabled() {
 }
 
 function niceToday() {
-  return new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 }
 
 /**
@@ -81,6 +114,7 @@ function maybeEmail(orgId, userId, payload = {}) {
 }
 
 async function deliver(orgId, userId, event, { title, message, actionUrl, email: extra = {} }) {
+  if (!(await wantsEmail(userId, event))) return;
   const [rows] = await db.query(
     `SELECT u.email, u.first_name, u.last_name, e.employee_code, e.first_name AS emp_first, e.last_name AS emp_last,
             e.email AS emp_email, COALESCE(e.organization_id, u.organization_id) AS org_id
@@ -114,4 +148,4 @@ async function deliver(orgId, userId, event, { title, message, actionUrl, email:
   });
 }
 
-module.exports = { themeFor, maybeEmail, deliver, enabled, BUTTON };
+module.exports = { getPreferences, savePreferences, wantsEmail, themeFor, maybeEmail, deliver, enabled, BUTTON };

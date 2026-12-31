@@ -1,3 +1,4 @@
+import { formatTime } from '../../utils/dateTime';
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -31,7 +32,7 @@ const INDIA_CENTER = [20.5937, 78.9629];
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN'];
 
 const todayIst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-const fmtTime = (v) => (v ? new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '');
+const fmtTime = (v) => (v ? formatTime(v) : '');
 const ago = (mins) => {
   if (mins === null || mins === undefined) return 'never';
   if (mins < 1) return 'just now';
@@ -256,7 +257,7 @@ export default function FieldTeam() {
             <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
               <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
               <FitTo points={mapPoints} />
-              {trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: '#2563eb', weight: 4, opacity: 0.8 }} />}
+              {trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: 'var(--ink-2563eb)', weight: 4, opacity: 0.8 }} />}
               {located.map(e => (
                 <CircleMarker
                   key={e.employee_id}

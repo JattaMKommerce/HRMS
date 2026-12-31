@@ -204,6 +204,11 @@ async function runAutoMigrations() {
     await db.query("ALTER TABLE refresh_tokens MODIFY COLUMN token VARCHAR(500) NOT NULL");
   } catch (e) {}
 
+  // Wedding anniversary, for wishes on the day
+  try {
+    await db.query('ALTER TABLE employees ADD COLUMN wedding_anniversary DATE NULL');
+  } catch (e) {}
+
   // Expense review columns (who submitted / approved, when, and why rejected)
   for (const ddl of [
     'ALTER TABLE expenses ADD COLUMN submitted_by INT NULL',
@@ -465,6 +470,7 @@ async function runAutoMigrations() {
     "ALTER TABLE users ADD COLUMN password_set_at DATETIME NULL",
     "ALTER TABLE attendance_logs ADD COLUMN location_accuracy_m DECIMAL(8,2) NULL",
     "ALTER TABLE attendance_logs ADD COLUMN device_info VARCHAR(255) NULL",
+    "ALTER TABLE attendance_logs MODIFY COLUMN source ENUM('web','mobile','biometric','manual','qr','mobile_qr') DEFAULT 'web'",
     'CREATE INDEX idx_attendance_logs_emp_time ON attendance_logs (employee_id, log_time)',
     'CREATE INDEX idx_attendance_logs_org_time ON attendance_logs (organization_id, log_time)',
     'CREATE INDEX idx_attendance_records_emp_date ON attendance_records (employee_id, date)',
@@ -696,6 +702,55 @@ async function runAutoMigrations() {
       INDEX idx_team_chat_org (organization_id, created_at)
     )`);
   } catch (e) {}
+  // Employee actions, relations cases, settlements, payroll adjustments and email preferences.
+  for (const ddl of [
+    `CREATE TABLE IF NOT EXISTS lifecycle_records (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      organization_id INT NOT NULL,
+      kind VARCHAR(20) NOT NULL,
+      employee_id INT NOT NULL,
+      reference VARCHAR(30) NULL,
+      status VARCHAR(30) NOT NULL,
+      event_date DATE NOT NULL,
+      data JSON NULL,
+      history JSON NULL,
+      applied_at DATETIME NULL,
+      created_by INT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      KEY idx_lifecycle_org_kind (organization_id, kind, status),
+      KEY idx_lifecycle_employee (employee_id),
+      CONSTRAINT fk_lifecycle_employee FOREIGN KEY (employee_id) REFERENCES employees (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS payroll_adjustments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      organization_id INT NOT NULL,
+      employee_id INT NOT NULL,
+      type VARCHAR(40) NOT NULL,
+      kind VARCHAR(20) NOT NULL,
+      amount DECIMAL(12,2) NOT NULL,
+      reason VARCHAR(500) NULL,
+      run_month VARCHAR(20) NOT NULL,
+      run_year INT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+      payroll_run_id INT NULL,
+      created_by INT NULL,
+      reviewed_by INT NULL,
+      reviewed_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      KEY idx_adjustment_period (organization_id, run_year, run_month, status),
+      CONSTRAINT fk_adjustment_employee FOREIGN KEY (employee_id) REFERENCES employees (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS notification_preferences (
+      user_id INT NOT NULL PRIMARY KEY,
+      email JSON NULL,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+  ]) {
+    try { await db.query(ddl); } catch (e) { console.warn('[AutoMigrate] Lifecycle/payroll tables:', e.message); }
+  }
   // Internal messages: one-to-one chats and read markers for the company group chat.
   for (const ddl of [
     `CREATE TABLE IF NOT EXISTS direct_threads (
@@ -781,15 +836,6 @@ async function runAutoMigrations() {
           AND h1.organization_id = h2.organization_id 
           AND h1.holiday_date = h2.holiday_date 
           AND h1.name = h2.name
-      `);
-
-      // Purge duplicate employee rows if any exist in the database (keeps newest)
-      await db.query(`
-        DELETE e1 FROM employees e1
-        INNER JOIN employees e2 
-        WHERE e1.id < e2.id 
-          AND e1.organization_id = e2.organization_id 
-          AND e1.employee_code = e2.employee_code
       `);
 
       // Clean duplicate work_schedules

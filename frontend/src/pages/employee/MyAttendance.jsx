@@ -1,4 +1,6 @@
+import { formatDay, formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
+import { isPunchedIn, punchError, savePunch } from '../../services/punch';
 import { 
   Calendar, 
   Clock, 
@@ -11,6 +13,7 @@ import {
   RefreshCw,
   QrCode
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { employeePortalApi } from '../../services/employeePortalApi';
 import QrAttendanceScannerModal from '../../components/attendance/QrAttendanceScannerModal';
 import { usePunchProof } from '../../components/attendance/PunchProof';
@@ -89,41 +92,42 @@ const MyAttendance = () => {
     fetchAttendanceData();
   }, [filters]);
 
-  const handleCheckIn = async () => {
-    try {
-      setActionLoading(true);
-      setErrorMsg(null);
-      const proof = await capturePunchProof('in');
-      const res = await employeePortalApi.checkIn({ source: 'web', ...proof });
-      setSuccessMsg(res.data?.message || 'Successfully clocked in!');
-      await fetchAttendanceData();
-    } catch (error) {
-      if (error.cancelled) return;
-      console.error('Check-in failed:', error);
-      setErrorMsg(error.response?.data?.message || 'Check-in failed');
-    } finally {
-      setActionLoading(false);
-      setTimeout(() => setSuccessMsg(null), 4000);
-    }
-  };
+  // An app left open overnight, or a punch on another device: show the current state on return.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      employeePortalApi.getTodayAttendance().then(res => { if (res.data?.success) setTodayData(res.data.data); }).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
-  const handleCheckOut = async () => {
+  const handlePunch = async (type) => {
+    if (actionLoading) return;
     try {
       setActionLoading(true);
       setErrorMsg(null);
-      const proof = await capturePunchProof('out');
-      const res = await employeePortalApi.checkOut({ source: 'web', ...proof });
-      setSuccessMsg(res.data?.message || 'Successfully clocked out!');
+      const proof = await capturePunchProof(type);
+      const result = await savePunch(type, { source: 'web', ...proof });
+      if (result?.data) setTodayData(result.data);
       await fetchAttendanceData();
+      setSuccessMsg(result?.message || `Punched ${type}.`);
+      setTimeout(() => setSuccessMsg(null), 6000);
     } catch (error) {
       if (error.cancelled) return;
-      console.error('Check-out failed:', error);
-      setErrorMsg(error.response?.data?.message || 'Check-out failed');
+      console.error(`Punch ${type} failed:`, error);
+      await fetchAttendanceData();
+      setErrorMsg(punchError(error));
     } finally {
       setActionLoading(false);
-      setTimeout(() => setSuccessMsg(null), 4000);
     }
   };
+  const handleCheckIn = () => handlePunch('in');
+  const handleCheckOut = () => handlePunch('out');
+
+  const correctionLink = (
+    <Link to="/app/employee/requests?new=correction" style={{ fontSize: '13px', fontWeight: 600, color: '#1f4fd8' }}>Something wrong? Ask for a correction</Link>
+  );
 
   const calculateWorkingHours = (checkIn, checkOut) => {
     if (!checkIn || !checkOut) return 'N/A';
@@ -135,8 +139,7 @@ const MyAttendance = () => {
 
   const formatShortTime = (dStr) => {
     if (!dStr) return '--:--';
-    const d = new Date(dStr);
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(dStr, '--:--');
   };
 
   return (
@@ -219,6 +222,8 @@ const MyAttendance = () => {
         </TabButton>
       </div>
 
+      {activeTab !== 'summary' && <p style={{ margin: '0 0 14px' }}>{correctionLink}</p>}
+
       {/* Tab Content */}
       {activeTab === 'today' && (
         <TodayTab 
@@ -254,7 +259,7 @@ const MyAttendance = () => {
       <QrAttendanceScannerModal
         isOpen={showQrScanner}
         onClose={() => setShowQrScanner(false)}
-        isCheckedIn={(todayData?.status === 'checked_in' || todayData?.status === 'present') && !todayData?.check_out_time}
+        isCheckedIn={isPunchedIn(todayData)}
         onSuccess={async () => {
           await fetchAttendanceData();
           setSuccessMsg('Attendance successfully recorded via Office QR!');
@@ -273,9 +278,7 @@ const TodayTab = ({ data, actionLoading, onCheckIn, onCheckOut, onOpenQrScanner,
     } catch (e) {}
   }
   const lastSession = sessions.length > 0 ? sessions[sessions.length - 1] : null;
-  const isActivelyClockedIn = lastSession 
-    ? (!lastSession.out) 
-    : ((data?.status === 'checked_in' || data?.status === 'present') && !data?.check_out_time);
+  const isActivelyClockedIn = isPunchedIn(data);
   const hasCheckedOutAtLeastOnce = Boolean(data?.check_out_time || (lastSession && lastSession.out));
 
   return (
@@ -291,12 +294,7 @@ const TodayTab = ({ data, actionLoading, onCheckIn, onCheckOut, onOpenQrScanner,
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
           <div>
             <h3 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: '700', color: '#0f172a' }}>
-              {new Date().toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}
+              {formatDay(new Date())}
             </h3>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
               {isActivelyClockedIn 
@@ -449,11 +447,11 @@ const TodayTab = ({ data, actionLoading, onCheckIn, onCheckOut, onOpenQrScanner,
                       Session #{idx + 1}
                     </span>
                     <span style={{ color: '#334155' }}>
-                      In: <strong>{sess.in ? new Date(sess.in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}</strong>
+                      In: <strong>{sess.in ? formatTime(sess.in) : '--:--'}</strong>
                     </span>
                     <span style={{ color: '#94a3b8' }}>•</span>
                     <span style={{ color: '#334155' }}>
-                      Out: <strong>{sess.out ? new Date(sess.out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Actively Running'}</strong>
+                      Out: <strong>{sess.out ? formatTime(sess.out) : 'Actively Running'}</strong>
                     </span>
                   </div>
                   <div>
@@ -566,7 +564,7 @@ const HistoryTab = ({ records, filters, setFilters, loading, formatShortTime }) 
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontWeight: 600, fontSize: '14px', color: '#0f172a' }}>
-                    {new Date(r.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {formatDay(r.date)}
                   </span>
                   <StatusBadge status={r.status} />
                 </div>
@@ -612,7 +610,7 @@ const HistoryTab = ({ records, filters, setFilters, loading, formatShortTime }) 
                 {records.map((r) => (
                   <tr key={r.id || r.date} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>
-                      {new Date(r.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                      {formatDay(r.date)}
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       <StatusBadge status={r.status} />

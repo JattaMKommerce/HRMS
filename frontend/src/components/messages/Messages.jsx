@@ -1,3 +1,4 @@
+import { formatDay, formatTime } from '../../utils/dateTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Send, Users, PenSquare, X, MessageSquare } from 'lucide-react';
@@ -13,10 +14,10 @@ function timeLabel(d) {
   if (!d) return '';
   const date = new Date(d);
   const now = new Date();
-  if (sameDay(date, now)) return date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  if (sameDay(date, now)) return formatTime(date);
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (sameDay(date, y)) return 'Yesterday';
-  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return formatDay(date);
 }
 function dayLabel(d) {
   const date = new Date(d);
@@ -24,7 +25,7 @@ function dayLabel(d) {
   if (sameDay(date, now)) return 'Today';
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (sameDay(date, y)) return 'Yesterday';
-  return date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  return formatDay(date);
 }
 
 function Avatar({ name, src, group, size = 40 }) {
@@ -267,7 +268,7 @@ export default function Messages({ compact = false }) {
                       <div className="msg-bubble">
                         {showName && <div className="msg-sender">{m.sender_name}</div>}
                         <div className="msg-text">{m.body}</div>
-                        <div className="msg-meta">{new Date(m.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}{m.from_me && chat.kind === 'direct' ? (m.read_at ? ' · Seen' : '') : ''}</div>
+                        <div className="msg-meta">{formatTime(m.created_at)}{m.from_me && chat.kind === 'direct' ? (m.read_at ? ' · Seen' : '') : ''}</div>
                       </div>
                     </div>
                   </React.Fragment>

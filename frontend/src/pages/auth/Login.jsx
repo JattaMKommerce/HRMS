@@ -14,9 +14,9 @@ import './Login.css';
 const OTP_LOGIN = import.meta.env.VITE_OTP_LOGIN === 'true';
 
 // ── Test accounts (company testing phase) ─────────────────────────────────
-// One-click sign in while the company tests the HRMS. Hide it before real use by building with
-// VITE_SHOW_TEST_ACCOUNTS=false. Never shown inside the Android/iOS app.
-const SHOW_TEST_ACCOUNTS = import.meta.env.VITE_SHOW_TEST_ACCOUNTS !== 'false';
+// Off: the HRMS is in real use. Only for local testing, build with VITE_SHOW_TEST_ACCOUNTS=true.
+// Never shown inside the Android/iOS app.
+const SHOW_TEST_ACCOUNTS = import.meta.env.VITE_SHOW_TEST_ACCOUNTS === 'true';
 // Shared logins for the company testing phase (created by the server, see backend/src/config/testing.js).
 const TEST_ACCOUNTS = [
   { key: 'admin', label: 'Admin', role: 'Organization & HR admin', identifier: 'admin1@jattamkommerce.com', password: 'admin123' }
@@ -124,7 +124,7 @@ const Login = ({ defaultMode }) => {
   const goHome = (loggedUser) => {
     if (!loggedUser) return navigate('/');
     const roles = loggedUser.roles || [];
-    if (roles.includes('SUPER_ADMIN')) return navigate('/platform/dashboard');
+    if (roles.includes('SUPER_ADMIN') && !roles.includes('ORG_ADMIN')) return navigate('/platform/dashboard');
     const isOnlyEmployee = roles.includes('EMPLOYEE') &&
       !['ORG_ADMIN', 'HR_ADMIN', 'MANAGER', 'PAYROLL_MANAGER', 'FINANCE'].some(r => roles.includes(r));
     navigate(isOnlyEmployee ? '/app/employee/dashboard' : '/app/dashboard');

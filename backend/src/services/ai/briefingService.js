@@ -15,6 +15,7 @@ const db = require('../../config/db');
 const { istNow, istDateString, isWorkingDay } = require('../../utils/istTime');
 const leaveService = require('../leaveService');
 const notificationService = require('../notificationService');
+const { upcoming } = require('../celebrationService');
 const { canManageLeads } = require('../../controllers/leadController');
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'MANAGER'];
@@ -217,7 +218,7 @@ async function buildAdminItems(organizationId, user) {
       title: `${expenses.count} expense claim${expenses.count > 1 ? 's' : ''} pending`,
       detail: `₹${Math.round(expenses.total).toLocaleString('en-IN')} waiting for approval.`,
       count: expenses.count,
-      actions: [{ type: 'navigate', to: '/app/expenses', label: 'Review claims' }]
+      actions: [{ type: 'navigate', to: '/app/ai', label: 'Ask Stella for the list' }]
     });
   }
 
@@ -246,29 +247,16 @@ async function buildAdminItems(organizationId, user) {
   }
 
   // 6. Birthdays and work anniversaries this week (a nice touch that people forget)
-  const celebrations = await safe('celebrations', async () => {
-    const [rows] = await db.query(
-      `SELECT first_name, last_name, employee_code, date_of_birth, joining_date
-         FROM employees
-        WHERE organization_id = ? AND status IN ('active', 'probation', 'notice_period')
-          AND (
-            (date_of_birth IS NOT NULL AND DAYOFYEAR(DATE_ADD(date_of_birth, INTERVAL (YEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) - YEAR(date_of_birth)) YEAR)) BETWEEN DAYOFYEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) AND DAYOFYEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) + 6)
-            OR (joining_date < DATE_SUB(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30')), INTERVAL 300 DAY) AND DAYOFYEAR(DATE_ADD(joining_date, INTERVAL (YEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) - YEAR(joining_date)) YEAR)) BETWEEN DAYOFYEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) AND DAYOFYEAR(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+05:30'))) + 6)
-          )
-        LIMIT 20`,
-      [organizationId]
-    );
-    return rows;
-  }, []);
+  const celebrations = await safe('celebrations', () => upcoming(organizationId, 6), []);
   if (celebrations.length > 0) {
     items.push({
       id: 'celebrations',
       category: 'people',
       priority: 'low',
       title: `${celebrations.length} celebration${celebrations.length > 1 ? 's' : ''} this week`,
-      detail: 'Birthdays and work anniversaries coming up. A short post goes a long way.',
+      detail: 'Birthdays, work and wedding anniversaries coming up. A short post goes a long way.',
       count: celebrations.length,
-      preview: celebrations.slice(0, 4).map(c => ({ label: fullName(c), meta: c.employee_code })),
+      preview: celebrations.slice(0, 4).map(c => ({ label: c.name, meta: c.code })),
       actions: [{ type: 'navigate', to: '/app/social', label: 'Post wishes' }]
     });
   }

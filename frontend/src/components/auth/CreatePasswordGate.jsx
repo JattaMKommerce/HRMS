@@ -50,6 +50,9 @@ export default function CreatePasswordGate() {
 
         {error && <div className="cpg-error">{error}</div>}
 
+        {/* Tells the browser which login this password is for, so it replaces the saved temporary one. */}
+        <input type="email" name="username" value={user.email || ''} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" className="cpg-username" />
+
         {needCurrent && (
           <label className="cpg-field">
             <span>Temporary password (from the email)</span>

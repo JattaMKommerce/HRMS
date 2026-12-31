@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { 
   Settings, 
   Lock, 
@@ -387,67 +387,44 @@ const PasswordTab = ({ setSuccess, setError }) => {
 // Notifications Tab
 const NotificationsTab = ({ setSuccess, setError }) => {
   const [loading, setLoading] = useState(false);
-  const [preferences, setPreferences] = useState({
-    email: {
-      leaveApproval: true,
-      attendanceAlert: true,
-      payslipReady: true,
-      announcements: true,
-      documentUpdate: false
-    },
-    push: {
-      leaveApproval: true,
-      attendanceAlert: false,
-      payslipReady: true,
-      announcements: false,
-      documentUpdate: false
-    }
-  });
+  const [preferences, setPreferences] = useState(null);
 
-  const handleToggle = (channel, type) => {
-    setPreferences(prev => ({
-      ...prev,
-      [channel]: {
-        ...prev[channel],
-        [type]: !prev[channel][type]
-      }
-    }));
-  };
+  useEffect(() => {
+    employeePortalApi.getEmailPreferences()
+      .then(r => setPreferences(r.data.data))
+      .catch(() => setError('Could not load your email settings. Please try again.'));
+  }, [setError]);
 
   const handleSave = async () => {
     try {
       setLoading(true);
       setError(null);
       setSuccess(null);
-
-      // In production:
-      // await employeePortalApi.updateNotificationPreferences(preferences);
-
-      // Mock success
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setSuccess('Notification preferences updated successfully!');
+      const r = await employeePortalApi.saveEmailPreferences(preferences);
+      setPreferences(r.data.data);
+      setSuccess('Your email settings are saved.');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
-      console.error('Error updating preferences:', err);
-      setError('Failed to update notification preferences');
+      setError(err.response?.data?.message || 'Could not save your email settings. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const notificationTypes = [
-    { key: 'leaveApproval', label: 'Leave Request Updates', description: 'Get notified when your leave requests are approved or rejected' },
-    { key: 'attendanceAlert', label: 'Attendance Reminders', description: 'Daily reminders to mark attendance' },
-    { key: 'payslipReady', label: 'Payslip Available', description: 'Notification when new payslip is generated' },
-    { key: 'announcements', label: 'Company Announcements', description: 'Important updates and announcements' },
-    { key: 'documentUpdate', label: 'Document Status', description: 'Updates on your uploaded documents' }
+    { key: 'leave', label: 'Leave', description: 'Decisions on your leave requests and balance changes' },
+    { key: 'attendance', label: 'Attendance', description: 'Corrections and late marks' },
+    { key: 'payslip', label: 'Salary and expenses', description: 'New payslips, salary changes and expense claims' },
+    { key: 'documents', label: 'Documents and assets', description: 'Pending documents and company assets' },
+    { key: 'performance', label: 'Performance', description: 'New reviews and goals' },
+    { key: 'celebrations', label: 'Celebrations', description: 'Birthday and anniversary wishes' }
   ];
 
   return (
     <div className="card" style={{ maxWidth: '800px' }}>
       <div className="card-header">
-        <h3 className="card-title">Notification Preferences</h3>
+        <h3 className="card-title">Email settings</h3>
+        <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>Notifications in the app always arrive. Choose which ones are also emailed to you.</p>
       </div>
       
       <div className="card-body">
@@ -457,7 +434,6 @@ const NotificationsTab = ({ setSuccess, setError }) => {
               <tr style={{ borderBottom: '2px solid var(--border-color)' }}>
                 <th style={{ padding: '12px 0', textAlign: 'left', fontWeight: 600 }}>Notification Type</th>
                 <th style={{ padding: '12px 0', textAlign: 'center', fontWeight: 600, width: '100px' }}>Email</th>
-                <th style={{ padding: '12px 0', textAlign: 'center', fontWeight: 600, width: '100px' }}>Push</th>
               </tr>
             </thead>
             <tbody>
@@ -469,14 +445,8 @@ const NotificationsTab = ({ setSuccess, setError }) => {
                   </td>
                   <td style={{ padding: '16px 0', textAlign: 'center' }}>
                     <ToggleSwitch 
-                      checked={preferences.email[type.key]}
-                      onChange={() => handleToggle('email', type.key)}
-                    />
-                  </td>
-                  <td style={{ padding: '16px 0', textAlign: 'center' }}>
-                    <ToggleSwitch 
-                      checked={preferences.push[type.key]}
-                      onChange={() => handleToggle('push', type.key)}
+                      checked={Boolean(preferences?.[type.key])}
+                      onChange={() => setPreferences(p => ({ ...p, [type.key]: !p?.[type.key] }))}
                     />
                   </td>
                 </tr>
@@ -488,7 +458,7 @@ const NotificationsTab = ({ setSuccess, setError }) => {
         <button 
           className="btn btn-primary"
           onClick={handleSave}
-          disabled={loading}
+          disabled={loading || !preferences}
         >
           <Save size={18} />
           {loading ? 'Saving...' : 'Save Preferences'}

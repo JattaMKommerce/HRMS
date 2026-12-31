@@ -14,6 +14,8 @@ import MobileEmployeeLayout from './components/layout/MobileEmployeeLayout';
 
 // Dashboards
 import Dashboard from './pages/dashboard/Dashboard';
+import TeamActivity from './pages/platform/TeamActivity';
+import Logins from './pages/platform/Logins';
 import PlatformDashboard from './pages/platform/PlatformDashboard';
 import LeadsCrm from './pages/leads/LeadsCrm';
 import Messages from './components/messages/Messages';
@@ -47,7 +49,6 @@ import {
 } from './pages/employee';
 
 // Management Modules
-import ManagementDashboard from './pages/management/dashboard/Dashboard';
 import Recruitment from './pages/management/recruitment/Recruitment';
 // AI Interviews (admin portal) and the public page candidates open from their invite
 const AiInterviews = React.lazy(() => import('./pages/aiInterviews/AiInterviews'));
@@ -57,6 +58,9 @@ import Onboarding from './pages/management/onboarding/Onboarding';
 import Performance from './pages/management/performance/Performance';
 
 // Payroll V2
+import Incentives from './pages/management/Incentives';
+import MyRequests from './pages/employee/MyRequests';
+import PlatformTable, { PLATFORM_PAGES } from './pages/platform/PlatformTable';
 import PayrollLayout from './pages/payroll/PayrollLayout';
 import PayrollOverview from './pages/payroll/PayrollOverview';
 import PayrollRuns from './pages/payroll/PayrollRuns';
@@ -74,8 +78,6 @@ import EmployeeActions from './pages/lifecycle/EmployeeActions';
 import EmployeeRelations from './pages/lifecycle/EmployeeRelations';
 import FinalSettlement from './pages/lifecycle/FinalSettlement';
 
-// Placeholders
-import Placeholder from './pages/placeholders/Placeholder';
 import AiAssistantPage from './pages/ai/AiAssistantPage';
 import Reports from './pages/reports/Reports';
 import Settings from './pages/settings/Settings';
@@ -88,35 +90,19 @@ const Unauthorized = () => (
   </div>
 );
 
-// Route configuration mapper
-const mapPlaceholderRoutes = (routes, base) => {
-  return routes.map(route => (
-    <Route key={route.path} path={route.path} element={<Placeholder title={route.title} />} />
-  ));
+// The HR dashboard is for HR and managers; finance and payroll logins start on Payroll.
+const DashboardRoute = () => {
+  const { user } = useContext(AuthContext);
+  const isHr = user?.roles?.some(r => ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'MANAGER'].includes(r));
+  return isHr ? <Dashboard /> : <Navigate to="/app/payroll" replace />;
 };
-
-const appPlaceholders = [
-  { path: 'incentives', title: 'Incentives' },
-];
-
-const platformPlaceholders = [
-  { path: 'organizations', title: 'Organizations' },
-  { path: 'subscriptions', title: 'Subscriptions' },
-  { path: 'payments', title: 'Payments' },
-  { path: 'plans', title: 'Plans' },
-  { path: 'features', title: 'Feature Management' },
-  { path: 'ai-usage', title: 'AI Usage' },
-  { path: 'health', title: 'System Health' },
-  { path: 'audit', title: 'Audit Logs' },
-  { path: 'settings', title: 'Settings' }
-];
 
 const RootRedirect = () => {
   const { user, loading } = useContext(AuthContext);
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#f8fafc' }}>
-        <div style={{ width: '32px', height: '32px', border: '3px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-f8fafc)' }}>
+        <div style={{ width: '32px', height: '32px', border: '3px solid var(--line-e2e8f0)', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
       </div>
     );
   }
@@ -124,7 +110,7 @@ const RootRedirect = () => {
   
   const userRoles = Array.isArray(user.roles) ? user.roles : (user.role ? [user.role] : []);
 
-  if (userRoles.includes('SUPER_ADMIN')) {
+  if (userRoles.includes('SUPER_ADMIN') && !userRoles.includes('ORG_ADMIN')) {
     return <Navigate to="/platform/dashboard" replace />;
   }
   
@@ -148,8 +134,8 @@ const RootHomeRoute = () => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#f8fafc' }}>
-        <div style={{ width: '32px', height: '32px', border: '3px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-f8fafc)' }}>
+        <div style={{ width: '32px', height: '32px', border: '3px solid var(--line-e2e8f0)', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
       </div>
     );
   }
@@ -225,7 +211,7 @@ const AppRoutes = () => {
         <Route path="/app/employees/:id/id-card" element={<IdCardStandaloneView />} />
         
         <Route path="/app" element={<AppShell />}>
-          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="dashboard" element={<DashboardRoute />} />
           <Route path="social" element={<SocialFeed />} />
           <Route path="employees" element={<EmployeeList />} />
           <Route path="employees/new" element={<AddEmployee />} />
@@ -242,7 +228,6 @@ const AppRoutes = () => {
             <Route path="adjustments" element={<Adjustments />} />
             <Route path="settings" element={<PayrollSettings />} />
           </Route>
-          <Route path="management" element={<ManagementDashboard />} />
           <Route path="recruitment" element={<Recruitment />} />
           <Route path="ai-interviews/*" element={lazyPage(<AiInterviews />)} />
           <Route path="onboarding" element={<Onboarding />} />
@@ -278,7 +263,7 @@ const AppRoutes = () => {
             <Route path="employee/chat" element={<Navigate to="/app/employee/messages?g=1" replace />} />
             <Route path="employee/payslips" element={<MyPayslips />} />
             <Route path="employee/documents" element={<MyDocuments />} />
-            <Route path="employee/requests" element={<Placeholder title="My Requests" />} />
+            <Route path="employee/requests" element={<MyRequests />} />
             <Route path="employee/directory" element={<EmployeeDirectory />} />
             <Route path="employee/ai" element={<AiAssistantPage />} />
             <Route path="employee/settings" element={<MySettings />} />
@@ -287,7 +272,17 @@ const AppRoutes = () => {
             <Route path="employee/performance" element={<MyPerformance />} />
           </Route>
           
-          {mapPlaceholderRoutes(appPlaceholders)}
+          <Route path="incentives" element={<Incentives />} />
+        </Route>
+      </Route>
+
+      {/* Developer only */}
+      <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']} />}>
+        <Route path="/app/team-activity" element={<AppShell />}>
+          <Route index element={<TeamActivity />} />
+        </Route>
+        <Route path="/app/logins" element={<AppShell />}>
+          <Route index element={<Logins />} />
         </Route>
       </Route>
 
@@ -296,7 +291,7 @@ const AppRoutes = () => {
         <Route path="/platform" element={<AppShell />}>
           <Route path="dashboard" element={<PlatformDashboard />} />
           <Route path="leads" element={<LeadsCrm />} />
-          {mapPlaceholderRoutes(platformPlaceholders)}
+          {Object.keys(PLATFORM_PAGES).map(page => <Route key={page} path={page} element={<PlatformTable key={page} page={page} />} />)}
         </Route>
       </Route>
 

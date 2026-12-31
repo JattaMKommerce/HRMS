@@ -1,0 +1,22 @@
+.slip { padding: 28px 30px; background: #fff; color: #0f1729; font-size: 13px; }
+.slip-head { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 2px solid #0f1729; }
+.slip-head h2 { font-size: 20px; }
+.slip-head p { margin-top: 4px !important; color: #55607a; max-width: 320px; }
+.slip-month { text-align: right; }
+.slip-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; margin-top: 18px; }
+.slip-cols dl { margin: 0; }
+.slip-cols dl div, .slip-cols li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.slip-cols dt { color: #55607a; }
+.slip-cols dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.slip-cols h3 { padding-bottom: 6px; border-bottom: 1px solid #d5dae3; }
+.slip-cols ul { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.slip-cols li.total { margin-top: 4px; border-top: 1px solid #d5dae3; font-weight: 700; }
+.slip-net { margin-top: 20px; padding: 14px 16px; background: #eef3ff; border-radius: 9px; }
+.slip-net b { font-size: 19px; }
+.slip-note { margin-top: 18px !important; font-size: 11.5px; color: #55607a; }
+@media (max-width: 640px) { .slip { padding: 18px 14px; } .slip-cols { grid-template-columns: 1fr; } }
+@media print {
+  body:has(.slip-layer) * { visibility: hidden; }
+  body:has(.slip-layer) .slip, body:has(.slip-layer) .slip * { visibility: visible; }
+  .slip { position: fixed; inset: 0; }
+}

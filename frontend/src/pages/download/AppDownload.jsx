@@ -72,8 +72,8 @@ export default function AppDownload() {
   return (
     <div style={{
       minHeight: '100vh',
-      backgroundColor: '#f8fafc',
-      color: '#0f172a',
+      backgroundColor: 'var(--bg-f8fafc)',
+      color: 'var(--ink-0f172a)',
       fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       padding: '24px 16px',
       display: 'flex',
@@ -85,11 +85,11 @@ export default function AppDownload() {
 
         {/* Top Header Card */}
         <div style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--bg-ffffff)',
           borderRadius: '20px',
           padding: '36px 24px',
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--line-e2e8f0)',
           textAlign: 'center',
           marginBottom: '20px'
         }}>
@@ -112,23 +112,23 @@ export default function AppDownload() {
 
           <div style={{
             display: 'inline-block',
-            backgroundColor: '#eff6ff',
-            color: '#1d4ed8',
+            backgroundColor: 'var(--bg-eff6ff)',
+            color: 'var(--ink-1d4ed8)',
             padding: '4px 14px',
             borderRadius: '20px',
             fontSize: '12px',
             fontWeight: 700,
             letterSpacing: '0.5px',
             marginBottom: '12px',
-            border: '1px solid #bfdbfe'
+            border: '1px solid var(--line-bfdbfe)'
           }}>
             JMK
           </div>
 
-          <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 10px', color: '#0f172a' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 10px', color: 'var(--ink-0f172a)' }}>
             JMK HRMS Mobile App
           </h1>
-          <p style={{ fontSize: '14px', color: '#64748b', margin: '0 auto 24px', lineHeight: 1.6, maxWidth: '440px' }}>
+          <p style={{ fontSize: '14px', color: 'var(--ink-64748b)', margin: '0 auto 24px', lineHeight: 1.6, maxWidth: '440px' }}>
             Install our lightweight, mobile-first employee portal on your smartphone for 1-tap daily attendance, leaves, payslips, and self-service.
           </p>
 
@@ -205,7 +205,7 @@ export default function AppDownload() {
                 <Download size={22} />
                 Download Android App{versionLabel}
               </a>
-              <div style={{ fontSize: '12px', color: '#059669', fontWeight: 600, marginTop: '8px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--ink-059669)', fontWeight: 600, marginTop: '8px' }}>
                 ✓ Production Android APK File • Instant 1-Tap Direct Download
               </div>
             </div>
@@ -213,9 +213,9 @@ export default function AppDownload() {
 
           {isInstalled && (
             <div style={{
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              color: '#065f46',
+              backgroundColor: 'var(--bg-ecfdf5)',
+              border: '1px solid var(--line-a7f3d0)',
+              color: 'var(--ink-065f46)',
               padding: '12px 16px',
               borderRadius: '10px',
               fontSize: '14px',
@@ -255,7 +255,7 @@ export default function AppDownload() {
         {/* Platform Selection Tabs */}
         <div style={{
           display: 'flex',
-          backgroundColor: '#e2e8f0',
+          backgroundColor: 'var(--bg-e2e8f0)',
           borderRadius: '12px',
           padding: '4px',
           marginBottom: '20px'
@@ -268,8 +268,8 @@ export default function AppDownload() {
               padding: '10px',
               border: 'none',
               borderRadius: '8px',
-              backgroundColor: activeTab === 'android' ? '#ffffff' : 'transparent',
-              color: activeTab === 'android' ? '#1d4ed8' : '#64748b',
+              backgroundColor: activeTab === 'android' ? 'var(--bg-ffffff)' : 'transparent',
+              color: activeTab === 'android' ? 'var(--ink-1d4ed8)' : 'var(--ink-64748b)',
               fontWeight: activeTab === 'android' ? 700 : 500,
               fontSize: '13px',
               cursor: 'pointer',
@@ -290,8 +290,8 @@ export default function AppDownload() {
               padding: '10px',
               border: 'none',
               borderRadius: '8px',
-              backgroundColor: activeTab === 'ios' ? '#ffffff' : 'transparent',
-              color: activeTab === 'ios' ? '#1d4ed8' : '#64748b',
+              backgroundColor: activeTab === 'ios' ? 'var(--bg-ffffff)' : 'transparent',
+              color: activeTab === 'ios' ? 'var(--ink-1d4ed8)' : 'var(--ink-64748b)',
               fontWeight: activeTab === 'ios' ? 700 : 500,
               fontSize: '13px',
               cursor: 'pointer',
@@ -312,8 +312,8 @@ export default function AppDownload() {
               padding: '10px',
               border: 'none',
               borderRadius: '8px',
-              backgroundColor: activeTab === 'desktop' ? '#ffffff' : 'transparent',
-              color: activeTab === 'desktop' ? '#1d4ed8' : '#64748b',
+              backgroundColor: activeTab === 'desktop' ? 'var(--bg-ffffff)' : 'transparent',
+              color: activeTab === 'desktop' ? 'var(--ink-1d4ed8)' : 'var(--ink-64748b)',
               fontWeight: activeTab === 'desktop' ? 700 : 500,
               fontSize: '13px',
               cursor: 'pointer',
@@ -329,10 +329,10 @@ export default function AppDownload() {
 
         {/* Step-by-Step Instructions Card */}
         <div style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--bg-ffffff)',
           borderRadius: '16px',
           padding: '24px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--line-e2e8f0)',
           boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
           marginBottom: '24px'
         }}>
@@ -345,8 +345,8 @@ export default function AppDownload() {
 
               {/* Direct APK Download Button */}
               <div style={{
-                backgroundColor: '#f8fafc',
-                border: '1.5px solid #e2e8f0',
+                backgroundColor: 'var(--bg-f8fafc)',
+                border: '1.5px solid var(--line-e2e8f0)',
                 borderRadius: '14px',
                 padding: '16px',
                 marginBottom: '20px',
@@ -373,48 +373,48 @@ export default function AppDownload() {
                   <Download size={18} />
                   Download Android App{versionLabel}
                 </a>
-                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '8px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--ink-64748b)', marginTop: '8px' }}>
                   Direct APK Download • Verified Release Build • Target Android 16 (API 36)
                 </div>
               </div>
 
-              <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#475569', marginBottom: '12px' }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--ink-475569)', marginBottom: '12px' }}>
                 Alternative: Install via Chrome (PWA)
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     1
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Open <strong>Google Chrome</strong> on your Android smartphone and make sure you are on this HRMS link.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     2
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Tap the <strong>three vertical dots (⋮)</strong> in the top-right corner of Chrome.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     3
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Select <strong>"Install App"</strong> or <strong>"Add to Home Screen"</strong> from the menu.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#ecfdf5', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-ecfdf5)', color: 'var(--ink-10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     ✓
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Confirm by tapping <strong>Install</strong>. The JMK HRMS icon will appear directly on your home screen!
                   </div>
                 </div>
@@ -431,37 +431,37 @@ export default function AppDownload() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     1
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Open this page in <strong>Safari</strong> on your iPhone or iPad.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     2
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Tap the <strong>Share button</strong> (the square icon with an arrow pointing up <Share2 size={14} style={{ display: 'inline', verticalAlign: 'middle' }} />) at the bottom toolbar.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     3
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Scroll down in the share sheet and tap <strong>"Add to Home Screen"</strong> (<PlusSquare size={14} style={{ display: 'inline', verticalAlign: 'middle' }} />).
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#ecfdf5', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-ecfdf5)', color: 'var(--ink-10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     ✓
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Tap <strong>"Add"</strong> in the top-right corner. You can now launch JMK HRMS like a native app without browser bars!
                   </div>
                 </div>
@@ -478,28 +478,28 @@ export default function AppDownload() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     1
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Open this portal in <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, or <strong>Brave</strong>.
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-eff6ff)', color: 'var(--ink-1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     2
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Look at the right side of the address bar at the top: click the <strong>Install icon (⊕)</strong> or open the browser menu (⋮).
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#ecfdf5', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--bg-ecfdf5)', color: 'var(--ink-10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', flexShrink: 0 }}>
                     ✓
                   </div>
-                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: '#334155' }}>
+                  <div style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--ink-334155)' }}>
                     Click <strong>Install</strong>. JMK HRMS will launch in its own standalone window and appear in your Applications / Start Menu!
                   </div>
                 </div>
@@ -510,26 +510,26 @@ export default function AppDownload() {
 
         {/* Features Highlight */}
         <div style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--bg-ffffff)',
           borderRadius: '16px',
           padding: '20px 24px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--line-e2e8f0)',
           marginBottom: '24px'
         }}>
-          <h4 style={{ margin: '0 0 16px', fontSize: '14px', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <h4 style={{ margin: '0 0 16px', fontSize: '14px', fontWeight: 700, color: 'var(--ink-0f172a)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             What you can do in the Mobile App:
           </h4>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '13px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-334155)' }}>
               <Clock size={16} color="#2563eb" /> Quick Clock-In / Out
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-334155)' }}>
               <FileText size={16} color="#2563eb" /> Monthly Payslips (PDF)
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-334155)' }}>
               <Sparkles size={16} color="#2563eb" /> 1-Tap Leave Requests
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-334155)' }}>
               <ShieldCheck size={16} color="#2563eb" /> Company Directory & ID
             </div>
           </div>

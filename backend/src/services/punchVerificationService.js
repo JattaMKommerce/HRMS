@@ -56,44 +56,50 @@ class PunchVerificationService {
   }
 
   /**
-   * Validate the selfie/location sent with a punch against the organisation policy.
-   * Returns the fields to store on the attendance log. Throws a 400 with a plain message.
+   * Validate the selfie/location sent with a punch against the organisation policy, without touching the
+   * database or disk. `error` holds a 400 with a plain message when the proof is not good enough.
    */
-  async prepare(organizationId, employeeId, body, { source, userAgent } = {}) {
-    const policy = await this.getPolicy(organizationId);
-    const lat = body.location_lat === undefined || body.location_lat === null || body.location_lat === '' ? null : Number(body.location_lat);
-    const lng = body.location_lng === undefined || body.location_lng === null || body.location_lng === '' ? null : Number(body.location_lng);
-    const hasLocation = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
-    const accuracy = Number(body.location_accuracy);
-
-    if (policy.location_required && !hasLocation) {
-      throw fail('Turn on location (GPS) and allow it for this app to punch in or out.');
-    }
+  check(policy, body, { source, userAgent } = {}) {
+    const number = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
+    const lat = number(body.location_lat);
+    const lng = number(body.location_lng);
+    const hasLocation = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+    const accuracy = Number(body.location_accuracy ?? NaN);
     const image = body.selfie ? decodeImage(body.selfie) : null;
-    if (body.selfie && !image) throw fail('The selfie could not be read. Please take it again.');
-    if (image && image.buf.length > MAX_BYTES) throw fail('The selfie is too large. Please take it again.');
-    if (policy.selfie_required && !image) {
-      throw fail(source === 'mobile' || source === 'qr'
+
+    let error = null;
+    if (policy.location_required && !hasLocation) error = fail('Turn on location (GPS) and allow it for this app to punch in or out.');
+    else if (body.selfie && !image) error = fail('The selfie could not be read. Please take it again.');
+    else if (image && image.buf.length > MAX_BYTES) error = fail('The selfie is too large. Please take it again.');
+    else if (policy.selfie_required && !image) {
+      error = fail(source === 'mobile' || source === 'qr'
         ? 'A selfie is needed to punch. Please update the app to the latest version if you do not see the camera.'
         : 'A selfie is needed to punch. Allow camera access and try again.');
     }
-
-    let selfiePath = null;
-    if (image) {
-      const month = new Date().toISOString().slice(0, 7);
-      const rel = path.join(String(organizationId), month, `${employeeId}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${image.ext}`);
-      const abs = path.join(STORAGE_ROOT, rel);
-      await fs.promises.mkdir(path.dirname(abs), { recursive: true });
-      await fs.promises.writeFile(abs, image.buf, { mode: 0o640 });
-      selfiePath = rel;
-    }
     return {
+      error,
+      image,
       location_lat: hasLocation ? lat : null,
       location_lng: hasLocation ? lng : null,
       location_accuracy_m: Number.isFinite(accuracy) && accuracy >= 0 ? Math.min(accuracy, 999999) : null,
-      selfie_path: selfiePath,
       device_info: String(userAgent || '').slice(0, 250) || null
     };
+  }
+
+  /** Store a checked selfie; returns its relative path (null without one). */
+  async saveSelfie(organizationId, employeeId, image) {
+    if (!image) return null;
+    const month = new Date().toISOString().slice(0, 7);
+    const rel = path.join(String(organizationId), month, `${employeeId}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${image.ext}`);
+    const abs = path.join(STORAGE_ROOT, rel);
+    await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    await fs.promises.writeFile(abs, image.buf, { mode: 0o640 });
+    return rel;
+  }
+
+  /** Drop the selfie of a punch that was not saved. */
+  removeSelfie(rel) {
+    if (rel) fs.promises.unlink(path.join(STORAGE_ROOT, rel)).catch(() => {});
   }
 
   /** Punches (with location and whether a selfie exists) for a day, for the admin view or the employee's own. */

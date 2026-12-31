@@ -1,96 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { getEmployees } from '../../services/employeeApi';
+import React, { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import OfficialPayslipModal from '../../components/payroll/OfficialPayslipModal';
+import { Badge, Message, matches, rupees, useRecords } from '../../components/records/Records';
+import { payrollApi } from '../../services/payrollApi';
+import { formatDateTime } from '../../utils/dateTime';
 
+/** Every payslip that has been generated, or those of one payroll run (?run=12). */
 export default function EmployeePayroll() {
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const run = params.get('run') || undefined;
+  const load = useCallback(() => payrollApi.getPayslips({ run_id: run }), [run]);
+  const { rows, message } = useRecords(load);
   const [search, setSearch] = useState('');
-
-  useEffect(() => {
-    const fetchEmps = async () => {
-      try {
-        setLoading(true);
-        const res = await getEmployees();
-        const emps = res?.data?.employees || (Array.isArray(res?.data) ? res.data : []);
-        setEmployees(emps);
-      } catch (e) {
-        console.warn('Failed to fetch payroll employees:', e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEmps();
-  }, []);
-
-  const filtered = employees.filter(emp => {
-    if (!search) return true;
-    const name = `${emp.first_name || ''} ${emp.last_name || ''}`.toLowerCase();
-    const code = (emp.employee_code || '').toLowerCase();
-    return name.includes(search.toLowerCase()) || code.includes(search.toLowerCase());
-  });
-
+  const [open, setOpen] = useState(null);
+  const shown = (rows || []).filter(p => matches(search, `${p.first_name} ${p.last_name}`, p.employee_id, p.department, `${p.run_month} ${p.run_year}`));
   return (
-    <div>
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
-        <input 
-          type="text" 
-          placeholder="Search employee..." 
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', flex: 1 }} 
-        />
+    <>
+      <div className="rec-head">
+        <div><h1>Payslips</h1><p>{run && rows?.[0] ? `${rows[0].run_month} ${rows[0].run_year}` : 'All months'}</p></div>
+        {run && <button type="button" className="rec-btn" onClick={() => setParams({})}>Show all months</button>}
       </div>
-
-      <div className="v2-card">
-        <table className="v2-table">
-          <thead>
-            <tr>
-              <th>Employee ID</th>
-              <th>Name</th>
-              <th>Department</th>
-              <th>Designation</th>
-              <th>Status</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>
-                  Loading employee payroll data...
-                </td>
-              </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                  {search ? 'No employees match your search.' : 'No employees registered. Onboard your first employee to configure payroll.'}
-                </td>
-              </tr>
-            ) : (
-              filtered.map(emp => (
-                <tr key={emp.id}>
-                  <td><strong>{emp.employee_code}</strong></td>
-                  <td style={{ fontWeight: 500 }}>{emp.first_name} {emp.last_name}</td>
-                  <td>{emp.department_name || '-'}</td>
-                  <td>{emp.designation_name || '-'}</td>
-                  <td>
-                    <span className={`v2-badge ${emp.status === 'active' ? 'green' : 'yellow'}`}>
-                      {emp.status}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <button className="btn-v2 secondary" onClick={() => window.location.href = `/app/employees/${emp.id}`}>
-                      View Profile
-                    </button>
-                    <button className="btn-v2 secondary">Structure</button>
-                    <button className="btn-v2 secondary">Payslips</button>
-                  </td>
+      <Message value={message} />
+      <div className="rec-card">
+        <div className="rec-filters"><input aria-label="Search" placeholder="Search by name, employee ID, department or month" value={search} onChange={e => setSearch(e.target.value)} /></div>
+        <div className="rec-scroll">
+          <table className="rec-table">
+            <thead><tr><th>Employee</th><th>Month</th><th className="num">Gross pay</th><th className="num">Deductions</th><th className="num">Net pay</th><th>Generated</th><th>Status</th><th /></tr></thead>
+            <tbody>
+              {!shown.length && <tr><td colSpan="8" className="rec-empty">{rows === null ? 'Loading…' : rows.length ? 'Nothing matches your search.' : 'No payslips yet. They appear here after a payroll run.'}</td></tr>}
+              {shown.map(p => (
+                <tr key={p.id}>
+                  <td><b>{p.first_name} {p.last_name}</b><small>{p.employee_id}{p.department ? ` · ${p.department}` : ''}</small></td>
+                  <td className="when">{p.run_month} {p.run_year}</td>
+                  <td className="num">{rupees(p.gross_pay)}</td>
+                  <td className="num">{rupees(p.deductions)}</td>
+                  <td className="num"><b>{rupees(p.net_pay)}</b></td>
+                  <td className="when">{formatDateTime(p.created_at)}</td>
+                  <td><Badge>{p.status === 'Paid' ? 'Paid' : 'Payment pending'}</Badge></td>
+                  <td><div className="rec-row-actions"><button type="button" className="rec-btn small" onClick={() => setOpen(p)}>View</button></div></td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+      {open && <OfficialPayslipModal payslips={[open]} onClose={() => setOpen(null)} />}
+    </>
   );
 }

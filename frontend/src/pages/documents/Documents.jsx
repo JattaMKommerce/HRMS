@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Search, CheckCircle2, AlertCircle, Upload, Bell, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
@@ -69,32 +70,32 @@ export default function Documents() {
     finally { setBusy(''); }
   };
 
-  const fmt = d => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  const fmt = d => (d ? formatDay(d) : '—');
 
   return (
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style={{ display: 'none' }} onChange={onFile} />
       {toast && (
         <div style={{ position: 'fixed', top: '20px', right: '24px', zIndex: 9999, padding: '12px 18px', borderRadius: '8px', fontSize: '14px', fontWeight: 500,
-          background: toast.ok ? '#dcfce7' : '#fee2e2', color: toast.ok ? '#047857' : '#b91c1c', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>{toast.text}</div>
+          background: toast.ok ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)', color: toast.ok ? 'var(--ink-047857)' : 'var(--ink-b91c1c)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>{toast.text}</div>
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
         <FolderOpen size={22} color="#2563eb" />
-        <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#0f172a' }}>Documents</h1>
+        <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: 'var(--ink-0f172a)' }}>Documents</h1>
       </div>
-      <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: '14px' }}>Onboarding documents for each employee. Red means still pending.</p>
+      <p style={{ margin: '0 0 18px', color: 'var(--ink-64748b)', fontSize: '14px' }}>Onboarding documents for each employee. Red means still pending.</p>
 
       {summary && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '18px' }}>
           {[
-            { label: 'Employees', value: summary.employees, color: '#2563eb', bg: '#eff6ff' },
-            { label: 'With pending documents', value: summary.with_pending, color: '#dc2626', bg: '#fef2f2' },
-            { label: 'Documents pending', value: summary.pending_items, color: '#dc2626', bg: '#fef2f2' },
-            { label: 'Fully complete', value: summary.employees - summary.with_pending, color: '#059669', bg: '#ecfdf5' }
+            { label: 'Employees', value: summary.employees, color: 'var(--ink-2563eb)', bg: 'var(--bg-eff6ff)' },
+            { label: 'With pending documents', value: summary.with_pending, color: 'var(--ink-dc2626)', bg: 'var(--bg-fef2f2)' },
+            { label: 'Documents pending', value: summary.pending_items, color: 'var(--ink-dc2626)', bg: 'var(--bg-fef2f2)' },
+            { label: 'Fully complete', value: summary.employees - summary.with_pending, color: 'var(--ink-059669)', bg: 'var(--bg-ecfdf5)' }
           ].map(k => (
-            <div key={k.label} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '14px 16px' }}>
-              <div style={{ fontSize: '12px', color: '#64748b' }}>{k.label}</div>
+            <div key={k.label} style={{ background: 'var(--bg-ffffff)', border: '1px solid var(--line-e5e7eb)', borderRadius: '12px', padding: '14px 16px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--ink-64748b)' }}>{k.label}</div>
               <div style={{ fontSize: '24px', fontWeight: 800, color: k.color }}>{k.value}</div>
             </div>
           ))}
@@ -105,35 +106,35 @@ export default function Documents() {
         <div style={{ position: 'relative', flex: '1 1 260px' }}>
           <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }} />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search employee, code or department"
-            style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px 9px 32px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px' }} />
+            style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px 9px 32px', border: '1px solid var(--line-d1d5db)', borderRadius: '8px', fontSize: '13px' }} />
         </div>
-        <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+        <div style={{ display: 'flex', gap: '4px', background: 'var(--bg-f1f5f9)', padding: '3px', borderRadius: '8px' }}>
           {[['pending', 'Pending only'], ['all', 'All employees']].map(([k, label]) => (
             <button key={k} type="button" onClick={() => setFilter(k)}
               style={{ border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer', fontWeight: filter === k ? 700 : 500,
-                background: filter === k ? '#fff' : 'transparent', color: filter === k ? '#0f172a' : '#64748b' }}>{label}</button>
+                background: filter === k ? 'var(--bg-ffffff)' : 'transparent', color: filter === k ? 'var(--ink-0f172a)' : 'var(--ink-64748b)' }}>{label}</button>
           ))}
         </div>
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--bg-ffffff)', border: '1px solid var(--line-e5e7eb)', borderRadius: '12px', overflow: 'hidden' }}>
         {loading ? (
           <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>
         ) : shown.length === 0 ? (
-          <div style={{ padding: '48px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
+          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--ink-64748b)', fontSize: '14px' }}>
             {filter === 'pending' ? 'Every employee has submitted all their documents.' : 'No employees found.'}
           </div>
         ) : shown.map(r => {
           const expanded = open === r.employee_id;
           return (
-            <div key={r.employee_id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+            <div key={r.employee_id} style={{ borderBottom: '1px solid var(--line-f1f5f9)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => setOpen(expanded ? null : r.employee_id)} aria-label="Show details"
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0, color: '#64748b' }}>
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0, color: 'var(--ink-64748b)' }}>
                   {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                 </button>
                 <div style={{ minWidth: '200px', flex: '0 0 220px', cursor: 'pointer' }} onClick={() => setOpen(expanded ? null : r.employee_id)}>
-                  <div style={{ fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--ink-0f172a)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {r.pending > 0 && <AlertCircle size={15} color="#dc2626" />}{r.name}
                   </div>
                   <div style={{ fontSize: '12px', color: '#94a3b8' }}>{r.employee_code}{r.department_name ? ` · ${r.department_name}` : ''} · joined {fmt(r.joining_date)}</div>
@@ -142,17 +143,17 @@ export default function Documents() {
                   {r.items.map(i => (
                     <span key={i.key} title={i.done ? 'Submitted' : 'Pending'}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 9px', borderRadius: '999px', fontSize: '12px', fontWeight: 600,
-                        background: i.done ? '#ecfdf5' : '#fef2f2', color: i.done ? '#047857' : '#dc2626', border: `1px solid ${i.done ? '#a7f3d0' : '#fecaca'}` }}>
+                        background: i.done ? 'var(--bg-ecfdf5)' : 'var(--bg-fef2f2)', color: i.done ? 'var(--ink-047857)' : 'var(--ink-dc2626)', border: `1px solid ${i.done ? 'var(--line-a7f3d0)' : 'var(--line-fecaca)'}` }}>
                       {i.done ? <CheckCircle2 size={12} /> : <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#dc2626' }} />}
                       {i.label}{i.done ? '' : ' · pending'}
                     </span>
                   ))}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: r.pending ? '#dc2626' : '#059669' }}>{r.total - r.pending}/{r.total}</span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: r.pending ? 'var(--ink-dc2626)' : 'var(--ink-059669)' }}>{r.total - r.pending}/{r.total}</span>
                   {r.pending > 0 && (
                     <button type="button" onClick={() => remind(r)} disabled={busy === `remind-${r.employee_id}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 10px', border: '1px solid #d1d5db', borderRadius: '6px', background: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 10px', border: '1px solid var(--line-d1d5db)', borderRadius: '6px', background: 'var(--bg-ffffff)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                       <Bell size={13} /> {busy === `remind-${r.employee_id}` ? 'Sending…' : 'Remind'}
                     </button>
                   )}
@@ -162,11 +163,11 @@ export default function Documents() {
               {expanded && (
                 <div style={{ padding: '0 16px 16px 48px', display: 'grid', gap: '6px' }}>
                   {r.items.map(i => (
-                    <div key={i.key} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '8px', background: i.done ? '#f8fafc' : '#fef2f2', fontSize: '13px' }}>
+                    <div key={i.key} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '8px', background: i.done ? 'var(--bg-f8fafc)' : 'var(--bg-fef2f2)', fontSize: '13px' }}>
                       {i.done ? <CheckCircle2 size={16} color="#059669" /> : <AlertCircle size={16} color="#dc2626" />}
-                      <span style={{ flex: 1, color: i.done ? '#334155' : '#b91c1c', fontWeight: i.done ? 500 : 600 }}>{i.label}{i.done ? '' : ' (pending)'}</span>
+                      <span style={{ flex: 1, color: i.done ? 'var(--ink-334155)' : 'var(--ink-b91c1c)', fontWeight: i.done ? 500 : 600 }}>{i.label}{i.done ? '' : ' (pending)'}</span>
                       {i.done && i.file_url && (
-                        <a href={getFileUrl(i.file_url)} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#2563eb', fontSize: '12px', fontWeight: 600 }}>
+                        <a href={getFileUrl(i.file_url)} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--ink-2563eb)', fontSize: '12px', fontWeight: 600 }}>
                           View <ExternalLink size={12} /></a>
                       )}
                       {!i.done && (
@@ -178,9 +179,9 @@ export default function Documents() {
                     </div>
                   ))}
                   {r.other_documents.length > 0 && (
-                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-64748b)', marginTop: '4px' }}>
                       Other documents: {r.other_documents.map((d, n) => (
-                        <span key={d.id}>{n ? ', ' : ''}<a href={getFileUrl(d.file_url)} target="_blank" rel="noreferrer" style={{ color: '#2563eb' }}>{d.title}</a></span>
+                        <span key={d.id}>{n ? ', ' : ''}<a href={getFileUrl(d.file_url)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink-2563eb)' }}>{d.title}</a></span>
                       ))}
                     </div>
                   )}

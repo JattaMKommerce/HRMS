@@ -1,7 +1,9 @@
+import { formatDateTime, formatTime } from '../../utils/dateTime';
+import Celebrations from '../../components/celebrations/Celebrations';
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  RefreshCw, UserPlus, Briefcase, ArrowRight, CalendarDays, Cake, Award, Plane, Clock, CheckCircle2
+  RefreshCw, UserPlus, Briefcase, ArrowRight, CalendarDays, Cake, Award, Heart, Plane, Clock, CheckCircle2
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -15,21 +17,6 @@ import './HrDashboard.css';
 
 const dayMonth = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const initials = (name) => String(name || '?').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-const hhmm = (t) => {
-  if (!t) return '';
-  const s = String(t);
-  const m = /T(\d{2}):(\d{2})/.exec(s) || /^(\d{2}):(\d{2})/.exec(s);
-  if (!m) return s;
-  const h = Number(m[1]);
-  return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'am' : 'pm'}`;
-};
-const ago = (at) => {
-  const mins = Math.round((Date.now() - new Date(at).getTime()) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
-  return `${Math.round(mins / 1440)}d ago`;
-};
 const ACTION_TEXT = {
   LEAVE_REQUEST_SUBMITTED: 'applied for leave',
   LEAVE_APPROVED: 'approved a leave request',
@@ -204,7 +191,7 @@ export default function Dashboard() {
     { label: 'Exits in progress', value: w.exits_in_progress, sub: `${w.notice_period} on notice period`, to: '/app/offboarding' }
   ];
 
-  const weekIcon = { holiday: CalendarDays, birthday: Cake, anniversary: Award, leave: Plane, probation: Clock };
+  const weekIcon = { holiday: CalendarDays, birthday: Cake, work_anniversary: Award, wedding_anniversary: Heart, leave: Plane, probation: Clock };
 
   return (
     <div className="hrd">
@@ -221,6 +208,8 @@ export default function Dashboard() {
           <button className="hrd-btn primary" onClick={() => navigate('/app/employees/new')}><UserPlus size={15} /> Onboard employee</button>
         </div>
       </div>
+
+      <Celebrations feedPath="/app/social" />
 
       {/* Workforce at a glance */}
       <section className="hrd-card hrd-kpis" aria-label="Workforce at a glance">
@@ -275,7 +264,7 @@ export default function Dashboard() {
                   <span className="hrd-dot warn" />
                   <div className="hrd-row-main">
                     <div className="hrd-row-title">{c.name} · {dayMonth(c.date)}</div>
-                    <div className="hrd-row-meta">{[c.in && `In ${hhmm(c.in)}`, c.out && `Out ${hhmm(c.out)}`, c.reason].filter(Boolean).join(' · ') || 'Correction requested'}</div>
+                    <div className="hrd-row-meta">{[c.in && `In ${formatTime(c.in)}`, c.out && `Out ${formatTime(c.out)}`, c.reason].filter(Boolean).join(' · ') || 'Correction requested'}</div>
                   </div>
                   <div className="hrd-row-actions">
                     <button className="hrd-act ok" disabled={!!busy} onClick={() => act(`c${c.id}`, () => attendanceApi.updateRegularizationRequest(c.id, { status: 'approved' }), 'Correction approved')}>Approve</button>
@@ -379,7 +368,7 @@ export default function Dashboard() {
                   <span className="hrd-avatar">{initials(c.name)}</span>
                   <div className="hrd-row-main">
                     <div className="hrd-row-title">{c.name}</div>
-                    <div className="hrd-row-meta">{[c.role, c.source, ago(c.at)].filter(Boolean).join(' · ')}</div>
+                    <div className="hrd-row-meta">{[c.role, c.source, formatDateTime(c.at)].filter(Boolean).join(' · ')}</div>
                   </div>
                   <div className="hrd-row-actions"><button className="hrd-act" onClick={() => navigate('/app/recruitment')}>Review</button></div>
                 </div>
@@ -425,7 +414,7 @@ export default function Dashboard() {
                   <span className="hrd-avatar">{initials(p.name)}</span>
                   <span>{p.name}</span>
                   {p.late && <span className="hrd-chip warn">Late</span>}
-                  <span className="hrd-li-time">In {hhmm(p.in)}{p.out ? ` · Out ${hhmm(p.out)}` : ''}</span>
+                  <span className="hrd-li-time">In {formatTime(p.in)}{p.out ? ` · Out ${formatTime(p.out)}` : ''}</span>
                 </div>
               ))}
               {t.on_leave_list.map(l => (
@@ -503,7 +492,7 @@ export default function Dashboard() {
               <div key={e.id} className="hrd-li">
                 <span className="hrd-avatar">{initials(e.actor)}</span>
                 <span><span className="who">{e.actor || 'System'}</span> {humanAction(e.action)}</span>
-                <span className="hrd-li-time">{ago(e.at)}</span>
+                <span className="hrd-li-time">{formatDateTime(e.at)}</span>
               </div>
             ))}
           </div>

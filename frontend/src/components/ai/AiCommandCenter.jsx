@@ -1,3 +1,4 @@
+import { formatTime } from '../../utils/dateTime';
 import React, { useState, useEffect, useRef, useContext, useCallback } from 'react';
 import { 
   Sparkles, 
@@ -580,7 +581,7 @@ export default function AiCommandCenter({ className = '', onActionComplete, onCl
                           </span>
                         )}
                         <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {formatTime(msg.timestamp)}
                         </span>
                       </div>
                     )}

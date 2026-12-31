@@ -53,7 +53,7 @@ export default function ExportMenu({
         aria-expanded={open}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6, padding: compact ? '7px 11px' : '9px 14px',
-          border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', color: '#0f172a',
+          border: '1px solid var(--line-cbd5e1)', borderRadius: 8, background: 'var(--bg-ffffff)', color: 'var(--ink-0f172a)',
           fontSize: 13, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', whiteSpace: 'nowrap'
         }}
       >
@@ -64,7 +64,7 @@ export default function ExportMenu({
       {open && (
         <div role="menu" style={{
           position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 1000, minWidth: 180,
-          background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 6,
+          background: 'var(--bg-ffffff)', border: '1px solid var(--line-e2e8f0)', borderRadius: 10, padding: 6,
           boxShadow: '0 10px 30px rgba(15, 23, 42, 0.15)'
         }}>
           {EXPORT_FORMATS.map(f => {
@@ -78,7 +78,7 @@ export default function ExportMenu({
                 onClick={() => run(f.id)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '9px 10px', border: 0,
-                  borderRadius: 7, background: 'transparent', color: '#0f172a', fontSize: 13.5, cursor: 'pointer', textAlign: 'left'
+                  borderRadius: 7, background: 'transparent', color: 'var(--ink-0f172a)', fontSize: 13.5, cursor: 'pointer', textAlign: 'left'
                 }}
               >
                 <Icon size={15} color="#475569" /> {f.label}

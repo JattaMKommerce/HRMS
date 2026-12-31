@@ -1,4 +1,8 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useContext, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import { formatDateTime } from '../../utils/dateTime';
+import { payrollYears, thisMonth } from './payrollMonths';
 import { payrollApi } from '../../services/payrollApi';
 import { RefreshCw, CheckCircle, Download, ChevronUp, ChevronDown, Filter } from 'lucide-react';
 
@@ -7,9 +11,9 @@ function Toast({ msg, type = 'success', onClose }) {
   return (
     <div style={{ position:'fixed', top:'20px', right:'24px', zIndex:9999, padding:'12px 20px',
       borderRadius:'8px', fontSize:'14px', fontWeight:500,
-      backgroundColor: type === 'success' ? '#dcfce7' : '#fee2e2',
-      color: type === 'success' ? '#059669' : '#ef4444',
-      border:`1px solid ${type === 'success' ? '#6ee7b7' : '#fca5a5'}`,
+      backgroundColor: type === 'success' ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)',
+      color: type === 'success' ? 'var(--ink-059669)' : 'var(--ink-ef4444)',
+      border:`1px solid ${type === 'success' ? '#6ee7b7' : 'var(--line-fca5a5)'}`,
       boxShadow:'0 4px 12px rgba(0,0,0,0.1)', display:'flex', alignItems:'center', gap:'8px' }}>
       <CheckCircle size={16} /> {msg}
     </div>
@@ -18,17 +22,23 @@ function Toast({ msg, type = 'success', onClose }) {
 
 const STATUS_COLORS = {
   Draft: 'gray', Validated: 'blue', 'Pending Approval': 'yellow',
-  Approved: 'green', Processing: 'yellow', Paid: 'green', Closed: 'gray',
+  Approved: 'green', Processing: 'yellow', Processed: 'blue', Paid: 'green', Closed: 'gray',
 };
 
 const BADGE_STYLES = {
-  gray:   { bg:'#f1f5f9', color:'#64748b' },
-  blue:   { bg:'#dbeafe', color:'#2563eb' },
-  yellow: { bg:'#fef3c7', color:'#d97706' },
-  green:  { bg:'#dcfce7', color:'#059669' },
+  gray:   { background:'var(--bg-f1f5f9)', color:'var(--ink-64748b)' },
+  blue:   { background:'var(--bg-dbeafe)', color:'var(--ink-2563eb)' },
+  yellow: { background:'var(--bg-fef3c7)', color:'var(--ink-d97706)' },
+  green:  { background:'var(--bg-dcfce7)', color:'var(--ink-059669)' },
 };
 
+// Months are stored by name; sort them in calendar order.
+const periodOrder = (r) => Number(r.run_year) * 100 + (new Date(`${r.run_month} 1, 2000`).getMonth() || 0);
+
 export default function PayrollRuns() {
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const canRun = user?.roles?.some(r => ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_MANAGER'].includes(r));
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
@@ -36,9 +46,9 @@ export default function PayrollRuns() {
   const [creating, setCreating] = useState(false);
 
   // New run form state
-  const today = new Date();
-  const [newMonth, setNewMonth] = useState(today.toLocaleString('default', { month: 'long' }));
-  const [newYear, setNewYear] = useState(String(today.getFullYear()));
+  const today = thisMonth();
+  const [newMonth, setNewMonth] = useState(today.month);
+  const [newYear, setNewYear] = useState(String(today.year));
 
   // Filters & sorting
   const [filterMonth, setFilterMonth] = useState('ALL');
@@ -84,8 +94,8 @@ export default function PayrollRuns() {
       let vA = a[sortCol];
       let vB = b[sortCol];
       if (sortCol === 'pay_period') {
-        vA = `${a.run_year}-${String(a.run_month)}`;
-        vB = `${b.run_year}-${String(b.run_month)}`;
+        vA = periodOrder(a);
+        vB = periodOrder(b);
       }
       if (sortCol === 'total_gross' || sortCol === 'total_net') {
         vA = parseFloat(vA) || 0;
@@ -133,9 +143,9 @@ export default function PayrollRuns() {
       if (!employees.length) { showToast('No active employees found', 'error'); return; }
       
       // Process run
-      await payrollApi.processRun({ month: newMonth, year: newYear, employees });
+      const done = await payrollApi.processRun({ month: newMonth, year: newYear, employees: employees.map(e => ({ user_id: e.user_id })) });
       setShowCreateModal(false);
-      showToast(`Payroll run for ${newMonth} ${newYear} processed successfully!`);
+      showToast(`${newMonth} ${newYear}: ${done.data.message}`);
       fetchRuns();
     } catch (err) {
       showToast(err.response?.data?.message || 'Error processing payroll', 'error');
@@ -144,8 +154,17 @@ export default function PayrollRuns() {
     }
   };
 
+  const handlePaid = async (run) => {
+    if (!window.confirm(`Mark every ${run.run_month} ${run.run_year} salary as paid? Each employee will be told.`)) return;
+    try {
+      const r = await payrollApi.markRunPaid(run.id);
+      showToast(r.data.message);
+      fetchRuns();
+    } catch (err) { showToast(err.response?.data?.message || 'Could not mark as paid', 'error'); }
+  };
+
   const fmtCurrency = (n) => n != null ? `₹${Number(n).toLocaleString('en-IN')}` : '—';
-  const fmtDate = (d) => { try { return d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'; } catch { return d || '—'; } };
+  const fmtDate = (d) => formatDateTime(d, '—');
 
   const getBadge = (status) => {
     const colorKey = STATUS_COLORS[status] || 'gray';
@@ -160,29 +179,29 @@ export default function PayrollRuns() {
       {/* Create Payroll Run Modal */}
       {showCreateModal && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:'16px' }} onClick={() => setShowCreateModal(false)}>
-          <div style={{ background:'#fff', borderRadius:'12px', width:'100%', maxWidth:'420px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)', padding:'24px' }} onClick={e => e.stopPropagation()}>
+          <div style={{ background:'var(--bg-ffffff)', borderRadius:'12px', width:'100%', maxWidth:'420px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)', padding:'24px' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ margin:'0 0 20px', fontSize:'18px', fontWeight:700 }}>Create Payroll Run</h3>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'16px', marginBottom:'20px' }}>
               <div>
                 <label style={{ display:'block', marginBottom:'6px', fontWeight:600, fontSize:'13px' }}>Month</label>
                 <select value={newMonth} onChange={e => setNewMonth(e.target.value)}
-                  style={{ width:'100%', padding:'10px 12px', border:'1px solid #d1d5db', borderRadius:'8px', fontSize:'13px' }}>
+                  style={{ width:'100%', padding:'10px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', fontSize:'13px' }}>
                   {['January','February','March','April','May','June','July','August','September','October','November','December'].map(m => <option key={m}>{m}</option>)}
                 </select>
               </div>
               <div>
                 <label style={{ display:'block', marginBottom:'6px', fontWeight:600, fontSize:'13px' }}>Year</label>
                 <select value={newYear} onChange={e => setNewYear(e.target.value)}
-                  style={{ width:'100%', padding:'10px 12px', border:'1px solid #d1d5db', borderRadius:'8px', fontSize:'13px' }}>
-                  {[2024,2025,2026,2027].map(y => <option key={y}>{y}</option>)}
+                  style={{ width:'100%', padding:'10px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', fontSize:'13px' }}>
+                  {payrollYears().map(y => <option key={y}>{y}</option>)}
                 </select>
               </div>
             </div>
-            <div style={{ background:'#eff6ff', borderRadius:'8px', padding:'12px', fontSize:'13px', color:'#2563eb', marginBottom:'20px' }}>
-              ℹ️ This will calculate salaries, deductions (PF, LOP), and generate payslips for all active employees for <strong>{newMonth} {newYear}</strong>. Payslip notifications will be sent automatically.
+            <div style={{ background:'var(--bg-eff6ff)', borderRadius:'8px', padding:'12px', fontSize:'13px', color:'var(--ink-2563eb)', marginBottom:'20px' }}>
+              ℹ️ This will calculate salaries, deductions (PF, loss of pay, and ESI or professional tax if enabled), and generate payslips for all active employees for <strong>{newMonth} {newYear}</strong>. Payslip notifications will be sent automatically.
             </div>
             <div style={{ display:'flex', justifyContent:'flex-end', gap:'12px' }}>
-              <button onClick={() => setShowCreateModal(false)} style={{ padding:'10px 20px', border:'1px solid #d1d5db', borderRadius:'8px', background:'#fff', cursor:'pointer' }}>Cancel</button>
+              <button onClick={() => setShowCreateModal(false)} style={{ padding:'10px 20px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer' }}>Cancel</button>
               <button onClick={handleCreateRun} disabled={creating}
                 style={{ padding:'10px 20px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor: creating ? 'not-allowed' : 'pointer', fontWeight:600, opacity: creating ? 0.7 : 1 }}>
                 {creating ? 'Processing…' : 'Process Payroll'}
@@ -195,7 +214,7 @@ export default function PayrollRuns() {
       <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'16px', alignItems:'center', flexWrap:'wrap', gap:'12px' }}>
         {/* Filters */}
         <div style={{ display:'flex', alignItems:'center', gap:'8px', flexWrap:'wrap' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'#fff', padding:'6px 12px', borderRadius:'8px', border:'1px solid #e2e8f0', fontSize:'13px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'var(--bg-ffffff)', padding:'6px 12px', borderRadius:'8px', border:'1px solid var(--line-e2e8f0)', fontSize:'13px' }}>
             <Filter size={14} color="#64748b" />
             <select value={filterMonth} onChange={e => setFilterMonth(e.target.value)} style={{ border:'none', outline:'none', background:'transparent', fontSize:'13px', cursor:'pointer' }}>
               <option value="ALL">All Months</option>
@@ -203,14 +222,14 @@ export default function PayrollRuns() {
             </select>
           </div>
 
-          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'#fff', padding:'6px 12px', borderRadius:'8px', border:'1px solid #e2e8f0', fontSize:'13px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'var(--bg-ffffff)', padding:'6px 12px', borderRadius:'8px', border:'1px solid var(--line-e2e8f0)', fontSize:'13px' }}>
             <select value={filterYear} onChange={e => setFilterYear(e.target.value)} style={{ border:'none', outline:'none', background:'transparent', fontSize:'13px', cursor:'pointer' }}>
               <option value="ALL">All Years</option>
-              {['2024','2025','2026','2027'].map(y => <option key={y} value={y}>{y}</option>)}
+              {payrollYears().map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
 
-          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'#fff', padding:'6px 12px', borderRadius:'8px', border:'1px solid #e2e8f0', fontSize:'13px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:'6px', background:'var(--bg-ffffff)', padding:'6px 12px', borderRadius:'8px', border:'1px solid var(--line-e2e8f0)', fontSize:'13px' }}>
             <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ border:'none', outline:'none', background:'transparent', fontSize:'13px', cursor:'pointer' }}>
               <option value="ALL">All Statuses</option>
               <option value="PROCESSED">Processed</option>
@@ -228,10 +247,10 @@ export default function PayrollRuns() {
             disabled={filteredAndSortedRuns.length === 0}
             style={{ 
               padding:'9px 14px', 
-              border:'1px solid #cbd5e1', 
+              border:'1px solid var(--line-cbd5e1)', 
               borderRadius:'8px', 
-              background:'#fff', 
-              color:'#334155', 
+              background:'var(--bg-ffffff)', 
+              color:'var(--ink-334155)', 
               cursor: filteredAndSortedRuns.length === 0 ? 'not-allowed' : 'pointer', 
               display:'flex', 
               alignItems:'center', 
@@ -242,12 +261,12 @@ export default function PayrollRuns() {
           >
             <Download size={14} /> Export Payroll CSV
           </button>
-          <button onClick={fetchRuns} style={{ padding:'9px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', fontSize:'13px' }}>
+          <button onClick={fetchRuns} style={{ padding:'9px 14px', border:'1px solid var(--line-e2e8f0)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', fontSize:'13px' }}>
             <RefreshCw size={14} /> Refresh
           </button>
-          <button onClick={() => setShowCreateModal(true)} style={{ padding:'9px 16px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600 }}>
+          {canRun && <button onClick={() => setShowCreateModal(true)} style={{ padding:'9px 16px', border:'none', borderRadius:'8px', background:'#2563eb', color:'#fff', cursor:'pointer', fontSize:'13px', fontWeight:600 }}>
             + Create Payroll Run
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -280,20 +299,21 @@ export default function PayrollRuns() {
             ) : filteredAndSortedRuns.length === 0 ? (
               <tr><td colSpan="7" style={{ textAlign:'center', padding:'48px', color:'#94a3b8' }}>
                 <div>No matching payroll runs found.</div>
-                <div style={{ fontSize:'13px', marginTop:'8px', color:'#cbd5e1' }}>Try adjusting your filters or click "Create Payroll Run".</div>
+                <div style={{ fontSize:'13px', marginTop:'8px', color:'var(--ink-64748b)' }}>Try adjusting your filters or click "Create Payroll Run".</div>
               </td></tr>
             ) : filteredAndSortedRuns.map(run => (
               <tr key={run.id}>
-                <td style={{ fontWeight:600, color:'#0f172a' }}>{run.run_month} {run.run_year}</td>
-                <td style={{ color:'#64748b' }}>{fmtDate(run.created_at)}</td>
+                <td style={{ fontWeight:600, color:'var(--ink-0f172a)' }}>{run.run_month} {run.run_year}</td>
+                <td style={{ color:'var(--ink-64748b)' }}>{fmtDate(run.created_at)}</td>
                 <td style={{ fontWeight:600 }}>{fmtCurrency(run.total_gross)}</td>
-                <td style={{ fontWeight:700, color:'#059669' }}>{fmtCurrency(run.total_net)}</td>
-                <td style={{ color:'#64748b' }}>{run.processed_by_first ? `${run.processed_by_first} ${run.processed_by_last}` : '—'}</td>
+                <td style={{ fontWeight:700, color:'var(--ink-059669)' }}>{fmtCurrency(run.total_net)}</td>
+                <td style={{ color:'var(--ink-64748b)' }}>{run.processed_by_first ? `${run.processed_by_first} ${run.processed_by_last}` : '—'}</td>
                 <td>{getBadge(run.status || 'Processed')}</td>
                 <td style={{ textAlign:'right' }}>
-                  <button className="btn-v2 secondary" onClick={() => window.location.href = `/app/payroll/employees`}>
+                  <button className="btn-v2 secondary" onClick={() => navigate(`/app/payroll/employees?run=${run.id}`)}>
                     View Payslips
                   </button>
+                  {run.status === 'Processed' && <button className="btn-v2 primary" style={{ marginLeft: 8 }} onClick={() => handlePaid(run)}>Mark as paid</button>}
                 </td>
               </tr>
             ))}

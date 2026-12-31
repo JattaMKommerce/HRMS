@@ -1,3 +1,4 @@
+import { formatDateTime, formatDay } from './dateTime';
 /**
  * Download any table as Excel, CSV, PDF or JPG without leaving the HRMS.
  * Libraries load only when a download is requested. Inside the Android/iOS app the file is
@@ -27,7 +28,7 @@ const textValue = (col, row) => {
   const v = rawValue(col, row);
   if (col.format) return String(col.format(v, row) ?? '');
   if (v === null || v === undefined) return '';
-  if (v instanceof Date) return v.toLocaleDateString('en-IN');
+  if (v instanceof Date) return formatDay(v);
   return String(v);
 };
 
@@ -102,7 +103,7 @@ async function toPdf(columns, rows, title, subtitle) {
   doc.text(pdfText(title || 'Report'), 40, 40);
   doc.setFontSize(9);
   doc.setTextColor(100);
-  doc.text(pdfText(`${subtitle ? `${subtitle} · ` : ''}Generated ${new Date().toLocaleString('en-IN')} · ${rows.length} rows`), 40, 56);
+  doc.text(pdfText(`${subtitle ? `${subtitle} · ` : ''}Generated ${formatDateTime(new Date())} · ${rows.length} rows`), 40, 56);
   autoTable(doc, {
     startY: 68,
     head: [columns.map(c => c.label)],
@@ -155,7 +156,7 @@ function toJpg(columns, rows, title, subtitle) {
   ctx.fillText(title || 'Report', 20, 34);
   ctx.fillStyle = '#64748b';
   ctx.font = `12px ${family}`;
-  ctx.fillText(`${subtitle ? `${subtitle} · ` : ''}Generated ${new Date().toLocaleString('en-IN')} · ${rows.length} rows`, 20, 56);
+  ctx.fillText(`${subtitle ? `${subtitle} · ` : ''}Generated ${formatDateTime(new Date())} · ${rows.length} rows`, 20, 56);
 
   const clip = (text, w) => {
     if (ctx.measureText(text).width <= w) return text;

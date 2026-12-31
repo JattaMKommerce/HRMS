@@ -6,20 +6,20 @@
 }
 
 .hire-list {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e5e7eb);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .hire-item {
   padding: 16px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-e5e7eb);
   cursor: pointer;
   transition: background 0.2s;
 }
-.hire-item:hover { background: #f9fafb; }
-.hire-item.active { background: #eff6ff; border-left: 4px solid #3b82f6; }
+.hire-item:hover { background: var(--bg-f9fafb); }
+.hire-item.active { background: var(--bg-eff6ff); border-left: 4px solid #3b82f6; }
 
 .hire-item h4 {
   margin: 0 0 4px 0;
@@ -29,12 +29,12 @@
 .hire-item p {
   margin: 0 0 8px 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--ink-6b7280);
 }
 
 .progress-bar-bg {
   height: 6px;
-  background: #e5e7eb;
+  background: var(--bg-e5e7eb);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -44,8 +44,8 @@
 }
 
 .onboarding-details {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--line-e5e7eb);
   border-radius: 8px;
   padding: 24px;
 }
@@ -55,10 +55,10 @@
 }
 .task-group h3 {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--ink-6b7280);
   text-transform: uppercase;
   margin-bottom: 12px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-e5e7eb);
   padding-bottom: 8px;
 }
 
@@ -77,10 +77,16 @@
 
 .task-item label {
   font-size: 15px;
-  color: #374151;
+  color: var(--ink-374151);
   cursor: pointer;
 }
 .task-item label.done {
   text-decoration: line-through;
   color: #9ca3af;
+}
+
+@media (max-width: 900px) {
+  .onboarding-grid { grid-template-columns: minmax(0, 1fr); }
+  .hire-list { max-height: 320px; overflow-y: auto; }
+  .onboarding-details { padding: 16px !important; min-width: 0; overflow-wrap: anywhere; }
 }

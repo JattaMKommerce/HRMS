@@ -1,13 +1,11 @@
+import { formatDateTime } from '../../utils/dateTime';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { History, PencilLine } from 'lucide-react';
 import api, { getApiBaseUrl } from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import { organizationNavigation, platformNavigation } from '../../config/navigation';
-import {
-  getActorName, setActorName, presenceSessionId, colourFor, initialsOf, timeAgo, describeAction,
-  ACTOR_CHANGED, PRESENCE_DETAIL
-} from '../../utils/actorIdentity';
+import { getActorName, setActorName, presenceSessionId, colourFor, initialsOf, describeAction, ACTOR_CHANGED, PRESENCE_DETAIL } from '../../utils/actorIdentity';
 import './presence.css';
 
 const HEARTBEAT_MS = 10000;
@@ -154,7 +152,7 @@ export default function PresenceBar() {
               <History size={14} />
               <span>
                 Last change: <strong>{lastAction.actor_name || 'System'}</strong> {describeAction(lastAction.action)}
-                {lastAction.entity_id ? ` #${lastAction.entity_id}` : ''} · {timeAgo(lastAction.created_at)}
+                {lastAction.entity_id ? ` #${lastAction.entity_id}` : ''} · {formatDateTime(lastAction.created_at)}
               </span>
             </div>
           )}

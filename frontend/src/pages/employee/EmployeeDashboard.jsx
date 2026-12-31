@@ -1,3 +1,5 @@
+import { formatDateTime, formatTime as formatClock } from '../../utils/dateTime';
+import Celebrations from '../../components/celebrations/Celebrations';
 import React, { useContext, useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Calendar, Clock, FileText, Folder, Users, CheckCircle, AlertCircle, LogIn, LogOut, User, QrCode, Activity, TrendingUp, CalendarPlus } from 'lucide-react';
@@ -6,6 +8,7 @@ import { EmployeeContext } from '../../context/EmployeeContext';
 import { getActivityLogs } from '../../services/activityLogApi';
 import QrAttendanceScannerModal from '../../components/attendance/QrAttendanceScannerModal';
 import AiBriefingPanel from '../../components/ai/AiBriefingPanel';
+import { isPunchedIn, punchError } from '../../services/punch';
 import { usePunchProof } from '../../components/attendance/PunchProof';
 
 export default function EmployeeDashboard() {
@@ -43,13 +46,12 @@ export default function EmployeeDashboard() {
   }, []);
 
   const formatTime = (date) => {
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return date.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
 
   const formatShortTime = (dStr) => {
     if (!dStr) return '--:--';
-    const d = new Date(dStr);
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return formatClock(dStr, '--:--');
   };
 
   const sessions = Array.isArray(todayAttendance?.sessions) 
@@ -58,8 +60,7 @@ export default function EmployeeDashboard() {
         ? (() => { try { return JSON.parse(todayAttendance.sessions); } catch (e) { return []; } })()
         : []);
 
-  const hasOpenSession = sessions.length > 0 && !sessions[sessions.length - 1].out;
-  const isCheckedIn = (todayAttendance?.status === 'checked_in') || hasOpenSession || (Boolean(todayAttendance?.check_in_time) && !todayAttendance?.check_out_time);
+  const isCheckedIn = isPunchedIn(todayAttendance);
   const isCheckedOut = !isCheckedIn && (sessions.length > 0 || Boolean(todayAttendance?.check_out_time));
 
   // Elapsed time calculation across all sessions
@@ -99,11 +100,11 @@ export default function EmployeeDashboard() {
       if (err.cancelled) return;
       setFeedback({ 
         type: 'error', 
-        message: err.response?.data?.message || 'Attendance action failed. Please try again.' 
+        message: punchError(err)
       });
     } finally {
       setActionLoading(false);
-      setTimeout(() => setFeedback(null), 5000);
+      setTimeout(() => setFeedback(null), 8000);
     }
   };
 
@@ -123,7 +124,7 @@ export default function EmployeeDashboard() {
       {/* Clean Date Header (No duplicate greeting overwriting) */}
       <div style={{ padding: '12px 20px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: '13px', fontWeight: '600', color: '#64748b' }}>
-          {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+          {formatDateTime(currentTime)}
         </div>
       </div>
 
@@ -329,6 +330,10 @@ export default function EmployeeDashboard() {
         </div>
       </div>
 
+      <div style={{ padding: '0 20px' }}>
+        <Celebrations feedPath="/app/employee/social" employeeId={user?.employee_id} />
+      </div>
+
       {/* Quick Services (things not already in the bottom bar) */}
       <div style={{ padding: '0 20px', marginBottom: '24px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: '600', color: '#1e293b', margin: '0 0 12px 0' }}>
@@ -398,7 +403,7 @@ export default function EmployeeDashboard() {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '8px 16px' }}>
           {recentActivities.length > 0 ? (
             recentActivities.slice(0, 5).map((act, idx) => {
-              const actTime = act.created_at ? new Date(act.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently';
+              const actTime = formatDateTime(act.created_at, 'Recently');
               return (
                 <div 
                   key={act.id || idx} 

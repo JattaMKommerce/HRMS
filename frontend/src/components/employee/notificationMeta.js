@@ -7,26 +7,6 @@ import {
   TrendingUp, Award, AlertTriangle, LogOut, CreditCard, Laptop, Package
 } from 'lucide-react';
 
-export const formatTimeAgo = (dateStr) => {
-  if (!dateStr) return 'Recent';
-  try {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffSecs = Math.floor((now - date) / 1000);
-    
-    if (diffSecs < 60) return 'Just now';
-    const diffMins = Math.floor(diffSecs / 60);
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  } catch {
-    return 'Recent';
-  }
-};
-
 export const getNotificationMeta = (item) => {
   const type = (item.type || '').toLowerCase();
   const title = (item.title || '').toLowerCase();
@@ -220,14 +200,6 @@ export const getNotificationMeta = (item) => {
     tag: 'General',
     defaultPath: '/app/employee/dashboard'
   };
-};
-
-/** "Fri, 5 Dec 2026, 3:05 pm" */
-export const formatFullDate = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 };
 
 /** Employee-portal screen a notification points to, or null when it has none worth opening. */

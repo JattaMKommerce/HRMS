@@ -2,6 +2,7 @@ const db = require('../../config/db');
 const notificationService = require('../notificationService');
 const briefingService = require('../ai/briefingService');
 const fieldTracking = require('../fieldTrackingService');
+const { upcoming, yearsText } = require('../celebrationService');
 const { istNow, istDateString, istHour, isWorkingDay } = require('../../utils/istTime');
 
 /**
@@ -30,12 +31,24 @@ const JOBS = {
     description: 'At 8:30 pm, anyone still punched in gets a reminder to punch out.',
     at: 20.5, workingDaysOnly: false, defaultOn: true
   },
+  birthday: {
+    label: 'Birthday wishes',
+    description: 'At 9 am, anyone with a birthday today gets a birthday wish by notification and email, and HR is told.',
+    at: 9, workingDaysOnly: false, defaultOn: true
+  },
+  wedding_anniversary: {
+    label: 'Wedding anniversary wishes',
+    description: 'At 9 am, anyone with a wedding anniversary today gets a wish by notification and email, and HR is told.',
+    at: 9, workingDaysOnly: false, defaultOn: true
+  },
   work_anniversary: {
     label: 'Work anniversary wishes',
     description: 'At 9 am, anyone completing another year with the company gets a congratulations notification and email, and HR is told.',
     at: 9, workingDaysOnly: false, defaultOn: true
   }
 };
+const WISHES = ['birthday', 'wedding_anniversary', 'work_anniversary'];
+const WISH_UNTIL = 21; // a wish is still worth sending later the same day, up to 9 pm
 const RUN_WINDOW_HOURS = 3; // a job that missed its time (server asleep) still runs within this window
 
 async function getSettings(organizationId) {
@@ -82,6 +95,23 @@ async function describe(organizationId) {
 async function adminUsers(organizationId) {
   const ids = await notificationService.getAdminUserIds(organizationId);
   return ids.map(id => ({ id, organization_id: organizationId, roles: ['HR_ADMIN'] }));
+}
+
+/** Wish everyone celebrating `kind` today, then tell HR who was wished. */
+async function wishToday(organizationId, kind, { wish, adminTitle, adminName = e => e.name }) {
+  const due = (await upcoming(organizationId, 0)).filter(e => e.kind === kind);
+  if (!due.length) return `${adminTitle}: none`;
+  for (const e of due) {
+    await notificationService.notifyEmployee(e.employee_id, { type: kind, actionUrl: '/app/employee/dashboard', ...wish(e) });
+  }
+  const names = due.map(adminName);
+  await notificationService.notifyAdmins(organizationId, {
+    title: adminTitle,
+    message: `${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}. They have been sent a wish.`,
+    type: `${kind}_admin`,
+    actionUrl: '/app/dashboard'
+  });
+  return `Wished ${due.length} employee(s)`;
 }
 
 const RUNNERS = {
@@ -151,43 +181,31 @@ const RUNNERS = {
     return `Reminded ${open.length} employee(s)`;
   },
 
-  async work_anniversary(organizationId) {
-    const today = istDateString(); // YYYY-MM-DD
-    const [y, m, d] = today.split('-').map(Number);
-    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-    const [rows] = await db.query(
-      `SELECT id, first_name, last_name, employee_code, DATE_FORMAT(joining_date, '%Y-%m-%d') AS joined
-         FROM employees
-        WHERE organization_id = ? AND deleted_at IS NULL AND joining_date IS NOT NULL
-          AND (status IS NULL OR LOWER(status) NOT IN ('inactive', 'terminated', 'resigned', 'exited', 'offboarded'))`,
-      [organizationId]
-    );
-    const due = rows.map(r => {
-      const [jy, jm, jd] = String(r.joined).split('-').map(Number);
-      // Someone who joined on 29 February is celebrated on 28 February in other years.
-      const sameDay = (jm === m && jd === d) || (!leap && jm === 2 && jd === 29 && m === 2 && d === 28);
-      return sameDay && y - jy >= 1 ? { ...r, years: y - jy } : null;
-    }).filter(Boolean);
-    if (!due.length) return 'No work anniversaries today';
-    for (const e of due) {
-      const n = e.years;
-      await notificationService.notifyEmployee(e.id, {
-        title: `Happy ${n}-year work anniversary!`,
-        message: `Today marks ${n} ${n === 1 ? 'year' : 'years'} since you joined the team. Congratulations, and thank you for everything you do!`,
-        type: 'work_anniversary',
-        actionUrl: '/app/employee/dashboard',
-        email: { rows: [['Milestone', `${n} ${n === 1 ? 'year' : 'years'} with us`, { highlight: true }], ['Joined on', new Date(`${e.joined}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })]] }
-      });
-    }
-    const names = due.map(e => `${[e.first_name, e.last_name].filter(Boolean).join(' ')} (${e.years} yr)`);
-    await notificationService.notifyAdmins(organizationId, {
-      title: `Work anniversar${due.length > 1 ? 'ies' : 'y'} today`,
-      message: `${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}. They have been sent a congratulations note.`,
-      type: 'work_anniversary_admin',
-      actionUrl: '/app/employees'
-    });
-    return `Wished ${due.length} employee(s)`;
-  }
+  birthday: (organizationId) => wishToday(organizationId, 'birthday', {
+    adminTitle: 'Birthdays today',
+    wish: e => ({
+      title: `Happy Birthday, ${e.name}!`,
+      message: 'The whole Jatta Family wishes you a very happy birthday. Have a wonderful day and a great year ahead!'
+    })
+  }),
+
+  wedding_anniversary: (organizationId) => wishToday(organizationId, 'wedding_anniversary', {
+    adminTitle: 'Wedding anniversaries today',
+    wish: e => ({
+      title: `Happy Wedding Anniversary, ${e.name}!`,
+      message: 'The whole Jatta Family wishes you and your partner a very happy wedding anniversary and many more happy years together!'
+    })
+  }),
+
+  work_anniversary: (organizationId) => wishToday(organizationId, 'work_anniversary', {
+    adminTitle: 'Work anniversaries today',
+    adminName: e => `${e.name} (${yearsText(e.years)})`,
+    wish: e => ({
+      title: `Happy ${e.years}-year work anniversary!`,
+      message: `Congratulations on successfully completing ${yearsText(e.years)} with the Jatta Family. Thank you for everything you do!`,
+      email: { rows: [['Milestone', `${yearsText(e.years)} with the Jatta Family`, { highlight: true }]] }
+    })
+  })
 };
 
 /** Claim today's run (unique key makes this safe with several server processes). */
@@ -209,9 +227,17 @@ async function tick() {
     const pings = await fieldTracking.purgeOldPings().catch(() => 0);
     const codes = await require('../otpService').purgeExpired().catch(() => 0);
     await require('../ai/confirmationService').purgeExpired().catch(() => {});
+    // New year: everyone's leave balances are opened, with unused days carried forward per policy.
+    const [companies] = await db.query('SELECT id FROM organizations WHERE deleted_at IS NULL');
+    for (const { id } of companies) {
+      await require('../leaveService').ensureYearBalances(id).catch(err => console.warn('[Autopilot] leave balances:', err.message));
+    }
     await db.query('UPDATE automation_runs SET result = ? WHERE organization_id = 0 AND job_key = ? AND run_date = ?',
       [`Removed ${pings} old location point(s) and ${codes} old sign-in code(s)`, 'housekeeping', date]);
   }
+
+  // Approved promotions, transfers and salary revisions take effect on their date.
+  await require('../lifecycleService').applyDue().catch(err => console.warn('[Autopilot] employee actions:', err.message));
 
   // Probation ending / ended and improvement plans due for review: HR is reminded once a day after 9 am.
   if (hour >= 9 && await claim(0, 'lifecycle_reminders', date)) {
@@ -226,7 +252,7 @@ async function tick() {
     try { settings = await getSettings(orgId); } catch { continue; }
     let workingDay = null;
     for (const [key, job] of Object.entries(JOBS)) {
-      if (job.event || !settings[key] || hour < job.at || hour > job.at + RUN_WINDOW_HOURS) continue;
+      if (job.event || !settings[key] || hour < job.at || hour > (WISHES.includes(key) ? WISH_UNTIL : job.at + RUN_WINDOW_HOURS)) continue;
       if (job.workingDaysOnly) {
         if (workingDay === null) workingDay = await isWorkingDay(orgId, now);
         if (!workingDay) continue;

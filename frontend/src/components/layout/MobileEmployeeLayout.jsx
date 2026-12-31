@@ -17,6 +17,7 @@ const PAGE_CONFIG = {
   '/app/employee/attendance':   { title: 'My Attendance',    back: false },
   '/app/employee/social':       { title: 'JMK Social',       back: false },
   '/app/employee/leave':        { title: 'My Leave',         back: true  },
+  '/app/employee/requests':     { title: 'My Requests',      back: true  },
   '/app/employee/leave/apply':  { title: 'Apply Leave',      back: true  },
   '/app/employee/payslips':     { title: 'Payslips',         back: true  },
   '/app/employee/more':         { title: 'More Options',     back: false },
@@ -120,10 +121,10 @@ const MobileEmployeeLayoutInner = () => {
               JMK
             </div>
             <div>
-              <div style={{ fontSize: '15px', fontWeight: '800', color: '#0f172a', lineHeight: 1.1 }}>
+              <div style={{ fontSize: '15px', fontWeight: '800', color: 'var(--ink-0f172a)', lineHeight: 1.1 }}>
                 JMK HRMS
               </div>
-              <div style={{ fontSize: '11px', color: '#2563eb', fontWeight: '700' }}>
+              <div style={{ fontSize: '11px', color: 'var(--ink-2563eb)', fontWeight: '700' }}>
                 Employee Portal
               </div>
             </div>
@@ -184,9 +185,9 @@ const MobileEmployeeLayoutInner = () => {
             style={{
               display: 'flex', alignItems: 'center', gap: '6px',
               padding: '7px 12px', borderRadius: '8px',
-              border: '1px solid', borderColor: empCtx?.soundActive ? '#bfdbfe' : '#e2e8f0',
-              backgroundColor: empCtx?.soundActive ? '#eff6ff' : '#ffffff',
-              color: empCtx?.soundActive ? '#2563eb' : '#94a3b8',
+              border: '1px solid', borderColor: empCtx?.soundActive ? 'var(--line-bfdbfe)' : 'var(--line-e2e8f0)',
+              backgroundColor: empCtx?.soundActive ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)',
+              color: empCtx?.soundActive ? 'var(--ink-2563eb)' : '#94a3b8',
               fontSize: '12px', fontWeight: '600', cursor: 'pointer', transition: 'all 0.15s ease'
             }}
             aria-label="Toggle notification sound"
@@ -204,9 +205,9 @@ const MobileEmployeeLayoutInner = () => {
               position: 'relative',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               width: '40px', height: '40px', borderRadius: '10px',
-              border: unreadCount > 0 ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-              backgroundColor: unreadCount > 0 ? '#eff6ff' : '#ffffff',
-              color: unreadCount > 0 ? '#2563eb' : '#334155',
+              border: unreadCount > 0 ? '1px solid var(--line-bfdbfe)' : '1px solid var(--line-e2e8f0)',
+              backgroundColor: unreadCount > 0 ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)',
+              color: unreadCount > 0 ? 'var(--ink-2563eb)' : 'var(--ink-334155)',
               cursor: 'pointer',
               boxShadow: unreadCount > 0 ? '0 2px 10px rgba(37,99,235,0.2)' : '0 1px 2px rgba(0,0,0,0.04)',
               transition: 'all 0.15s ease'
@@ -222,7 +223,7 @@ const MobileEmployeeLayoutInner = () => {
                 minWidth: '18px', height: '18px',
                 padding: '0 4px',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                borderRadius: '10px', border: '2px solid #ffffff',
+                borderRadius: '10px', border: '2px solid var(--line-ffffff)',
                 boxShadow: '0 2px 5px rgba(239,68,68,0.4)'
               }}>
                 {unreadCount > 9 ? '9+' : unreadCount}
@@ -237,8 +238,8 @@ const MobileEmployeeLayoutInner = () => {
             style={{
               display: 'flex', alignItems: 'center', gap: '9px',
               padding: '4px 12px 4px 5px', borderRadius: '24px',
-              backgroundColor: '#f8fafc', border: '1px solid #e2e8f0',
-              textDecoration: 'none', color: '#0f172a',
+              backgroundColor: 'var(--bg-f8fafc)', border: '1px solid var(--line-e2e8f0)',
+              textDecoration: 'none', color: 'var(--ink-0f172a)',
               transition: 'all 0.15s ease'
             }}
           >
@@ -254,7 +255,7 @@ const MobileEmployeeLayoutInner = () => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
               <span style={{ fontSize: '12px', fontWeight: '700', lineHeight: 1.1 }}>{employeeFirstName}</span>
-              <span style={{ fontSize: '10px', color: '#64748b' }}>Profile</span>
+              <span style={{ fontSize: '10px', color: 'var(--ink-64748b)' }}>Profile</span>
             </div>
           </NavLink>
         </div>
@@ -275,7 +276,7 @@ const MobileEmployeeLayoutInner = () => {
               type="button" 
               onClick={empCtx?.toggleSound}
               title={empCtx?.soundActive ? "Notification Chime: ON (Click to test/mute)" : "Notification Chime: MUTED (Click to unmute)"}
-              style={{ background: 'none', border: 'none', color: empCtx?.soundActive ? '#2563eb' : '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+              style={{ background: 'none', border: 'none', color: empCtx?.soundActive ? 'var(--ink-2563eb)' : '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
               aria-label="Toggle notification sound"
             >
               {empCtx?.soundActive ? <Volume2 size={20} /> : <VolumeX size={20} />}
@@ -285,7 +286,7 @@ const MobileEmployeeLayoutInner = () => {
             <button 
               type="button"
               onClick={() => navigate('/app/employee/inbox')}
-              style={{ position: 'relative', background: 'none', border: 'none', color: '#1e293b', display: 'flex', cursor: 'pointer', padding: 0 }}
+              style={{ position: 'relative', background: 'none', border: 'none', color: 'var(--ink-1e293b)', display: 'flex', cursor: 'pointer', padding: 0 }}
               title="Notifications"
               aria-label="Open notifications"
             >
@@ -297,7 +298,7 @@ const MobileEmployeeLayoutInner = () => {
                   fontSize: '9px', fontWeight: '800',
                   width: '15px', height: '15px',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  borderRadius: '50%', border: '2px solid #fff'
+                  borderRadius: '50%', border: '2px solid var(--line-ffffff)'
                 }}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
@@ -334,14 +335,14 @@ const MobileEmployeeLayoutInner = () => {
               type="button" 
               onClick={empCtx?.toggleSound}
               title={empCtx?.soundActive ? "Notification Chime: ON" : "Notification Chime: MUTED"}
-              style={{ background: 'none', border: 'none', color: empCtx?.soundActive ? '#2563eb' : '#94a3b8', cursor: 'pointer', display: 'flex' }}
+              style={{ background: 'none', border: 'none', color: empCtx?.soundActive ? 'var(--ink-2563eb)' : '#94a3b8', cursor: 'pointer', display: 'flex' }}
             >
               {empCtx?.soundActive ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
             <button 
               type="button"
               onClick={() => navigate('/app/employee/inbox')}
-              style={{ position: 'relative', background: 'none', border: 'none', color: '#1e293b', display: 'flex', cursor: 'pointer', padding: 0 }}
+              style={{ position: 'relative', background: 'none', border: 'none', color: 'var(--ink-1e293b)', display: 'flex', cursor: 'pointer', padding: 0 }}
               title="Notifications"
               aria-label="Open notifications"
             >
@@ -353,7 +354,7 @@ const MobileEmployeeLayoutInner = () => {
                   fontSize: '9px', fontWeight: '800',
                   width: '14px', height: '14px',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  borderRadius: '50%', border: '2px solid #fff'
+                  borderRadius: '50%', border: '2px solid var(--line-ffffff)'
                 }}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>

@@ -10,15 +10,19 @@ const EmployeePicker = ({
   placeholder = 'Click to search and select employee…',
   required = false,
   disabled = false,
+  people = null, // give the list yourself when the page has already loaded it
   style = {}
 }) => {
-  const [employees, setEmployees] = useState([]);
+  const [loaded, setEmployees] = useState([]);
+  const employees = people || loaded;
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
+  const ownList = !people;
   useEffect(() => {
+    if (!ownList) return undefined;
     let mounted = true;
     setLoading(true);
     getEmployees({ status: 'active' })
@@ -37,7 +41,7 @@ const EmployeePicker = ({
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [ownList]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -80,8 +84,8 @@ const EmployeePicker = ({
   return (
     <div style={{ position: 'relative', width: '100%', ...style }} ref={dropdownRef}>
       {label && (
-        <label style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px', display: 'block' }}>
-          {label} {required && <span style={{ color: '#ef4444' }}>*</span>}
+        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink-374151)', marginBottom: '6px', display: 'block' }}>
+          {label} {required && <span style={{ color: 'var(--ink-ef4444)' }}>*</span>}
         </label>
       )}
 
@@ -94,7 +98,7 @@ const EmployeePicker = ({
           padding: '10px 14px',
           border: '1.5px solid #2563eb',
           borderRadius: '8px',
-          background: '#eff6ff',
+          background: 'var(--bg-eff6ff)',
           transition: 'all 0.2s'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
@@ -102,23 +106,23 @@ const EmployeePicker = ({
               width: '36px',
               height: '36px',
               borderRadius: '50%',
-              background: '#dbeafe',
+              background: 'var(--bg-dbeafe)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              color: '#1d4ed8',
+              color: 'var(--ink-1d4ed8)',
               fontSize: '14px',
               flexShrink: 0
             }}>
               {(selectedEmployee.first_name?.[0] || selectedEmployee.name?.[0] || 'E').toUpperCase()}
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontWeight: 600, color: 'var(--ink-0f172a)', fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {selectedEmployee.first_name ? `${selectedEmployee.first_name} ${selectedEmployee.last_name || ''}` : (selectedEmployee.name || selectedEmployee.employeeName)}
               </div>
-              <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                <span style={{ fontWeight: 600, color: '#2563eb' }}>{selectedEmployee.employee_code || selectedEmployee.employeeId || `ID: ${selectedEmployee.id}`}</span>
+              <div style={{ fontSize: '12px', color: 'var(--ink-64748b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span style={{ fontWeight: 600, color: 'var(--ink-2563eb)' }}>{selectedEmployee.employee_code || selectedEmployee.employeeId || `ID: ${selectedEmployee.id}`}</span>
                 {(selectedEmployee.department_name || selectedEmployee.department) && ` · ${selectedEmployee.department_name || selectedEmployee.department}`}
                 {(selectedEmployee.designation_name || selectedEmployee.designation) && ` · ${selectedEmployee.designation_name || selectedEmployee.designation}`}
               </div>
@@ -129,12 +133,12 @@ const EmployeePicker = ({
               type="button"
               onClick={() => setIsOpen(true)}
               style={{
-                background: '#ffffff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--bg-ffffff)',
+                border: '1px solid var(--line-bfdbfe)',
                 borderRadius: '6px',
                 padding: '4px 10px',
                 cursor: 'pointer',
-                color: '#2563eb',
+                color: 'var(--ink-2563eb)',
                 fontSize: '12px',
                 fontWeight: 600,
                 flexShrink: 0
@@ -153,13 +157,13 @@ const EmployeePicker = ({
             width: '100%',
             boxSizing: 'border-box',
             padding: '10px 14px',
-            border: '1px solid #d1d5db',
+            border: '1px solid var(--line-d1d5db)',
             borderRadius: '8px',
             fontSize: '13px',
-            background: '#ffffff',
+            background: 'var(--bg-ffffff)',
             textAlign: 'left',
             cursor: disabled ? 'not-allowed' : 'pointer',
-            color: '#64748b',
+            color: 'var(--ink-64748b)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -184,15 +188,15 @@ const EmployeePicker = ({
           left: 0,
           right: 0,
           marginTop: '6px',
-          background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          background: 'var(--bg-ffffff)',
+          border: '1px solid var(--line-e2e8f0)',
           borderRadius: '10px',
           boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
           zIndex: 1050,
           overflow: 'hidden'
         }}>
           {/* Search Box */}
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', position: 'relative', background: '#f8fafc' }}>
+          <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--line-f1f5f9)', position: 'relative', background: 'var(--bg-f8fafc)' }}>
             <Search size={14} style={{ position: 'absolute', left: '22px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
             <input
               autoFocus
@@ -204,11 +208,11 @@ const EmployeePicker = ({
                 width: '100%',
                 boxSizing: 'border-box',
                 padding: '8px 12px 8px 32px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--line-cbd5e1)',
                 borderRadius: '6px',
                 fontSize: '13px',
                 outline: 'none',
-                background: '#ffffff'
+                background: 'var(--bg-ffffff)'
               }}
             />
           </div>
@@ -236,20 +240,20 @@ const EmployeePicker = ({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      borderBottom: '1px solid #f1f5f9',
-                      background: isSelected ? '#eff6ff' : '#ffffff',
+                      borderBottom: '1px solid var(--line-f1f5f9)',
+                      background: isSelected ? 'var(--bg-eff6ff)' : 'var(--bg-ffffff)',
                       transition: 'background 0.15s'
                     }}
-                    onMouseEnter={(e) => !isSelected && (e.currentTarget.style.background = '#f8fafc')}
-                    onMouseLeave={(e) => !isSelected && (e.currentTarget.style.background = '#ffffff')}
+                    onMouseEnter={(e) => !isSelected && (e.currentTarget.style.background = 'var(--bg-f8fafc)')}
+                    onMouseLeave={(e) => !isSelected && (e.currentTarget.style.background = 'var(--bg-ffffff)')}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                       <div style={{
                         width: '32px',
                         height: '32px',
                         borderRadius: '50%',
-                        background: '#e0f2fe',
-                        color: '#0284c7',
+                        background: 'var(--bg-e0f2fe)',
+                        color: 'var(--ink-0284c7)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -260,11 +264,11 @@ const EmployeePicker = ({
                         {(emp.first_name?.[0] || 'E').toUpperCase()}
                       </div>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontWeight: 600, color: 'var(--ink-0f172a)', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {emp.first_name} {emp.last_name || ''}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          <span style={{ fontWeight: 600, color: '#2563eb' }}>{emp.employee_code}</span>
+                        <div style={{ fontSize: '11px', color: 'var(--ink-64748b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--ink-2563eb)' }}>{emp.employee_code}</span>
                           {emp.department_name && ` · ${emp.department_name}`}
                           {emp.designation_name && ` · ${emp.designation_name}`}
                         </div>

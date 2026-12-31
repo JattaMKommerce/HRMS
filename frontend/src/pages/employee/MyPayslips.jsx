@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { employeePortalApi } from '../../services/employeePortalApi';
+import { formatDateTime } from '../../utils/dateTime';
+import { payrollYears } from '../payroll/payrollMonths';
 
 const MyPayslips = () => {
   const { user } = useContext(AuthContext);
@@ -122,7 +124,7 @@ const MyPayslips = () => {
                 fontWeight: 600
               }}
             >
-              {[2024, 2025, 2026, 2027].map((y) => (
+              {payrollYears().map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
@@ -183,7 +185,7 @@ const MyPayslips = () => {
                       {ps.monthName} {ps.run_year}
                     </h3>
                     <div style={{ fontSize: '12px', color: '#64748b' }}>
-                      Status: <span style={{ color: '#16a34a', fontWeight: 600 }}>Published</span>
+                      {ps.status === 'Paid' ? 'Paid' : 'Payment pending'} · issued {formatDateTime(ps.created_at)}
                     </div>
                   </div>
                   <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#f0fdf4', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -193,7 +195,7 @@ const MyPayslips = () => {
 
                 <div style={{ marginBottom: '16px', padding: '12px', backgroundColor: '#f8fafc', borderRadius: '10px' }}>
                   <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
-                    Net Salary Disbursed
+                    {ps.status === 'Paid' ? 'Net salary paid' : 'Net salary'}
                   </div>
                   <div style={{ fontSize: '24px', fontWeight: 800, color: '#16a34a', marginTop: '2px' }}>
                     {formatINR(ps.net_salary)}
@@ -343,18 +345,12 @@ const MyPayslips = () => {
                     Earnings
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>Basic Salary</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.basic_salary || (selectedPayslip.gross_salary * 0.5))}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>HRA</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.hra || (selectedPayslip.gross_salary * 0.2))}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>Allowances</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.special_allowance || (selectedPayslip.gross_salary * 0.3))}</span>
-                    </div>
+                    {(selectedPayslip.lines?.earnings || []).map((l, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                        <span style={{ color: '#64748b' }}>{l.label}</span>
+                        <span style={{ fontWeight: 600 }}>{formatINR(l.amount)}</span>
+                      </div>
+                    ))}
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #e2e8f0', paddingTop: '6px', marginTop: '4px' }}>
                       <span style={{ fontWeight: 700, color: '#0f172a' }}>Gross Earnings</span>
                       <span style={{ fontWeight: 700, color: '#0f172a' }}>{formatINR(selectedPayslip.gross_salary)}</span>
@@ -367,18 +363,12 @@ const MyPayslips = () => {
                     Deductions
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>Provident Fund</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.pf || (selectedPayslip.total_deductions * 0.6))}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>Tax / TDS</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.tds || (selectedPayslip.total_deductions * 0.3))}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>Prof. Tax / Other</span>
-                      <span style={{ fontWeight: 600 }}>{formatINR(selectedPayslip.breakdown?.professional_tax || (selectedPayslip.total_deductions * 0.1))}</span>
-                    </div>
+                    {(selectedPayslip.lines?.deductions || []).map((l, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                        <span style={{ color: '#64748b' }}>{l.label}</span>
+                        <span style={{ fontWeight: 600 }}>{formatINR(l.amount)}</span>
+                      </div>
+                    ))}
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #e2e8f0', paddingTop: '6px', marginTop: '4px' }}>
                       <span style={{ fontWeight: 700, color: '#dc2626' }}>Total Deductions</span>
                       <span style={{ fontWeight: 700, color: '#dc2626' }}>{formatINR(selectedPayslip.total_deductions)}</span>

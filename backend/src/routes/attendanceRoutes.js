@@ -22,6 +22,7 @@ router.get('/employee/:id/history', managers, authorizePermission('attendance.vi
 router.get('/regularization', authorizePermission('attendance.view'), attendanceController.getRegularizationRequests);
 // Any employee can request a correction for their own attendance; admins can file for others.
 router.post('/regularization', authorizePermission('attendance.view'), attendanceController.createRegularizationRequest);
+router.delete('/regularization/:id', authorizePermission('attendance.view'), attendanceController.cancelRegularizationRequest);
 router.patch('/regularization/:id', authorizePermission('attendance.manage'), attendanceController.updateRegularizationRequest);
 
 // Punch proof (selfie + GPS)

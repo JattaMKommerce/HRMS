@@ -248,9 +248,13 @@ const activityLogRoutes = require('./routes/activityLogRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const fieldTrackingRoutes = require('./routes/fieldTrackingRoutes');
 const leadRoutes = require('./routes/leadRoutes');
+const loginRoutes = require('./routes/loginRoutes');
 const presenceRoutes = require('./routes/presenceRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const messagesRoutes = require('./routes/messagesRoutes');
+const celebrationRoutes = require('./routes/celebrationRoutes');
+const lifecycleRoutes = require('./routes/lifecycleRoutes');
+const platformAdminRoutes = require('./routes/platformAdminRoutes');
 
 const routeList = [
   ['/auth', authRoutes],
@@ -276,9 +280,13 @@ const routeList = [
   ['/public', publicRoutes],
   ['/field-team', fieldTrackingRoutes],
   ['/leads', leadRoutes],
+  ['/logins', loginRoutes],
   ['/presence', presenceRoutes],
   ['/dashboard', dashboardRoutes],
   ['/messages', messagesRoutes],
+  ['/celebrations', celebrationRoutes],
+  ['/lifecycle', lifecycleRoutes],
+  ['/platform-admin', platformAdminRoutes],
 ];
 
 // Mount on both /<path> and /api/<path> to support cPanel Passenger Base URL (/api) and standard reverse proxies

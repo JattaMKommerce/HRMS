@@ -6,7 +6,7 @@ export default function MultiStepStatusCard({ steps }) {
 
   return (
     <div className="ai-multistep-card">
-      <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+      <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--ink-64748b)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
         Workflow Execution Steps
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

@@ -1,8 +1,9 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState } from 'react';
 import { Clock, CheckCircle } from 'lucide-react';
 import { confirmProbation, extendProbation } from '../../services/employeeApi';
 
-const fmt = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmt = d => formatDay(d);
 
 /** On an employee's profile while they are on probation: when it ends, and Confirm / Extend in one click. */
 export default function ProbationCard({ employee, onChanged }) {
@@ -27,7 +28,7 @@ export default function ProbationCard({ employee, onChanged }) {
     } finally { setBusy(''); }
   };
 
-  const tone = ended ? { bg: '#fef2f2', border: '#fecaca', fg: '#b91c1c' } : soon ? { bg: '#fffbeb', border: '#fde68a', fg: '#b45309' } : { bg: '#eff6ff', border: '#bfdbfe', fg: '#1d4ed8' };
+  const tone = ended ? { bg: 'var(--bg-fef2f2)', border: 'var(--line-fecaca)', fg: '#b91c1c' } : soon ? { bg: 'var(--bg-fffbeb)', border: 'var(--line-fde68a)', fg: '#b45309' } : { bg: 'var(--bg-eff6ff)', border: 'var(--line-bfdbfe)', fg: '#1d4ed8' };
   return (
     <div className="card" style={{ padding: '16px 20px', marginBottom: '16px', background: tone.bg, border: `1px solid ${tone.border}`,
       display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
@@ -36,11 +37,11 @@ export default function ProbationCard({ employee, onChanged }) {
         <div style={{ fontWeight: 700, color: tone.fg }}>
           {end ? (ended ? `Probation ended on ${fmt(employee.probation_end_date)}` : `On probation until ${fmt(employee.probation_end_date)}`) : 'On probation'}
         </div>
-        <div style={{ fontSize: '13px', color: '#475569', marginTop: '2px' }}>
+        <div style={{ fontSize: '13px', color: 'var(--ink-475569)', marginTop: '2px' }}>
           {ended ? 'Confirm their employment or extend the probation.'
             : daysLeft !== null ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left. You will be reminded a week before it ends.` : 'No end date set.'}
         </div>
-        {msg && <div style={{ fontSize: '13px', marginTop: '6px', color: msg.ok ? '#047857' : '#b91c1c' }}>{msg.text}</div>}
+        {msg && <div style={{ fontSize: '13px', marginTop: '6px', color: msg.ok ? 'var(--ink-047857)' : 'var(--ink-b91c1c)' }}>{msg.text}</div>}
       </div>
       <button type="button" className="btn btn-primary" disabled={!!busy} onClick={() => run('confirm')}>
         <CheckCircle size={16} /> {busy === 'confirm' ? 'Confirming…' : 'Confirm employment'}
@@ -59,7 +60,7 @@ export default function ProbationCard({ employee, onChanged }) {
 
 function Note({ msg }) {
   return (
-    <div className="card" style={{ padding: '12px 16px', marginBottom: '16px', fontSize: '13px', color: msg.ok ? '#047857' : '#b91c1c', background: msg.ok ? '#ecfdf5' : '#fef2f2' }}>
+    <div className="card" style={{ padding: '12px 16px', marginBottom: '16px', fontSize: '13px', color: msg.ok ? 'var(--ink-047857)' : 'var(--ink-b91c1c)', background: msg.ok ? 'var(--bg-ecfdf5)' : 'var(--bg-fef2f2)' }}>
       {msg.text}
     </div>
   );

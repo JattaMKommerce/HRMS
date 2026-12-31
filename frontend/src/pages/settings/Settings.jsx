@@ -10,9 +10,9 @@ function Toast({ msg, type = 'success', onClose }) {
   useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
   return (
     <div style={{ position:'fixed', top:'20px', right:'24px', zIndex:9999, padding:'12px 20px',
-      borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor: type === 'success' ? '#dcfce7' : '#fee2e2',
-      color: type === 'success' ? '#059669' : '#ef4444', boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
-      display:'flex', alignItems:'center', gap:'8px', border:`1px solid ${type === 'success' ? '#6ee7b7' : '#fca5a5'}` }}>
+      borderRadius:'8px', fontSize:'14px', fontWeight:500, backgroundColor: type === 'success' ? 'var(--bg-dcfce7)' : 'var(--bg-fee2e2)',
+      color: type === 'success' ? 'var(--ink-059669)' : 'var(--ink-ef4444)', boxShadow:'0 4px 12px rgba(0,0,0,0.1)',
+      display:'flex', alignItems:'center', gap:'8px', border:`1px solid ${type === 'success' ? '#6ee7b7' : 'var(--line-fca5a5)'}` }}>
       <CheckCircle size={16} /> {msg}
     </div>
   );
@@ -87,24 +87,24 @@ export default function Settings() {
 
   const s = (k, v) => setSettings(prev => ({ ...prev, [k]: v }));
 
-  const inputStyle = { width:'100%', boxSizing:'border-box', padding:'10px 12px', border:'1px solid #d1d5db', borderRadius:'8px', fontSize:'14px', outline:'none', fontFamily:'inherit' };
-  const labelStyle = { display:'block', marginBottom:'6px', fontWeight:600, fontSize:'13px', color:'#374151' };
+  const inputStyle = { width:'100%', boxSizing:'border-box', padding:'10px 12px', border:'1px solid var(--line-d1d5db)', borderRadius:'8px', fontSize:'14px', outline:'none', fontFamily:'inherit' };
+  const labelStyle = { display:'block', marginBottom:'6px', fontWeight:600, fontSize:'13px', color:'var(--ink-374151)' };
 
   return (
-    <div style={{ padding:'24px', fontFamily:'"Inter",sans-serif', background:'#f8fafc', minHeight:'100vh' }}>
+    <div style={{ padding:'24px', fontFamily:'"Inter",sans-serif', background:'var(--bg-f8fafc)', minHeight:'100vh' }}>
       {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'24px', flexWrap:'wrap', gap:'16px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
-          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'7px 14px', border:'1px solid #e2e8f0', borderRadius:'8px', background:'#fff', cursor:'pointer', fontSize:'13px' }}>
+          <button onClick={() => navigate(-1)} style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'7px 14px', border:'1px solid var(--line-e2e8f0)', borderRadius:'8px', background:'var(--bg-ffffff)', cursor:'pointer', fontSize:'13px' }}>
             <ArrowLeft size={14} /> Back
           </button>
           <div>
-            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'#0f172a', display:'flex', alignItems:'center', gap:'10px' }}>
+            <h1 style={{ margin:'0 0 4px', fontSize:'24px', fontWeight:800, color:'var(--ink-0f172a)', display:'flex', alignItems:'center', gap:'10px' }}>
               <SettingsIcon size={24} color="#2563eb" /> Settings
             </h1>
-            <p style={{ margin:0, color:'#64748b', fontSize:'14px' }}>Configure your organization's preferences and defaults.</p>
+            <p style={{ margin:0, color:'var(--ink-64748b)', fontSize:'14px' }}>Configure your organization's preferences and defaults.</p>
           </div>
         </div>
         <button onClick={handleSave} disabled={saving}
@@ -119,15 +119,15 @@ export default function Settings() {
           {SECTIONS.map(sec => (
             <button key={sec.id} onClick={() => setActiveSection(sec.id)}
               style={{ display:'flex', alignItems:'center', gap:'10px', padding:'10px 14px', border:'none', borderRadius:'8px', cursor:'pointer', textAlign:'left', fontSize:'13px', fontWeight:600,
-                background: activeSection === sec.id ? '#eff6ff' : 'transparent',
-                color: activeSection === sec.id ? '#2563eb' : '#64748b' }}>
+                background: activeSection === sec.id ? 'var(--bg-eff6ff)' : 'transparent',
+                color: activeSection === sec.id ? 'var(--ink-2563eb)' : 'var(--ink-64748b)' }}>
               <sec.icon size={16} /> {sec.label}
             </button>
           ))}
         </div>
 
         {/* Right panel */}
-        <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:'12px', padding:'24px' }}>
+        <div style={{ background:'var(--bg-ffffff)', border:'1px solid var(--line-e5e7eb)', borderRadius:'12px', padding:'24px' }}>
           
           {/* Company Profile */}
           {activeSection === 'company' && (
@@ -188,7 +188,7 @@ export default function Settings() {
                 <div><label style={labelStyle}>Late Deduction After (minutes)</label>
                   <input type="number" style={inputStyle} value={settings.late_deduction_after_minutes || 15} min={0} max={60} onChange={e => s('late_deduction_after_minutes', e.target.value)} /></div>
               </div>
-              <div style={{ background:'#f0fdf4', border:'1px solid #6ee7b7', borderRadius:'8px', padding:'14px', fontSize:'13px', color:'#059669' }}>
+              <div style={{ background:'var(--bg-f0fdf4)', border:'1px solid #6ee7b7', borderRadius:'8px', padding:'14px', fontSize:'13px', color:'var(--ink-059669)' }}>
                 💡 Tip: Working days and hours are used for attendance tracking and LOP (Loss of Pay) calculations.
               </div>
             </div>
@@ -208,12 +208,12 @@ export default function Settings() {
                     {['Last day of the month','1st of the month','5th of the month','10th of the month','15th of the month'].map(d => <option key={d}>{d}</option>)}
                   </select></div>
               </div>
-              <div style={{ background:'#f8fafc', borderRadius:'10px', padding:'16px', border:'1px solid #e5e7eb' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', paddingBottom: '12px', borderBottom: '1px solid #e2e8f0' }}>
+              <div style={{ background:'var(--bg-f8fafc)', borderRadius:'10px', padding:'16px', border:'1px solid var(--line-e5e7eb)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', paddingBottom: '12px', borderBottom: '1px solid var(--line-e2e8f0)' }}>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#374151' }}>Provident Fund (PF) Compliance</h4>
-                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
-                      Enable or disable statutory PF deductions (12% of basic) organization-wide.
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--ink-374151)' }}>Provident Fund (PF) Compliance</h4>
+                    <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--ink-64748b)' }}>
+                      Enable or disable statutory PF deductions (12% of basic) organization-wide. ESI, professional tax and overtime are switched on or off under Payroll → Settings → Deduction Rules.
                     </p>
                   </div>
                   <label style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px', cursor: 'pointer' }}>
@@ -231,7 +231,7 @@ export default function Settings() {
                       <span style={{
                         position: 'absolute', content: '""', height: '18px', width: '18px',
                         left: settings.is_pf_enabled !== 0 && settings.is_pf_enabled !== false ? '26px' : '3px',
-                        bottom: '3px', backgroundColor: 'white', transition: '.3s', borderRadius: '50%'
+                        bottom: '3px', backgroundColor: 'var(--bg-ffffff)', transition: '.3s', borderRadius: '50%'
                       }} />
                     </span>
                   </label>
@@ -245,8 +245,8 @@ export default function Settings() {
                     <input type="number" style={inputStyle} value={settings.professional_tax || 200} min={0} onChange={e => s('professional_tax', e.target.value)} /></div>
                 </div>
               </div>
-              <div style={{ background:'#eff6ff', borderRadius:'10px', padding:'16px', border:'1px solid #bfdbfe' }}>
-                <h4 style={{ margin:'0 0 14px', fontSize:'14px', fontWeight:700, color:'#2563eb' }}>Email / SMTP Configuration</h4>
+              <div style={{ background:'var(--bg-eff6ff)', borderRadius:'10px', padding:'16px', border:'1px solid var(--line-bfdbfe)' }}>
+                <h4 style={{ margin:'0 0 14px', fontSize:'14px', fontWeight:700, color:'var(--ink-2563eb)' }}>Email / SMTP Configuration</h4>
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'16px' }}>
                   <div><label style={labelStyle}>SMTP Host</label>
                     <input style={inputStyle} value={settings.smtp_host || ''} onChange={e => s('smtp_host', e.target.value)} placeholder="smtp.gmail.com" /></div>
@@ -269,21 +269,21 @@ export default function Settings() {
               </div>
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'13px' }}>
                 <thead>
-                  <tr style={{ background:'#f9fafb', borderBottom:'1px solid #e5e7eb' }}>
-                    {['Department', 'Employees', 'Actions'].map(h => <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#6b7280', fontWeight:600 }}>{h}</th>)}
+                  <tr style={{ background:'var(--bg-f9fafb)', borderBottom:'1px solid var(--line-e5e7eb)' }}>
+                    {['Department', 'Employees', 'Actions'].map(h => <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'var(--ink-6b7280)', fontWeight:600 }}>{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {departments.length === 0 ? (
                     <tr><td colSpan="3" style={{ textAlign:'center', padding:'32px', color:'#94a3b8' }}>No departments found. Add employees with departments to see them here.</td></tr>
                   ) : departments.map(d => (
-                    <tr key={d.id} style={{ borderBottom:'1px solid #f3f4f6' }}>
-                      <td style={{ padding:'12px 16px', fontWeight:600, color:'#0f172a' }}>{d.name}</td>
-                      <td style={{ padding:'12px 16px', color:'#64748b' }}>{d.employee_count || 0} employees</td>
+                    <tr key={d.id} style={{ borderBottom:'1px solid var(--line-f3f4f6)' }}>
+                      <td style={{ padding:'12px 16px', fontWeight:600, color:'var(--ink-0f172a)' }}>{d.name}</td>
+                      <td style={{ padding:'12px 16px', color:'var(--ink-64748b)' }}>{d.employee_count || 0} employees</td>
                       <td style={{ padding:'12px 16px' }}>
                         <button onClick={() => handleDeleteDept(d.id)}
                           disabled={d.employee_count > 0}
-                          style={{ padding:'5px 10px', border:'1px solid #fca5a5', borderRadius:'6px', background:'#fff', cursor: d.employee_count > 0 ? 'not-allowed' : 'pointer', color:'#ef4444', opacity: d.employee_count > 0 ? 0.4 : 1, fontSize:'12px' }}>
+                          style={{ padding:'5px 10px', border:'1px solid var(--line-fca5a5)', borderRadius:'6px', background:'var(--bg-ffffff)', cursor: d.employee_count > 0 ? 'not-allowed' : 'pointer', color:'var(--ink-ef4444)', opacity: d.employee_count > 0 ? 0.4 : 1, fontSize:'12px' }}>
                           Delete
                         </button>
                       </td>
@@ -291,7 +291,7 @@ export default function Settings() {
                   ))}
                 </tbody>
               </table>
-              <div style={{ marginTop:'16px', background:'#fef9c3', borderRadius:'8px', padding:'12px', fontSize:'13px', color:'#854d0e' }}>
+              <div style={{ marginTop:'16px', background:'var(--bg-fef9c3)', borderRadius:'8px', padding:'12px', fontSize:'13px', color:'var(--ink-854d0e)' }}>
                 💡 To add new departments, go to <strong>Employees → Add Employee</strong> and type a new department name in the Department field.
               </div>
             </div>
@@ -309,10 +309,10 @@ export default function Settings() {
                 { key: 'notify_birthday', label: 'Birthday & Anniversary Notifications', desc: 'Auto-post birthday and work anniversary messages' },
                 { key: 'notify_announcements', label: 'Announcement Notifications', desc: 'Push notifications for new HR announcements' },
               ].map(item => (
-                <div key={item.key} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'14px', background:'#f8fafc', borderRadius:'8px', border:'1px solid #e5e7eb' }}>
+                <div key={item.key} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'14px', background:'var(--bg-f8fafc)', borderRadius:'8px', border:'1px solid var(--line-e5e7eb)' }}>
                   <div>
-                    <div style={{ fontWeight:600, fontSize:'14px', color:'#0f172a' }}>{item.label}</div>
-                    <div style={{ fontSize:'12px', color:'#64748b', marginTop:'2px' }}>{item.desc}</div>
+                    <div style={{ fontWeight:600, fontSize:'14px', color:'var(--ink-0f172a)' }}>{item.label}</div>
+                    <div style={{ fontSize:'12px', color:'var(--ink-64748b)', marginTop:'2px' }}>{item.desc}</div>
                   </div>
                   <label style={{ position:'relative', display:'inline-block', width:'44px', height:'24px', flexShrink:0 }}>
                     <input type="checkbox" defaultChecked style={{ opacity:0, width:0, height:0 }} />

@@ -1,5 +1,48 @@
 const db = require('../config/db');
-const { istDateOf } = require('../utils/istTime');
+const { istDateOf, istNow } = require('../utils/istTime');
+
+/**
+ * Creates the leave balances a year needs, for one employee or the whole company. Each new balance
+ * gets the policy's yearly allowance plus last year's unused days, up to the policy's carry-forward
+ * limit. Balances that already exist keep their allowance and used days.
+ */
+exports.ensureYearBalances = async (organizationId, { year = istNow().getFullYear(), employeeId = null, conn = db } = {}) => {
+  const carried = 'LEAST(GREATEST(COALESCE(prev.allocated + prev.carried_forward - prev.used, 0), 0), COALESCE(p.carry, 0))';
+  const policies = '(SELECT leave_type_id, MAX(yearly_allowance) AS allowance, MAX(max_carry_forward) AS carry FROM leave_policies GROUP BY leave_type_id)';
+  // On 1 January the whole office opens the app together and these inserts can deadlock: try again.
+  // (Inside a caller's transaction a deadlock has already rolled everything back, so it is passed on.)
+  const run = async (sql, params) => {
+    for (let attempt = 1; ; attempt++) {
+      try { return await conn.query(sql, params); } catch (err) {
+        if (conn !== db || err.code !== 'ER_LOCK_DEADLOCK' || attempt >= 6) throw err;
+        await new Promise(resolve => setTimeout(resolve, attempt * 40 * Math.random() + 10));
+      }
+    }
+  };
+  await run(
+    `INSERT IGNORE INTO leave_balances (organization_id, employee_id, leave_type_id, year, allocated, used, carried_forward)
+     SELECT e.organization_id, e.id, lt.id, ?, COALESCE(p.allowance, 12), 0, ${carried}
+       FROM employees e
+       JOIN leave_types lt ON lt.organization_id = e.organization_id
+       LEFT JOIN ${policies} p ON p.leave_type_id = lt.id
+       LEFT JOIN leave_balances prev ON prev.employee_id = e.id AND prev.leave_type_id = lt.id AND prev.year = ?
+       LEFT JOIN leave_balances cur ON cur.employee_id = e.id AND cur.leave_type_id = lt.id AND cur.year = ?
+      WHERE e.organization_id = ? AND e.deleted_at IS NULL AND cur.id IS NULL
+        AND ${employeeId ? 'e.id = ?' : "e.status IN ('active', 'probation', 'notice_period', 'on_leave')"}`,
+    [year, year - 1, year, organizationId, ...(employeeId ? [employeeId] : [])]
+  );
+  // A balance opened before its year began (leave approved in advance) did not know the final unused days.
+  if (!employeeId && year === istNow().getFullYear()) {
+    await run(
+      `UPDATE leave_balances lb
+         JOIN leave_balances prev ON prev.employee_id = lb.employee_id AND prev.leave_type_id = lb.leave_type_id AND prev.year = lb.year - 1
+         LEFT JOIN ${policies} p ON p.leave_type_id = lb.leave_type_id
+          SET lb.carried_forward = ${carried}
+        WHERE lb.organization_id = ? AND lb.year = ? AND lb.created_at < ?`,
+      [organizationId, year, new Date(`${year}-01-01T00:00:00+05:30`)]
+    );
+  }
+};
 
 const workingDaysBetween = (startDate, endDate) => {
   let count = 0;
@@ -169,7 +212,8 @@ exports.reviewLeaveRequest = async (requestId, organizationId, actionBy, action,
     );
 
     if (status === 'approved' && isPaid) {
-      const year = new Date(request.start_date).getFullYear();
+      const year = new Date(request.start_date).getUTCFullYear(); // DATE columns read back as UTC midnight
+      await exports.ensureYearBalances(organizationId, { year, employeeId: request.employee_id, conn: connection });
       await connection.query(`
         INSERT INTO leave_balances (organization_id, employee_id, leave_type_id, year, used)
         VALUES (?, ?, ?, ?, ?)
@@ -220,9 +264,7 @@ exports.reviewLeaveRequest = async (requestId, organizationId, actionBy, action,
 
 exports.getDashboardMetrics = async (organizationId) => {
   const today = istDateOf();
-  const nextWeek = new Date();
-  nextWeek.setDate(nextWeek.getDate() + 7);
-  const nextWeekStr = nextWeek.toISOString().split('T')[0];
+  const nextWeekStr = istDateOf(new Date(Date.now() + 7 * 864e5));
   
   // People on leave today
   const [onLeaveToday] = await db.query(`
@@ -320,7 +362,7 @@ exports.getCalendarLeaves = async (organizationId, startDate, endDate) => {
 };
 
 exports.getEmployeeBalances = async (organizationId, employeeId) => {
-  const year = new Date().getFullYear();
+  const year = istNow().getFullYear();
   const [balances] = await db.query(`
     SELECT lt.id as leave_type_id, lt.name as leave_type_name, lt.color_code,
            COALESCE(lb.allocated, lp.yearly_allowance) as allocated,
@@ -367,7 +409,7 @@ exports.getAllBalances = async (organizationId, search = '') => {
  * for approval, plus the same per leave type. Shown in the Attendance sheet.
  */
 exports.getBalanceSummary = async (organizationId) => {
-  const year = new Date().getFullYear();
+  const year = istNow().getFullYear();
   const [types] = await db.query(
     `SELECT lt.id, lt.name, lt.color_code, lt.is_paid, COALESCE(MAX(lp.yearly_allowance), 0) AS allowance
        FROM leave_types lt LEFT JOIN leave_policies lp ON lp.leave_type_id = lt.id
@@ -407,18 +449,14 @@ exports.getBalanceSummary = async (organizationId) => {
 };
 
 exports.adjustBalance = async (organizationId, employeeId, leaveTypeId, action, amount, reason, actionBy) => {
-  const year = new Date().getFullYear();
+  const year = istNow().getFullYear();
   
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
     
-    // Upsert balance to ensure record exists
-    await connection.query(`
-      INSERT INTO leave_balances (organization_id, employee_id, leave_type_id, year)
-      VALUES (?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE id = id
-    `, [organizationId, employeeId, leaveTypeId, year]);
+    // Make sure this year's balance exists, with its normal allowance
+    await exports.ensureYearBalances(organizationId, { year, employeeId, conn: connection });
     
     const modifier = action === 'credit' ? amount : -amount;
     

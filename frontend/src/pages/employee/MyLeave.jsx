@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -370,8 +371,7 @@ const RequestCard = ({ request, onCancel }) => {
 
   const formatDate = (dStr) => {
     if (!dStr) return '';
-    const d = new Date(dStr);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatDay(dStr);
   };
 
   return (

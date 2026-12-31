@@ -1,3 +1,4 @@
+import { formatDay } from '../../utils/dateTime';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, Trash2, IndianRupee, Building2, CheckCircle, Send, RefreshCw, Copy, Check, Mail, ExternalLink, AlertTriangle } from 'lucide-react';
@@ -70,7 +71,7 @@ const AddEmployee = () => {
     first_name: '', last_name: '', email: '', phone: '',
     temporary_password: '',
     employee_code: '', joining_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
-    gender: '', marital_status: '', blood_group: '', employment_type: 'full_time', date_of_birth: '',
+    gender: '', marital_status: '', blood_group: '', employment_type: 'full_time', date_of_birth: '', wedding_anniversary: '',
     department_id: '', designation_id: '', manager_id: '',
     current_address: '', permanent_address: '',
     emergency_contact_name: '', emergency_contact_phone: '',
@@ -115,7 +116,7 @@ const AddEmployee = () => {
     const d = new Date(`${formData.joining_date}T00:00:00`);
     if (Number.isNaN(d.getTime())) return null;
     d.setMonth(d.getMonth() + months);
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatDay(d);
   })();
   const [resumeName, setResumeName] = useState(null);
 
@@ -471,8 +472,8 @@ const AddEmployee = () => {
         </div>
       </div>
 
-      {error && <div style={{ padding: '12px 16px', color: 'var(--danger)', backgroundColor: '#fff1f1', border: '1px solid #fecaca', marginBottom: '20px', borderRadius: '8px' }}>{error}</div>}
-      {lookupsError && <div style={{ padding: '12px 16px', color: '#d97706', backgroundColor: '#fffbeb', border: '1px solid #fde68a', marginBottom: '20px', borderRadius: '8px' }}>⚠️ {lookupsError}</div>}
+      {error && <div style={{ padding: '12px 16px', color: 'var(--danger)', backgroundColor: 'var(--bg-fff1f1)', border: '1px solid var(--line-fecaca)', marginBottom: '20px', borderRadius: '8px' }}>{error}</div>}
+      {lookupsError && <div style={{ padding: '12px 16px', color: 'var(--ink-d97706)', backgroundColor: 'var(--bg-fffbeb)', border: '1px solid var(--line-fde68a)', marginBottom: '20px', borderRadius: '8px' }}>⚠️ {lookupsError}</div>}
 
       {createdSuccess ? (
         <div className="card" style={{ padding: '36px 24px', textAlign: 'center', marginBottom: '32px' }}>
@@ -480,8 +481,8 @@ const AddEmployee = () => {
             width: '68px',
             height: '68px',
             borderRadius: '50%',
-            backgroundColor: '#ecfdf5',
-            color: '#10b981',
+            backgroundColor: 'var(--bg-ecfdf5)',
+            color: 'var(--ink-10b981)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -490,12 +491,12 @@ const AddEmployee = () => {
             <CheckCircle size={38} />
           </div>
 
-          <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 8px', color: '#0f172a' }}>
+          <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 8px', color: 'var(--ink-0f172a)' }}>
             {createdSuccess.email_status === 'SAVED_NO_EMAIL'
               ? 'Employee Record Saved Successfully'
               : 'Employee & Account Created Successfully'}
           </h2>
-          <p style={{ fontSize: '15px', color: '#64748b', margin: '0 0 28px', maxWidth: '560px', marginLeft: 'auto', marginRight: 'auto' }}>
+          <p style={{ fontSize: '15px', color: 'var(--ink-64748b)', margin: '0 0 28px', maxWidth: '560px', marginLeft: 'auto', marginRight: 'auto' }}>
             {createdSuccess.email_status === 'SAVED_NO_EMAIL'
               ? 'The employee profile and official user account have been created and saved. You can send the onboarding login details now; they go from hr.jattamkommerce@gmail.com.'
               : 'The employee record has been saved, an official user account has been provisioned, and onboarding credentials have been processed.'}
@@ -503,8 +504,8 @@ const AddEmployee = () => {
 
           {/* Details Grid */}
           <div style={{
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            backgroundColor: 'var(--bg-f8fafc)',
+            border: '1px solid var(--line-e2e8f0)',
             borderRadius: '12px',
             padding: '24px',
             maxWidth: '680px',
@@ -515,88 +516,88 @@ const AddEmployee = () => {
             gap: '20px'
           }}>
             <div>
-              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '4px' }}>Employee Name</span>
-              <strong style={{ fontSize: '16px', color: '#0f172a' }}>{createdSuccess.first_name} {createdSuccess.last_name}</strong>
+              <span style={{ fontSize: '12px', color: 'var(--ink-64748b)', display: 'block', marginBottom: '4px' }}>Employee Name</span>
+              <strong style={{ fontSize: '16px', color: 'var(--ink-0f172a)' }}>{createdSuccess.first_name} {createdSuccess.last_name}</strong>
             </div>
 
             <div>
-              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '4px' }}>Official Employee ID</span>
+              <span style={{ fontSize: '12px', color: 'var(--ink-64748b)', display: 'block', marginBottom: '4px' }}>Official Employee ID</span>
               <span style={{
                 display: 'inline-block',
-                backgroundColor: '#eff6ff',
-                color: '#1d4ed8',
+                backgroundColor: 'var(--bg-eff6ff)',
+                color: 'var(--ink-1d4ed8)',
                 padding: '4px 12px',
                 borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '15px',
-                border: '1px solid #bfdbfe'
+                border: '1px solid var(--line-bfdbfe)'
               }}>
                 {createdSuccess.employee_code}
               </span>
             </div>
 
             <div>
-              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '4px' }}>Official Login Email</span>
-              <strong style={{ fontSize: '15px', color: '#0f172a' }}>{createdSuccess.email}</strong>
+              <span style={{ fontSize: '12px', color: 'var(--ink-64748b)', display: 'block', marginBottom: '4px' }}>Official Login Email</span>
+              <strong style={{ fontSize: '15px', color: 'var(--ink-0f172a)' }}>{createdSuccess.email}</strong>
             </div>
 
             <div>
-              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '4px' }}>Account & Activation Status</span>
+              <span style={{ fontSize: '12px', color: 'var(--ink-64748b)', display: 'block', marginBottom: '4px' }}>Account & Activation Status</span>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <span style={{
                   display: 'inline-block',
-                  backgroundColor: '#fef3c7',
-                  color: '#92400e',
+                  backgroundColor: 'var(--bg-fef3c7)',
+                  color: 'var(--ink-92400e)',
                   padding: '3px 10px',
                   borderRadius: '6px',
                   fontWeight: 600,
                   fontSize: '12px',
-                  border: '1px solid #fde68a'
+                  border: '1px solid var(--line-fde68a)'
                 }}>
                   Status: {createdSuccess.account_status}
                 </span>
                 <span style={{
                   display: 'inline-block',
-                  backgroundColor: '#f1f5f9',
-                  color: '#475569',
+                  backgroundColor: 'var(--bg-f1f5f9)',
+                  color: 'var(--ink-475569)',
                   padding: '3px 10px',
                   borderRadius: '6px',
                   fontWeight: 600,
                   fontSize: '12px',
-                  border: '1px solid #e2e8f0'
+                  border: '1px solid var(--line-e2e8f0)'
                 }}>
                   Activation: {createdSuccess.activation_status}
                 </span>
               </div>
             </div>
 
-            <div style={{ gridColumn: '1 / -1', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '6px' }}>Onboarding Email Delivery Status</span>
+            <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--line-e2e8f0)', paddingTop: '16px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--ink-64748b)', display: 'block', marginBottom: '6px' }}>Onboarding Email Delivery Status</span>
               {createdSuccess.email_status === 'SENT' ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#15803d', fontSize: '14px', fontWeight: 600 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-15803d)', fontSize: '14px', fontWeight: 600 }}>
                   <CheckCircle size={18} />
                   <span>Onboarding email with login credentials sent successfully to {createdSuccess.email} from hr.jattamkommerce@gmail.com.</span>
                 </div>
               ) : createdSuccess.email_status === 'SAVED_NO_EMAIL' ? (
-                <div style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1d4ed8', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
+                <div style={{ backgroundColor: 'var(--bg-eff6ff)', border: '1px solid var(--line-bfdbfe)', borderRadius: '8px', padding: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-1d4ed8)', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
                     <CheckCircle size={18} />
                     <span>Saved in System (No automated email sent yet)</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#1e40af', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--ink-1e40af)', lineHeight: 1.5 }}>
                     The employee record and credentials are fully saved. Click <strong>Send Onboarding Email Now</strong> below to send the login details from hr.jattamkommerce@gmail.com.
                   </p>
                 </div>
               ) : (
-                <div style={{ backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b45309', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
+                <div style={{ backgroundColor: 'var(--bg-fffbeb)', border: '1px solid var(--line-fde68a)', borderRadius: '8px', padding: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink-b45309)', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
                     <AlertTriangle size={18} />
                     <span>Email Delivery Pending / Notice:</span>
                   </div>
-                  <p style={{ margin: '0 0 4px', fontSize: '13px', color: '#78350f', lineHeight: 1.5 }}>
+                  <p style={{ margin: '0 0 4px', fontSize: '13px', color: 'var(--ink-78350f)', lineHeight: 1.5 }}>
                     {createdSuccess.email_error || 'SMTP/Gmail credentials not active in environment. The account is safely created.'}
                   </p>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#92400e' }}>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--ink-92400e)' }}>
                     💡 Click <strong>Send Onboarding Email</strong> again in a moment; it is always sent from hr.jattamkommerce@gmail.com.
                   </p>
                 </div>
@@ -612,9 +613,9 @@ const AddEmployee = () => {
               padding: '12px 16px',
               borderRadius: '8px',
               fontSize: '13px',
-              backgroundColor: resendFeedback.type === 'success' ? '#ecfdf5' : '#fffbeb',
-              color: resendFeedback.type === 'success' ? '#065f46' : '#92400e',
-              border: `1px solid ${resendFeedback.type === 'success' ? '#a7f3d0' : '#fde68a'}`,
+              backgroundColor: resendFeedback.type === 'success' ? 'var(--bg-ecfdf5)' : 'var(--bg-fffbeb)',
+              color: resendFeedback.type === 'success' ? 'var(--ink-065f46)' : 'var(--ink-92400e)',
+              border: `1px solid ${resendFeedback.type === 'success' ? 'var(--line-a7f3d0)' : 'var(--line-fde68a)'}`,
               textAlign: 'center'
             }}>
               {resendFeedback.text}
@@ -627,13 +628,13 @@ const AddEmployee = () => {
               maxWidth: '680px',
               margin: '0 auto 28px',
               padding: '16px 20px',
-              backgroundColor: '#f1f5f9',
+              backgroundColor: 'var(--bg-f1f5f9)',
               borderRadius: '10px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid var(--line-cbd5e1)',
               textAlign: 'left'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink-334155)' }}>
                   Secure Activation Link (Valid for 48 hours):
                 </span>
                 <button
@@ -644,7 +645,7 @@ const AddEmployee = () => {
                     alignItems: 'center',
                     gap: '4px',
                     fontSize: '12px',
-                    color: '#2563eb',
+                    color: 'var(--ink-2563eb)',
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
@@ -660,10 +661,10 @@ const AddEmployee = () => {
                 readOnly
                 value={createdSuccess.activation_link}
                 className="input-control"
-                style={{ fontSize: '12px', backgroundColor: '#ffffff', color: '#475569' }}
+                style={{ fontSize: '12px', backgroundColor: 'var(--bg-ffffff)', color: 'var(--ink-475569)' }}
                 onClick={(e) => e.target.select()}
               />
-              <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', display: 'block' }}>
+              <span style={{ fontSize: '11px', color: 'var(--ink-64748b)', marginTop: '6px', display: 'block' }}>
                 The employee creates their own permanent password upon clicking this link. The token is single-use.
               </span>
             </div>
@@ -683,13 +684,13 @@ const AddEmployee = () => {
               {createdSuccess.temporary_password && (
                 <div style={{
                   padding: '16px',
-                  backgroundColor: '#fffbeb',
+                  backgroundColor: 'var(--bg-fffbeb)',
                   borderRadius: '10px',
                   border: '1.5px solid #fcd34d',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#92400e' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-92400e)' }}>
                       🔐 Temporary Login Password:
                     </span>
                     <button
@@ -700,7 +701,7 @@ const AddEmployee = () => {
                         alignItems: 'center',
                         gap: '4px',
                         fontSize: '12px',
-                        color: '#b45309',
+                        color: 'var(--ink-b45309)',
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
@@ -716,10 +717,10 @@ const AddEmployee = () => {
                     readOnly
                     value={createdSuccess.temporary_password}
                     className="input-control"
-                    style={{ fontSize: '13px', backgroundColor: '#ffffff', color: '#92400e', fontWeight: 700, fontFamily: 'monospace' }}
+                    style={{ fontSize: '13px', backgroundColor: 'var(--bg-ffffff)', color: 'var(--ink-92400e)', fontWeight: 700, fontFamily: 'monospace' }}
                     onClick={(e) => e.target.select()}
                   />
-                  <span style={{ fontSize: '11px', color: '#b45309', marginTop: '6px', display: 'block' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--ink-b45309)', marginTop: '6px', display: 'block' }}>
                     Included in employee onboarding email. Employee should change this after first login.
                   </span>
                 </div>
@@ -729,13 +730,13 @@ const AddEmployee = () => {
               {createdSuccess.token && (
                 <div style={{
                   padding: '16px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-ffffff)',
                   borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--line-cbd5e1)',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-334155)' }}>
                       🔑 Activation Token:
                     </span>
                     <button
@@ -746,7 +747,7 @@ const AddEmployee = () => {
                         alignItems: 'center',
                         gap: '4px',
                         fontSize: '12px',
-                        color: '#2563eb',
+                        color: 'var(--ink-2563eb)',
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
@@ -762,10 +763,10 @@ const AddEmployee = () => {
                     readOnly
                     value={createdSuccess.token}
                     className="input-control"
-                    style={{ fontSize: '12px', backgroundColor: '#f8fafc', color: '#1e293b', fontFamily: 'monospace' }}
+                    style={{ fontSize: '12px', backgroundColor: 'var(--bg-f8fafc)', color: 'var(--ink-1e293b)', fontFamily: 'monospace' }}
                     onClick={(e) => e.target.select()}
                   />
-                  <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', display: 'block' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--ink-64748b)', marginTop: '6px', display: 'block' }}>
                     Cryptographic token valid for 48 hours.
                   </span>
                 </div>
@@ -775,13 +776,13 @@ const AddEmployee = () => {
               {createdSuccess.app_download_url && (
                 <div style={{
                   padding: '16px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-ffffff)',
                   borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--line-cbd5e1)',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink-334155)' }}>
                       📱 App Download Link:
                     </span>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -789,7 +790,7 @@ const AddEmployee = () => {
                         href={createdSuccess.app_download_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ fontSize: '12px', color: '#2563eb', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '2px', textDecoration: 'none' }}
+                        style={{ fontSize: '12px', color: 'var(--ink-2563eb)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '2px', textDecoration: 'none' }}
                       >
                         Open <ExternalLink size={12} />
                       </a>
@@ -801,7 +802,7 @@ const AddEmployee = () => {
                           alignItems: 'center',
                           gap: '4px',
                           fontSize: '12px',
-                          color: '#2563eb',
+                          color: 'var(--ink-2563eb)',
                           background: 'none',
                           border: 'none',
                           cursor: 'pointer',
@@ -818,10 +819,10 @@ const AddEmployee = () => {
                     readOnly
                     value={createdSuccess.app_download_url}
                     className="input-control"
-                    style={{ fontSize: '12px', backgroundColor: '#f8fafc', color: '#1e293b' }}
+                    style={{ fontSize: '12px', backgroundColor: 'var(--bg-f8fafc)', color: 'var(--ink-1e293b)' }}
                     onClick={(e) => e.target.select()}
                   />
-                  <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', display: 'block' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--ink-64748b)', marginTop: '6px', display: 'block' }}>
                     Link for employee to install mobile app on phone.
                   </span>
                 </div>
@@ -841,9 +842,9 @@ const AddEmployee = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-ffffff)',
                   borderColor: '#ea4335',
-                  color: '#ea4335',
+                  color: 'var(--ink-ea4335)',
                   textDecoration: 'none',
                   fontWeight: 600,
                   boxShadow: '0 1px 2px rgba(234, 67, 53, 0.1)'
@@ -960,6 +961,9 @@ const AddEmployee = () => {
                 <option value="widowed">Widowed</option>
               </select>
             </div>
+            {formData.marital_status === 'married' && (
+              <div className="input-group"><label className="input-label">Wedding Anniversary</label><input type="date" name="wedding_anniversary" className="input-control" value={formData.wedding_anniversary || ''} onChange={handleChange} /></div>
+            )}
             <div className="input-group"><label className="input-label">Blood Group <span style={{color:'var(--danger)'}}>*</span></label>
               <select name="blood_group" className="input-control" value={formData.blood_group} onChange={handleChange}>
                 <option value="">Select Blood Group</option>
@@ -1116,7 +1120,7 @@ const AddEmployee = () => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: 'var(--primary, #4f46e5)',
+                    color: 'var(--primary, var(--ink-4f46e5))',
                     fontSize: '12px',
                     fontWeight: '600',
                     cursor: 'pointer',
@@ -1170,7 +1174,7 @@ const AddEmployee = () => {
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Loading departments...</span>
               )}
               {!lookupsLoading && lookups.departments.length === 0 && (
-                <span style={{ fontSize: '12px', color: 'var(--warning, #eab308)' }}>
+                <span style={{ fontSize: '12px', color: 'var(--warning, var(--ink-eab308))' }}>
                   No departments found. Click "Add New" above to create one.
                 </span>
               )}
@@ -1185,7 +1189,7 @@ const AddEmployee = () => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: 'var(--primary, #4f46e5)',
+                    color: 'var(--primary, var(--ink-4f46e5))',
                     fontSize: '12px',
                     fontWeight: '600',
                     cursor: 'pointer',
@@ -1469,7 +1473,7 @@ const AddEmployee = () => {
 
             {/* Net Salary Summary */}
             {formData.gross_salary && (
-              <div style={{ marginTop: '16px', padding: '16px', backgroundColor: 'var(--primary-bg, #eff6ff)', borderRadius: '8px', border: '1px solid var(--primary-border, #bfdbfe)' }}>
+              <div style={{ marginTop: '16px', padding: '16px', backgroundColor: 'var(--primary-bg, var(--bg-eff6ff))', borderRadius: '8px', border: '1px solid var(--primary-border, var(--line-bfdbfe))' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: formData.employment_type === 'intern' ? '1fr 1fr' : 'repeat(4, 1fr)', gap: '16px' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Gross {formData.employment_type === 'intern' ? 'Stipend' : 'Amount'}</div>
@@ -1478,18 +1482,18 @@ const AddEmployee = () => {
                   {formData.employment_type !== 'intern' && formData.employment_type !== 'contract' && (
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Total Allowances</div>
-                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#16a34a' }}>₹{(parseFloat(formData.hra || 0) + parseFloat(formData.special_allowance || 0) + parseFloat(formData.other_allowance || 0) + parseFloat(formData.incentives || 0)).toLocaleString('en-IN')}</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--ink-16a34a)' }}>₹{(parseFloat(formData.hra || 0) + parseFloat(formData.special_allowance || 0) + parseFloat(formData.other_allowance || 0) + parseFloat(formData.incentives || 0)).toLocaleString('en-IN')}</div>
                     </div>
                   )}
                   {formData.employment_type !== 'intern' && (
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Total Deductions</div>
-                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#dc2626' }}>₹{(parseFloat(formData.deductions || 0) + parseFloat(formData.professional_tax || 0) + parseFloat(formData.advances || 0)).toLocaleString('en-IN')}</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--ink-dc2626)' }}>₹{(parseFloat(formData.deductions || 0) + parseFloat(formData.professional_tax || 0) + parseFloat(formData.advances || 0)).toLocaleString('en-IN')}</div>
                     </div>
                   )}
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Net Take-Home</div>
-                    <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--primary-color, #4f46e5)' }}>₹{parseFloat(netSalary()).toLocaleString('en-IN')}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--primary-color, var(--ink-4f46e5))' }}>₹{parseFloat(netSalary()).toLocaleString('en-IN')}</div>
                   </div>
                 </div>
               </div>
