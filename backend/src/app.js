@@ -245,6 +245,7 @@ const reportsRoutes = require('./routes/reportsRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const activityLogRoutes = require('./routes/activityLogRoutes');
+const employeeHistoryRoutes = require('./routes/employeeHistoryRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const fieldTrackingRoutes = require('./routes/fieldTrackingRoutes');
 const leadRoutes = require('./routes/leadRoutes');
@@ -267,6 +268,7 @@ const routeList = [
   ['/employee', employeePortalRoutes],
   ['/notifications', notificationRoutes],
   ['/activity-logs', activityLogRoutes],
+  ['/employee-history', employeeHistoryRoutes],
   ['/announcements', announcementRoutes],
   ['/ai', aiRoutes],
   ['/social', socialRoutes],

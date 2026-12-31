@@ -77,6 +77,7 @@ export const organizationNavigation = [
       { label: 'AI Interviews', path: '/app/ai-interviews', icon: Video,         roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
       { label: 'Onboarding',   path: '/app/onboarding',  icon: UserPlus,        roles: ['ORG_ADMIN', 'HR_ADMIN'] },
       { label: 'Employees',    path: '/app/employees',   icon: Users,           roles: ['ORG_ADMIN', 'HR_ADMIN', 'MANAGER'] },
+      { label: 'Employee History', path: '/app/employee-history', icon: History,  roles: ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN'] },
       { label: 'Documents',    path: '/app/documents',   icon: FolderOpen,      roles: ['ORG_ADMIN', 'HR_ADMIN'] },
     ]
   },

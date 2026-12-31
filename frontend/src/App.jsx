@@ -16,6 +16,7 @@ import MobileEmployeeLayout from './components/layout/MobileEmployeeLayout';
 import Dashboard from './pages/dashboard/Dashboard';
 import TeamActivity from './pages/platform/TeamActivity';
 import Logins from './pages/platform/Logins';
+import EmployeeHistory from './pages/employees/EmployeeHistory';
 import PlatformDashboard from './pages/platform/PlatformDashboard';
 import LeadsCrm from './pages/leads/LeadsCrm';
 import Messages from './components/messages/Messages';
@@ -273,6 +274,13 @@ const AppRoutes = () => {
           </Route>
           
           <Route path="incentives" element={<Incentives />} />
+        </Route>
+      </Route>
+
+      {/* HR and admins: one employee's full history */}
+      <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN']} />}>
+        <Route path="/app/employee-history" element={<AppShell />}>
+          <Route index element={<EmployeeHistory />} />
         </Route>
       </Route>
 

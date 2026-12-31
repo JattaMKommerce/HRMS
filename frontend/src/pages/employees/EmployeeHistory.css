@@ -1,0 +1,39 @@
+.eh { --e-b: #2563eb; --e-soft: #eef4ff; }
+[data-theme="dark"] .eh { --e-b: #7aa7ff; --e-soft: #1c2740; }
+.eh button { cursor: pointer; font: inherit; }
+.eh-people { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.eh-people button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid var(--t-l); border-radius: 12px; background: var(--t-s); color: var(--t-i); min-width: 0; }
+.eh-people button.on { border-color: var(--e-b); background: var(--e-soft); }
+.eh-face { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+.eh-who { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.eh-facts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); margin: 16px 0 0; }
+.eh-facts dt { font-size: 12.5px; color: var(--t-m); } .eh-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.eh-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 8px; }
+.eh-filters label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t-m); }
+.eh-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 420px; }
+.eh-chips button { padding: 7px 12px; border: 1px solid var(--t-l); border-radius: 99px; background: var(--t-s); color: var(--t-i); font-size: 13px; }
+.eh-chips button.on { border-color: var(--e-b); background: var(--e-soft); color: var(--e-b); font-weight: 600; }
+.eh-day { padding: 16px 0; border-top: 1px solid var(--t-l); }
+.eh-day header, .eh-att { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.eh-day h3 { margin: 0; font-size: 15px; } .eh-att { font-size: 13.5px; color: var(--t-m); }
+.eh-tag { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--e-soft); color: var(--e-b); font-size: 12px; font-weight: 600; }
+.eh-late, .eh-half_day { background: #fff3dc; color: #8a5200; } .eh-absent { background: #fdeaea; color: #a51d1d; } .eh-present, .eh-wfh { background: #e4f6ea; color: #14682f; }
+[data-theme="dark"] .eh-late, [data-theme="dark"] .eh-half_day { background: #3a2c10; color: #ffcf7a; } [data-theme="dark"] .eh-absent { background: #3d1c1f; color: #ffa8a8; } [data-theme="dark"] .eh-present, [data-theme="dark"] .eh-wfh { background: #15341f; color: #8be0a6; }
+.eh-day ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.eh-day li { display: grid; grid-template-columns: 70px 26px 1fr; gap: 8px; align-items: start; font-size: 14px; }
+.eh-day time { color: var(--t-m); font-size: 13px; line-height: 24px; white-space: nowrap; }
+.eh-icon { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--e-soft); color: var(--e-b); }
+.eh-day li > div { min-width: 0; line-height: 24px; overflow-wrap: anywhere; } .eh-day li .eh-tag { margin-left: 8px; line-height: 18px; }
+.eh-soft, .eh-line { color: var(--t-m); font-size: 13px; } .eh-line { display: block; line-height: 19px; }
+.eh-warn b { color: #b42318; } [data-theme="dark"] .eh-warn b { color: #ffa8a8; }
+.eh-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.eh-links button, .eh-links a { display: inline-flex; align-items: center; gap: 5px; padding: 3px 0; border: 0; background: none; color: var(--e-b); font-size: 13px; text-decoration: none; }
+.eh-photo { position: fixed; inset: 0; z-index: 3000; background: rgba(8, 12, 22, .82); display: grid; place-items: center; padding: 20px; }
+.eh-photo img { max-width: 100%; max-height: 82vh; border-radius: 14px; } .eh-photo button { position: absolute; top: 18px; right: 18px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; color: #111; display: grid; place-items: center; }
+.eh-people { max-height: 270px; overflow-y: auto; }
+@media (max-width: 700px) {
+  .eh-people { display: flex; max-height: none; overflow: auto hidden; scroll-snap-type: x proximity; padding-bottom: 6px; }
+  .eh-people button { flex: 0 0 250px; scroll-snap-align: start; }
+  .eh-chips { flex-basis: 100%; } .eh-filters label input { max-width: 150px; }
+  .eh-day li { grid-template-columns: 62px 24px 1fr; }
+}
